@@ -516,10 +516,15 @@ function cmMove(dt){const M=CM;
     else if(M.clock<(p.dash||0)){}
     else{const l=Math.hypot(p.ix,p.iy);let ix=p.ix,iy=p.iy;if(l>1){ix/=l;iy/=l}
       if(M.clock<(p.fooled||0)){if(p.human){ix*=.25;iy*=.25}else{ix=-ix*.6;iy=-iy*.6}}
+      /* closing down the man on the ball: a body can only brake so hard (~6-9 m/s2, better with acceleration). a sharp defender eases off early enough
+         to arrive balanced; a poor reader trusts his brakes too much. come in faster than you can stop and you are committed - you will run past a touch */
+      {const bo=M.ball.own;if(bo&&bo.t!==p.t&&!p.gk&&(typeof CM_BRK==="undefined"||CM_BRK)){const ddx=bo.x-p.x,ddy=bo.y-p.y,dd=Math.hypot(ddx,ddy)||1;if(dd<220){const a=(6+3*cS(p.st.acc))*40,cl=(ddx*p.vx+ddy*p.vy)/dd;
+        if(!p.human){const vs=Math.sqrt(2*a*(1.5-.5*cIQx(p,"d"))*Math.max(0,dd-50)),c=(ix*ddx+iy*ddy)/dd*sp;if(c>vs){const r=(c-vs)/sp;ix-=ddx/dd*r;iy-=ddy/dd*r}}
+        if(dd<150&&cl>110&&!(M.clock<(p.bite||0))){const need=cl*cl/(2*a);if(need>dd-45){p.bite=M.clock+.25+.25*clamp((need-(dd-45))/80,0,1);if(M.rec)cmLog("overrun",{p:p.id,tm:p.t,vs:bo.id,v:Math.round(cl)})}}}}}
       // limited force: getting up to speed takes a moment, braking and turning are quicker but never instant
       const dvx=ix*sp-p.vx,dvy=iy*sp-p.vy,dl=Math.hypot(dvx,dvy);if(dl>.01){const cur=Math.hypot(p.vx,p.vy),along=cur>1?(dvx*p.vx+dvy*p.vy)/(cur*dl):1;
         // momentum: speed builds up quickly at first and tapers toward top speed (~1s to 90% at acc 99); braking/cutting back is quicker
-        const tau=cTau(p)*(own?1.15:1)*(along<-.2?.42:1),m=Math.min(dl,Math.max(dl*(1-Math.exp(-dt/tau)),(along<-.2?520:70)*dt));p.vx+=dvx/dl*m;p.vy+=dvy/dl*m}
+        const bit=M.clock<(p.bite||0)&&(typeof CM_BRK==="undefined"||CM_BRK),tau=cTau(p)*(own?1.15:1)*(along<-.2?(bit?.95:.42):1),m=Math.min(dl,Math.max(dl*(1-Math.exp(-dt/tau)),(along<-.2?(bit?230:520):70)*dt));p.vx+=dvx/dl*m;p.vy+=dvy/dl*m}
       const vv=Math.hypot(p.vx,p.vy),il=Math.hypot(ix,iy);if(vv>45)p.dir={x:p.vx/vv,y:p.vy/vv};else if(il>.15)p.dir={x:ix/il,y:iy/il}}
     {const sp=Math.hypot(p.vx,p.vy);p.dist+=sp*dt;if(own){p.carD=(p.carD||0)+sp*dt;p.carF=(p.carF||0)+Math.max(0,p.vx*cSg(p.t))*dt}if(sp>cmSpeed(p)*.85)p.sdist=(p.sdist||0)+sp*dt;if(sp>(p.vmax||0))p.vmax=sp}p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=clamp(p.x,CFD.X0-60,CFD.X1+60);p.y=clamp(p.y,CFD.Y0-50,CFD.Y1+50);
     if(M.phase==="restart"&&M.rs&&M.rs.type==="ko"&&!M.rs.ready||M.phase==="restart"&&M.rs&&M.rs.type==="ko"){if((p.x-CFD.MX)*cSg(p.t)>0&&p!==M.rs.taker)p.x=CFD.MX-cSg(p.t)*4}}
@@ -610,6 +615,10 @@ function cmTouch(p){const M=CM,B=M.ball;B.to=null;if(M.rec&&M.possTeam!==p.t&&!(
   // first time, or a touch first? playing it first time saves the touch, but only good technique makes it reliable (a fast ball, or one turned through a right angle, is the hardest);
   // a player who knows he can't do it cleanly takes the touch, and pressure is what makes it worth gambling on
   if(!p.human&&!p.gk&&p.br.dc-M.clock<.22){const tech=cS((p.st.ctl+p.st.spa)/2),q=clamp(p.br.inV/700,.3,1.6),pr=M.ps.some(o=>o.t!==p.t&&!o.gk&&!o.red&&cDist(o,p)<90),pOne=clamp(.1+tech*.75+(pr?.15:0)-q*.15,.03,.95);if(M_r()>pOne)p.br.dc=M.clock+.36+(1-cS(p.st.ctl))*.24}
+  /* a man charging at him as it arrives: take the first touch past him, off his line - his own speed carries him by. how often he tries is the dribbler in him */
+  if(!p.human&&!p.gk&&M.phase==="play"&&p.br.dc-M.clock>.2&&(typeof CM_FTP==="undefined"||CM_FTP)){const q=M.ps.filter(o=>o.t!==p.t&&!o.gk&&!o.red&&cDist(o,p)>48&&cDist(o,p)<115).sort((a,b)=>cDist(a,p)-cDist(b,p))[0];
+    if(q&&cmCommitted(q,p)>.6&&M_r()<(.25+.55*cS(p.st.dri))*(p.br.inV<650?1:.4)){const ax=p.x-q.x,ay=p.y-q.y,al=Math.hypot(ax,ay)||1,sg=cSg(p.t);let px=-ay/al,py=ax/al;if(px*sg<0||(Math.abs(px*sg)<.2&&cmOpen(p.t,{x:p.x-px*90,y:p.y-py*90})>cmOpen(p.t,{x:p.x+px*90,y:p.y+py*90}))){px=-px;py=-py}
+      const d=cmNorm({x:px*.85+sg*.35,y:py*.85});p.skCd=0;p.dir=cmNorm({x:-ax,y:-ay});cmSkill(p,d);p.br.dc=M.clock+.12}}
   // a give-and-go coming back to the runner, or a wall pass to return: play it first time
   if(p.br.give&&M.kick&&M.kick.by.id===p.br.give.mate&&(M.kick.kind==="g"||M.kick.kind==="t")&&M.clock<p.br.give.until){cmLog("combo",{kind:"give",res:"ok",p:p.id,mate:p.br.give.mate,tm:p.t,x:Math.round(p.x),y:Math.round(p.y)});p.br.give=null;p.br.run=null}
   if(M.ps.some(r=>r.t===p.t&&r.br&&(r.br.give&&r.br.give.mate===p.id&&M.clock<r.br.give.until||r.br.third&&r.br.third.mate===p.id&&M.clock<r.br.third.until)))p.br.dc=M.clock+.04;
