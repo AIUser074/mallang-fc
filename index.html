@@ -277,22 +277,22 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
   </div>
 </div>
 <div class="rotate" aria-live="polite"><div class="ph">📱</div><b>가로로 돌려줘</b></div>
-<script src="js/stubs.js?v=13"></script>
-<script src="js/config.js?v=13"></script>
-<script src="js/core.js?v=13"></script>
-<script src="js/play.js?v=13"></script>
-<script src="js/draw.js?v=13"></script>
-<script src="js/cosmetics.js?v=13"></script>
-<script src="js/sfxdata.js?v=13"></script>
-<script src="js/audio.js?v=13"></script>
-<script src="js/base.js?v=13"></script>
-<script src="js/career_match.js?v=13"></script>
-<script src="js/career_stats.js?v=13"></script>
-<script src="js/career_ui.js?v=13"></script>
-<script src="js/boot.js?v=13"></script>
+<script src="js/stubs.js?v=14"></script>
+<script src="js/config.js?v=14"></script>
+<script src="js/core.js?v=14"></script>
+<script src="js/play.js?v=14"></script>
+<script src="js/draw.js?v=14"></script>
+<script src="js/cosmetics.js?v=14"></script>
+<script src="js/sfxdata.js?v=14"></script>
+<script src="js/audio.js?v=14"></script>
+<script src="js/base.js?v=14"></script>
+<script src="js/career_match.js?v=14"></script>
+<script src="js/career_stats.js?v=14"></script>
+<script src="js/career_ui.js?v=14"></script>
+<script src="js/boot.js?v=14"></script>
 <script>
 // new build on the server? reload by itself in the lobby, or say so during a game (the browser can keep the old page ~10 min)
-(function(){const BUILD=13;let told=false;async function chk(){try{const r=await fetch("version.txt?t="+Date.now(),{cache:"no-store"});const v=parseInt(await r.text(),10);if(!(v>BUILD))return;
+(function(){const BUILD=14;let told=false;async function chk(){try{const r=await fetch("version.txt?t="+Date.now(),{cache:"no-store"});const v=parseInt(await r.text(),10);if(!(v>BUILD))return;
   if(typeof G!=="undefined"&&G.ph!=="play"&&G.ph!=="end"){location.reload();return}if(!told&&typeof toast==="function"){told=true;toast("🔄 새 버전이 나왔어! 이 판 끝나면 새로고침 해줘")}}catch(e){}}
   setTimeout(chk,4000);setInterval(chk,60000)})();
 </script>
