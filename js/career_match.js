@@ -1049,6 +1049,21 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     const upTop=q=>cRotOn(q)?q.rot.bu>=.7:(q.pos==="fw"||cmFrontFill(t).has(q));
     if(own&&own.t===t&&!own.gk&&koS>5&&upTop(p)&&cU(t,own.x)>.3&&cU(t,own.x)<.8){const pvX=T.pivot?cmPivot(t):null,fw1=mates.filter(q=>upTop(q)&&q!==own&&q!==pvX).sort((a,c)=>cU(t,c.x)-cU(t,a.x))[0];
       if(fw1===p){const line=M.ps.filter(q=>q.t!==t&&!q.red).map(q=>cU(t,q.x)).sort((a,c)=>c-a)[1]||1;if(line<.93){const sx=cX(t,line-.025),sy=clamp(cmGapY(t,line,p.y),CFD.Y0+90,CFD.Y1-90);go(sx,sy,16,cDist(p,{x:sx,y:sy})>300);face(B.x,B.y);return}}}
+    /* support: a team-mate who is being closed down, or has nobody to give it to, gets help - the nearest one or two (never the men
+       kept back) come off their marker's shadow to an angle 8-14 m away where the lane from the ball is clear. how quickly they see it
+       is the player; how close they come is the passing style; the rest is the same for every team: it is just football */
+    if(own&&own.t===t&&own!==p&&!own.gk&&!own.human&&koS>5&&M.phase==="play"&&(typeof CM_SUP==="undefined"||CM_SUP)){const SC=M.supC||(M.supC={});let A=SC[t];
+      if(!A||M.clock>A.until||A.own!==own.id){const pr=M.ps.some(o=>o.t!==t&&!o.gk&&!o.red&&cDist(o,own)<170);let outl=0;
+        for(const q of mates){if(q===own||q.red||q.gk)continue;const d=cDist(own,q);if(d<140||d>700)continue;if(cmSafe(t,{x:own.x,y:own.y},q,700)>=12&&cmOpen(t,q)>100)outl++}
+        const need=pr||outl<2?2:1,RS=cmRest(t),ids=need?mates.filter(q=>q!==own&&!q.red&&!q.gk&&!q.human&&!RS.has(q)&&!(q.br&&q.br.run&&M.clock<q.br.run.until)&&cDist(q,own)<900).sort((x,y)=>cDist(x,own)-cDist(y,own)).slice(0,need).map(q=>q.id):[];
+        A=SC[t]={own:own.id,until:M.clock+.25,ids}}
+      if(A.ids.includes(p.id)){if(br.supOwn!==own.id){const was=br.mode==="show"&&M.clock-(br.supSeen||-9)<.4;br.supOwn=own.id;br.supT0=was?M.clock:M.clock+.12+(1-cIQx(p,"a"))*.45;br.sup=null}br.supSeen=M.clock;
+        if(M.clock>=br.supT0){if(!br.sup||M.clock>br.supT){br.supT=M.clock+.3;const pas=T.pas|0,dn=[240,300,340][pas],dx=[400,480,560][pas],car2={x:own.x,y:own.y},oth=mates.filter(q=>q!==p&&q!==own&&!q.red);let bs=-1e9,bp=null;
+            const a0=Math.atan2(p.y-own.y,p.x-own.x),r0=clamp(cDist(p,own),dn,dx);for(let i=0;i<17;i++){const an=i<16?i/16*Math.PI*2:a0,r=i===16?r0:i%2?dn:(dn+dx)/2+((i>>1)%2?dx-dn:0)*.5,c=cIn(own.x+Math.cos(an)*r,own.y+Math.sin(an)*r);if(c.y<CFD.Y0+40||c.y>CFD.Y1-40)continue;
+              const lane=cmLane(t,car2,c),opn=cmOpen(t,c);let sp=400;for(const o2 of oth)sp=Math.min(sp,cDist(o2,c));
+              const sc=Math.min(lane,120)/120*1.1+Math.min(opn,240)/240*.9-cDist(p,c)/250*1.0+clamp((c.x-own.x)*sg/400,-.6,.6)*.35-(sp<200?(200-sp)/200*.8:0)-((T.width??1)===0?Math.abs(c.y-CFD.GC)/CFD.HH*.2:0);
+              if(sc>bs){bs=sc;bp=c}}br.sup=bp}
+          if(br.sup){br.mode="show";go(br.sup.x,br.sup.y,12,cDist(p,br.sup)>120,1);face(B.x,B.y);return}}}}
     // between their lines in a half-space: the defender can't step out without leaving a hole, the midfielder is behind him
     const fdW=[0,-.3,.5,1][(p.pi&&p.pi.fd)|0]||0;// how hard he works to get on the ball (ace shows for it, a 'less' man stays out of the way)
     const hsB=(()=>{if(!(p.pos==="cm"||p.pos==="am"))return()=>0;const us=opp.map(q=>cU(t,q.x)).sort((a,c)=>c-a),dl=us[0]||1,ml=us.length>3?us[3]:dl-.2;if(dl-ml<.06)return()=>0;
