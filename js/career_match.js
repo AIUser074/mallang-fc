@@ -793,9 +793,18 @@ function cmLane(t,f,g){let lane=1e9;const vx=g.x-f.x,vy=g.y-f.y,L2=vx*vx+vy*vy||
 const cLead=(p,s)=>({x:p.x+p.vx*s,y:p.y+p.vy*s}),cIn=(x,y)=>({x:clamp(x,CFD.X0+30,CFD.X1-30),y:clamp(y,CFD.Y0+30,CFD.Y1-30)});
 // the best pass on: feet, through ball, or a lob/cross
 // through ball into space: a point on the runner's path he reaches before any defender, ball paced to arrive with him
+/* what having the ball somewhere is worth (xG it tends to lead to): the usual expected-threat shape - small and flat in your own half, rising steeply toward the box - or, close in, the chance you'd get by shooting from there */
+function cGeoXG(t,P){const d=Math.hypot(cGX(t)-P.x,CFD.GC-P.y)/40,a=cGoalAng(t,P);return 1/(1+Math.exp(-(-2.55+2.8*a-.07*d)))}
+function cPosV(t,P){const u=clamp(cU(t,P.x),0,1),c=clamp(Math.abs(P.y-CFD.GC)/CFD.HH,0,1);return Math.max(.005*Math.exp(3.2*u)*(1-.45*c*c),.85*cGeoXG(t,P))}
+/* keeping it: what this spot is worth, unless the pressure on him takes it off him - and then they break from here against a team that was going forward */
+function cHoldV(p,f){const t=p.t,pr=Math.min(1,cPressure(p)*.6)*(1.15-cS(p.st.com)*.3),ls=clamp(.06+pr*.4,0,.6);return (1-ls)*cPosV(t,f)-ls*cPosV(1-t,f)*1.5}
+/* a ball in behind: if it comes off he is past the last line and through on goal (he carries it in and shoots), or at least on the ball further up;
+   if it doesn't, they win it out near where it was going and break against a side that has just pushed men forward */
+function cThrEV(p,f,T,pS,dl2){const t=p.t,through=cU(t,T.x)>dl2+.01;let vs=cPosV(t,T);if(through){const gx=cGX(t),dx=gx-T.x,dy=CFD.GC-T.y,dd=Math.hypot(dx,dy)||1,k=Math.max(0,dd-440)/dd,S={x:T.x+dx*k,y:T.y+dy*k},g=cGeoXG(t,S),dS=Math.hypot(gx-S.x,CFD.GC-S.y)/40;vs=Math.max(vs,(g+(1-g)*.38*clamp((17-dS)/10,0,1))*.8)}
+  const L={x:f.x+(T.x-f.x)*.7,y:f.y+(T.y-f.y)*.7};return pS*vs-(1-pS)*cPosV(1-t,L)*1.5}
 function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};if(q.gk||q.t!==t||q===p||cmIsOff(q))return null;if(q.human&&!p.human&&!(M.run&&M.run.p===q&&M.clock-M.run.t<1.8)&&!(Math.hypot(q.vx,q.vy)>150&&q.vx*sg>60))return null;
   const run=q.br&&q.br.run&&M.clock<q.br.run.until?q.br.run:null,wide=Math.abs(q.y-CFD.GC)>CFD.HH*.42;let d0=run?cmNorm({x:run.x-q.x,y:run.y-q.y}):cmNorm({x:sg*1+q.vx/600,y:q.vy/600+(wide?0:(CFD.GC-q.y)/CFD.HH*.25)});if(d0.x*sg<.25)d0=cmNorm({x:sg*.6,y:d0.y});
-  const risk=(CRISK[p.var]||.3)*clamp((p.st.vis+p.st.lpa+p.st.spa)/270,0,1.1),dl2=M.ps.filter(o=>o.t!==t&&!o.red).map(o=>cU(t,o.x)).sort((a,c)=>c-a)[1]||1,fu=cU(t,f.x),central=Math.abs(f.y-CFD.GC)<CFD.HH*.6,qRun=run||(q.vx*sg>120),vq=cmSpeed(q)*1.22,vis=(p.st.vis+p.st.spa)/200,lp=p.st.lpa,angs=vis>.8?[0,-.3,.3,-.55,.55]:vis>.6?[0,-.3,.3]:[0];let best=null;
+  const risk=(CRISK[p.var]||.3)*clamp((p.st.vis+p.st.lpa+p.st.spa)/270,0,1.1),dl2=M.ps.filter(o=>o.t!==t&&!o.red).map(o=>cU(t,o.x)).sort((a,c)=>c-a)[1]||1,fu=cU(t,f.x),central=Math.abs(f.y-CFD.GC)<CFD.HH*.6,qRun=run||(q.vx*sg>120),vq=cmSpeed(q)*1.22,vis=(p.st.vis+p.st.spa)/200,lp=p.st.lpa,angs=vis>.8?[0,-.3,.3,-.55,.55]:vis>.6?[0,-.3,.3]:[0];let best=null;const TV=!p.human&&(typeof CM_TV==="undefined"||CM_TV),hv=TV?cHoldV(p,f):0;
   // a pass that splits the defence: every outfield defender it takes out of the game is worth something, more for a player who sees it
   const vmax=p.human?1300+Math.max(0,lp-60)*8:cPassVmax(p,700,true),taus=vis>.75&&lp>70?[.7,.9,1.1,1.3,1.5,1.7,1.95,2.2]:[.7,.9,1.1,1.3,1.5,1.7],byp=T=>{let n=0;for(const o of M.ps)if(o.t!==t&&!o.gk&&!o.red&&(o.x-f.x)*sg>0&&(o.x-T.x)*sg<0)n++;return n};
   for(const da of angs){const ca=Math.cos(da),sa=Math.sin(da),d={x:d0.x*ca-d0.y*sa,y:d0.x*sa+d0.y*ca};if(d.x*sg<.2)continue;
@@ -810,14 +819,16 @@ function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};i
     if(lane<12){if(l<300||M_r()>.38*Math.pow(vq,1.2))continue;const base=Math.atan2(T.y-f.y,T.x-f.x);let ok=false;
       for(const c of [1.2,-1.2]){const cp=cmCurveSafe(t,f,cmCurveAim(f,T,v0*1.03,c,tau),v0*1.03,c,tau);if(Math.hypot(cp.x-T.x,cp.y-T.y)<45&&cp.worst>.3){curl=c;lane=40;ok=true;break}}if(!ok)continue}
     const prog=(T.x-f.x)*sg/450,pS0=clamp(.55+dm*1.6,.1,.97)*clamp(.3+lane/75,.2,1),pS=(pS0>.7?.7+(pS0-.7)*.6:pS0)*(.85+.15*cS(cPassStat(p,l))),/* and a worse passer strikes it worse than the plan *//* checked against what actually happens: the sure-looking ones come off less often than the time margin says */lossC=cU(t,f.x)<.4?.9:cU(t,f.x)<.65?.55:.3,sc=(qRun?.55:.33)-thrPen-(1-pS)*lossC*2+clamp(prog,0,1.6)*.65+Math.min(dm,.8)*.6+(run?.35:0)+(Math.abs(T.x-cGX(t))<CFD.BOXD+120?.3:0)-Math.abs(da)*.45+(wide&&q.pos==="wg"&&Math.hypot(q.vx,q.vy)>150?.2:0)+Math.min(byp(T),4)*.13*vis-(l>1000?.15:0)+(cU(t,f.x)<.58&&cU(t,T.x)>.72&&l>800&&run?.4*vis:0)+(killer?.25+.45*risk+(Math.abs(T.y-CFD.GC)<CFD.HH*.35&&q.pos==="fw"?.3:0)+(curl?.1:0):0)-Math.max(0,(360-v0*Math.exp(-CFK*tau))/360)*.8;
-    if(!best||sc>best.sc)best={x:T.x,y:T.y,k:"t",sc:sc-(curl&&!killer?.22:0),q,v0:curl?v0*1.03:v0,curl,killer,ps:pS,dg:{ln:Math.round(lane),dm:+dm.toFixed(2),pg:+prog.toFixed(2),by:byp(T),da:+Math.abs(da).toFixed(2),cv:curl?1:0}}}
+    let evd=0;if(TV){evd=cThrEV(p,f,T,pS,dl2)-hv;if(evd<0)continue;evd=0}
+    if(!best||sc+evd*8>best.sc)best={x:T.x,y:T.y,k:"t",ev:evd,sc:sc+evd*8-(curl&&!killer?.22:0),q,v0:curl?v0*1.03:v0,curl,killer,ps:pS,dg:{ln:Math.round(lane),dm:+dm.toFixed(2),pg:+prog.toFixed(2),by:byp(T),da:+Math.abs(da).toFixed(2),cv:curl?1:0}}}
   // lofted through ball over the line into the space behind (needs vision + long passing)
   if(vis>.7&&lp>65&&!(q.human&&!p.human))for(const tau of [1.1,1.35,1.6,1.85,2.1]){const rq=reach(tau),L={x:q.x+d.x*rq,y:q.y+d.y*rq};if((L.x-f.x)*sg<0)continue;if(L.y<CFD.Y0+50||L.y>CFD.Y1-50)continue;if((L.x-cGX(t))*sg>-120)continue;
     const l=cDist(f,L);if(l<500||l>1500)continue;const Tf=.8+l/1300;if(Tf>tau+.1)continue;const nb=byp(L);if(nb<2)continue;
     {const vxy=l*.223/(1-Math.exp(-.223*Tf)),roll=vxy*Math.exp(-.223*Tf)*.5/CFK,ux=(L.x-f.x)/l,uy=(L.y-f.y)/l,E={x:L.x+ux*roll,y:L.y+uy*roll};if(E.y<CFD.Y0+20||E.y>CFD.Y1-20||(E.x-cGX(t))*sg>-30)continue}
     /* the race for a ball in the air: it hangs long enough for every defender to read it and turn (full turn lag), and a sweeping keeper comes for anything dropping in his zone */let dm=9;for(const o of M.ps){if(o.t===t||o.red)continue;const swz=Math.abs(L.x-cGX(t))<CFD.BOXD+300&&Math.abs(L.y-CFD.GC)<CFD.HH*.8;if(o.gk&&!swz)continue;const s=o.gk?320+o.st.pac*.9:cmSpeed(o)*1.2;dm=Math.min(dm,(o.gk?Math.max(0,cDist(o,L)-30)/s+.25:cOppTime(o,L,40)+cLag(o,L,s))-.05-tau)}
     if(dm<.22+[.14,0,-.1][cThru(p)])continue;const prog=(L.x-f.x)*sg/450,pS=clamp(.2+dm*.9,.1,.8)*(.8+.2*cS(p.st.lpa)),sc=.15-(1-pS)*(cU(t,f.x)<.4?.9:cU(t,f.x)<.65?.55:.3)*2+clamp(prog,0,1.8)*.65+Math.min(dm,.8)*.5+(run?.35:0)+Math.min(nb,4)*.15*vis+(Math.abs(L.x-cGX(t))<CFD.BOXD+120?.25:0)-Math.abs(da)*.4-(1-lp/100)*.8;
-    if(!best||sc>best.sc)best={x:L.x,y:L.y,k:"l",lob:1,sc,q,dg:{dm:+dm.toFixed(2),lob:1,tau},ps:pS}}}
+    let evd=0;if(TV){evd=cThrEV(p,f,L,pS,dl2)-hv;if(evd<0)continue;evd=0}
+    if(!best||sc+evd*8>best.sc)best={x:L.x,y:L.y,k:"l",lob:1,ev:evd,sc:sc+evd*8,q,dg:{dm:+dm.toFixed(2),lob:1,tau},ps:pS}}}
   return best}
 // the passer only sees what's in front of him: men behind his shoulder are where he last checked (a scan ago), so a defender who has
 // stepped into a lane behind his back since then is missed. better vision = more frequent scans = a fresher picture
