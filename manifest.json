@@ -1,0 +1,9 @@
+{
+ "name": "말랑 FC",
+ "short_name": "말랑 FC",
+ "start_url": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#1b1530",
+ "theme_color": "#1b1530"
+}
