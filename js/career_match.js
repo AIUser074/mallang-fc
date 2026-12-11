@@ -235,7 +235,7 @@ function cmKickoff(t){const M=CM,B=M.ball;Object.assign(B,{x:CFD.MX,y:CFD.GC,z:0
 // ---------- restarts ----------
 const RS_NAME={ki:"킥인",ck:"코너킥",gk:"골킥",fk:"프리킥",pk:"페널티킥",ko:"킥오프"};
 function cmRestart(type,t,x,y,taker,instant){const M=CM,B=M.ball;M.dbl=null;M.phase="restart";Object.assign(B,{x,y,z:0,vx:0,vy:0,vz:0,own:null,held:null,plan:null,curl:0,sk:false,rk:false});for(const g of M.ps)if(g.gk){g.kst=0;g.hold0=0}
-  if(!taker){if(type==="gk")taker=M.teams[t].gk;else{const me=M.me&&!M.me.red&&M.me.t===t&&cDist(M.me,{x,y})<320?M.me:null;
+  if(!taker){if(type==="gk"&&!M.teams[t].gk.red)taker=M.teams[t].gk;else{const me=M.me&&!M.me.red&&M.me.t===t&&cDist(M.me,{x,y})<320?M.me:null;
     taker=me||cmField(t).slice().sort((a,c)=>cDist(a,{x,y})-cDist(c,{x,y}))[0];
     if(type==="pk"||type==="ck"){const best=cmField(t).slice().sort((a,c)=>(c.st.sho+c.st.com)-(a.st.sho+a.st.com))[0];taker=M.me&&!M.me.red&&M.me.t===t&&M.me===best?M.me:me||best}}}
   M.rs={type,t,x,y,taker,ready:false,t0:M.clock,readyT:0};if(M.open)cmResolve(type==="ki"||type==="gk"||type==="ck"?"out":"stop");cmLog("restart",{rs:type,tm:t,x:Math.round(x),y:Math.round(y)});for(const p of M.ps)p.offs=false;
@@ -422,7 +422,7 @@ function cmBook(by,cw){const M=CM;by.yc=(by.yc||0)+1;const card=by.yc>=2?"r2":"y
 // was the fouled player through on goal? (nobody but the fouler and the keeper could have stopped him)
 function cmDogso(vic,by){const M=CM,t=vic.t,sg=cSg(t),gx=cGX(t),vx=gx-vic.x,vy=CFD.GC-vic.y,L2=vx*vx+vy*vy;if(L2>820*820||cU(t,vic.x)<.58)return false;if(vic.vx*sg<40&&!(M.ball.own===vic||cDist(M.ball,vic)<60))return false;
   for(const q of M.ps){if(q.t===t||q.gk||q===by||q.red)continue;if((q.x-vic.x)*sg<-20)continue;const s2=clamp(((q.x-vic.x)*vx+(q.y-vic.y)*vy)/L2,0,1);if(Math.hypot(q.x-(vic.x+vx*s2),q.y-(vic.y+vy*s2))<170)return false}return true}
-function cmSendOff(p){const M=CM,B=M.ball;p.red=1;p.redT=M.clock;if(B.own===p)B.own=null;p.x=CFD.MX+(p.t?60:-60)*(1+p.id%3);p.y=CFD.WH+260;p.vx=p.vy=0;p.br={};if(p===M.me){p.human=false;M.meOff=1}}
+function cmSendOff(p){const M=CM,B=M.ball;p.red=1;p.redT=M.clock;if(B.own===p)B.own=null;if(B.held===p)B.held=null;p.x=CFD.MX+(p.t?60:-60)*(1+p.id%3);p.y=CFD.WH+260;p.vx=p.vy=0;p.br={};if(p===M.me){p.human=false;M.meOff=1}}
 function cmFoul(by,vic,why){const M=CM,t=vic.t,sg=cSg(t),inBox=Math.abs(vic.x-cGX(t))<CFD.BOXD&&Math.abs(vic.y-CFD.GC)<CFD.BOXH;why=why||"파울";
   // how bad was it? the referee reads the situation, not just the contact
   const sp=Math.hypot(vic.vx,vic.vy),fwd=vic.vx*sg>80,dogso=cmDogso(vic,by),hard=/뒤에서/.test(why)&&(sp>220||/슬라이딩/.test(why))&&M_r()<.7,prom=cU(t,vic.x)>.55&&fwd&&sp>200;
@@ -482,6 +482,7 @@ function cmStep(dt){const M=CM;if(!M||M.phase==="end")return;M.t+=dt;if(M.phase=
   M.clock+=dt;const grace=(T0)=>{if(M.clock>=T0+8)return false;if(M.graceT!=null)return M.possTeam===M.graceT&&!M.ball.held&&!(M.ball.own&&M.ball.own.gk);if(cmLiveAttack()){M.graceT=M.ball.own?M.ball.own.t:M.ball.lastT;return true}return false};// once the referee lets a break run, it runs until that attack is over
   if(M.half===1&&M.clock>=CFD.DUR/2&&M.phase==="play"&&!grace(CFD.DUR/2)){M.phase="half";M.halfT=M.t;M.msg={text:"하프타임",t:M.clock};if(typeof sfx==="function")sfx("whistle");return}
   if(M.clock>=CFD.DUR&&M.phase==="play"&&!grace(CFD.DUR)){cmEnd();return}
+ {const B=M.ball;/* a man sent off never keeps the ball */if(B.own&&B.own.red)B.own=null;if(B.held&&B.held.red)B.held=null}
  if(M.phase==="play")cmCombos(dt);else M.screen=null;
   for(const p of M.ps)if(!p.red&&(!p.human||(M.phase==="restart"&&M.rs.taker!==p&&p.human))){if(p.human&&M.phase!=="restart")continue;if(p.gk)cmKeeper(p,dt);else{p.goL=0;cmBrain(p,dt);if(M.phase==="play")cmSprintRule(p)}}
   if(M.me&&M.me.human&&!M.me.red)cmHuman(M.me,dt);
