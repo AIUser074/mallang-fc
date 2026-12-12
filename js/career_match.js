@@ -243,7 +243,7 @@ const RS_NAME={ki:"킥인",ck:"코너킥",gk:"골킥",fk:"프리킥",pk:"페널�
 function cmRestart(type,t,x,y,taker,instant){const M=CM,B=M.ball;M.dbl=null;M.phase="restart";Object.assign(B,{x,y,z:0,vx:0,vy:0,vz:0,own:null,held:null,plan:null,curl:0,sk:false,rk:false});for(const g of M.ps)if(g.gk){g.kst=0;g.hold0=0}
   if(!taker){if(type==="gk"&&!M.teams[t].gk.red)taker=M.teams[t].gk;else{const me=M.me&&!M.me.red&&M.me.t===t&&cDist(M.me,{x,y})<320?M.me:null;
     taker=me||cmField(t).slice().sort((a,c)=>cDist(a,{x,y})-cDist(c,{x,y}))[0];
-    if(type==="pk"||type==="ck"){const best=cmField(t).slice().sort((a,c)=>(c.st.sho+c.st.com)-(a.st.sho+a.st.com))[0];taker=M.me&&!M.me.red&&M.me.t===t&&M.me===best?M.me:me||best}}}
+    if(type==="pk"||type==="ck"||type==="fk"&&(typeof CM_FKW==="undefined"||CM_FKW)&&Math.hypot(cGX(t)-x,CFD.GC-y)<960&&Math.abs(y-CFD.GC)<Math.abs(cGX(t)-x)*.9){const best=cmField(t).slice().sort((a,c)=>(c.st.sho+c.st.com)-(a.st.sho+a.st.com))[0];taker=M.me&&!M.me.red&&M.me.t===t&&M.me===best?M.me:me||best}}}
   M.rs={type,t,x,y,taker,ready:false,t0:M.clock,readyT:0};if(M.open)cmResolve(type==="ki"||type==="gk"||type==="ck"?"out":"stop");cmLog("restart",{rs:type,tm:t,x:Math.round(x),y:Math.round(y)});for(const p of M.ps)p.offs=false;
   if(instant||type==="gk"){taker.x=x-cSg(t)*22*(type==="gk"?-1:1);taker.y=y}
   if(type==="pk"){for(const p of M.ps){if(p.gk||p===taker)continue;const bx=cGX(t)-cSg(t)*(CFD.BOXD+40);if((p.x-bx)*cSg(t)>0)p.x=bx-cSg(t)*(20+M_r()*60)}}
@@ -254,18 +254,46 @@ function cmRestartTick(dt){const M=CM,rs=M.rs,B=M.ball,tk=rs.taker;
   if(!rs.ready){const d=cDist(tk,back);if(d<8||rs.type==="gk"||(tk.human&&M.clock-rs.t0>.35)||M.clock-rs.t0>(rs.type==="ko"?4:1.6)){rs.ready=true;rs.readyT=M.clock;B.own=tk;tk.x=back.x;tk.y=back.y;tk.vx=tk.vy=0;
       const tg=rs.type==="ki"||rs.type==="ck"?{x:CFD.MX+(rs.x<CFD.MX?300:-300),y:CFD.GC}:{x:cGX(rs.t),y:CFD.GC};const dx=tg.x-rs.x,dy=tg.y-rs.y,l=Math.hypot(dx,dy)||1;tk.dir={x:dx/l,y:dy/l}}
     else if(!tk.human||rs.type==="ko"){const dx=back.x-tk.x,dy=back.y-tk.y;tk.ix=dx/(d||1);tk.iy=dy/(d||1);tk.spr=d>200}}
+  if(rs.type==="fk"){if(rs.wl===undefined)rs.wl=cmFKWall(rs);const wl=rs.wl;if(wl){let all=true;wl.ps.forEach((q,i)=>{if(q.red)return;const s0=wl.sp[i],dx=s0.x-q.x,dy=s0.y-q.y,d=Math.hypot(dx,dy);if(d<6){q.x=s0.x;q.y=s0.y;q.vx=q.vy=0;q.ix=q.iy=0;q.spr=false;q.dir={x:-wl.vx,y:-wl.vy}}else{all=false;q.ix=dx/d;q.iy=dy/d;q.spr=d>120}});rs.wok=all}}
   if(rs.ready){B.x=rs.x;B.y=rs.y;B.vx=B.vy=0;tk.x=back.x;tk.y=back.y;tk.vx=tk.vy=0;
     // opponents give 80 px of room
     for(const p of M.ps){if(p.t===rs.t||p.gk)continue;const d=cDist(p,B);if(d<90){p.x=B.x+(p.x-B.x)/(d||1)*90;p.y=B.y+(p.y-B.y)/(d||1)*90}}
     const wait=M.clock-rs.readyT,ws=rs.type!=="pk"&&rs.type!=="ko"&&cWaste(rs.t);let lim=rs.type==="ko"?.6:.45+M.rnd()*.35;if(rs.type==="gk"&&(M.teams[rs.t].tac.gkd|0)===1)lim=.2;if(ws){lim=Math.max(lim,3+(rs.t0%1)*1.2);if(!rs.wb&&wait>3.6){rs.wb=1;if(M_r()<.2&&!tk.gk)cmBook(tk,"시간 지연")}}
-    if(!tk.human&&wait>lim)cmAIRestart(tk,rs);else if(tk.human&&wait>3.5)cmAIRestart(tk,rs)}}
+    if(!tk.human&&wait>lim&&!(rs.wl&&!rs.wok&&wait<2.5))cmAIRestart(tk,rs);else if(tk.human&&wait>3.5)cmAIRestart(tk,rs)}}
+/* direct free kick. The wall: opponents must stand 5 yards off (FA mini-soccer); the end man lines up ball-near post and the others
+   stack inward until about half the goal is hidden. The keeper takes the half the wall leaves open. */
+function cmFKWall(rs){const M=CM,t=rs.t,gx=cGX(t),dx=gx-rs.x,dy=CFD.GC-rs.y,dist=Math.hypot(dx,dy);if(!(typeof CM_FKW==="undefined"||CM_FKW)||dist>960||dist<200||Math.abs(rs.y-CFD.GC)>Math.abs(dx)*.9)return null;
+  const W=184,sd=Math.sign(rs.y-CFD.GC)||1,pn={x:gx,y:CFD.GC+sd*(CFD.GH/2+CFD.BR)},vl=Math.hypot(pn.x-rs.x,pn.y-rs.y),vx=(pn.x-rs.x)/vl,vy=(pn.y-rs.y)/vl;let px=-vy,py=vx;if(px*0+py*sd<0){px=-px;py=-py}/* perp pointing outward (away from goal centre) */
+  const ga=cGoalAng(t,{x:rs.x,y:rs.y}),per=(2*CFD.R+2)/W,n=clamp(Math.round(.6*ga/per),1,3),sp=[];for(let i=0;i<n;i++){const o=CFD.R*.5-(2*CFD.R+2)*i;sp.push({x:rs.x+vx*W+px*o,y:rs.y+vy*W+py*o})}
+  const pool=cmField(1-t).filter(q=>!q.red);const ps=[];for(const s0 of sp){let b=null,bd=1e9;for(const q of pool){if(ps.includes(q))continue;const d=cDist(q,s0);if(d<bd){bd=d;b=q}}if(b)ps.push(b)}
+  const li=sp[sp.length-1],ix=li.x-px*CFD.R,iy=li.y-py*CFD.R,yin=rs.y+(iy-rs.y)*(gx-rs.x)/((ix-rs.x)||1e-6),far=CFD.GC-sd*CFD.GH/2;const ky=clamp(yin+(far-yin)*.3,CFD.GY0+20,CFD.GY1-20);
+  return {ps,sp:sp.slice(0,ps.length),ky,W,vx,vy}}
+/* the taker's options at goal: over the wall dipping under the bar, or bent around its end; struck so the keeper - who loses it behind the wall -
+   can't get across. Searched on the real ball flight (drag, gravity, spin) and then tried with the taker's own error to see how often it goes in */
+function cmFKScreen(K,x,y,wl){for(const q of wl.ps){if(q.red)continue;const sx=x-K.x,sy=y-K.y,L2=sx*sx+sy*sy||1,u=clamp(((q.x-K.x)*sx+(q.y-K.y)*sy)/L2,0,1);if(Math.hypot(q.x-K.x-sx*u,q.y-K.y-sy*u)<CFD.R+6)return true}return false}
+function cmFKSim(x,y,a,v,vz,c,wl,gx){let vx=Math.cos(a)*v,vy=Math.sin(a)*v,z=0,cu=c,T=0,wc=99;const dt=1/60;for(let i=0;i<120;i++){const fr=Math.pow(.8,dt);vx*=fr;vy*=fr;if(cu){const r=cu*dt,co=Math.cos(r),si=Math.sin(r),nx=vx*co-vy*si;vy=vx*si+vy*co;vx=nx;cu*=Math.pow(.2,dt)}vz-=1500*dt;const px=x,py=y;x+=vx*dt;y+=vy*dt;z+=vz*dt;T+=dt;if(z<0)return null;
+    if(wl&&z<88)for(const q of wl.sp){const d=Math.hypot(q.x-x,q.y-y);if(d<wc)wc=d}
+    if((px-gx)*(x-gx)<=0){const f=(gx-px)/((x-px)||1e-6);return {y:py+(y-py)*f,z,T,wc}}}return null}
+function cmFKPlan(p,rs){const M=CM,t=p.t,gx=cGX(t),wl=rs.wl,K=M.teams[1-t].gk;if(!K||K.red)return null;const ky=wl?wl.ky:K.y,react=.38-cS(K.st.com)*.22+(wl?(cmFKScreen({x:K.x,y:ky},rs.x,rs.y,wl)?.08:0)-.03:0),dspd=240+cS(K.st.pac)*150,reach=22+CFD.BR+14;
+  const tech=cS((p.st.sho+p.st.ctl)/2),a0=Math.atan2(CFD.GC-rs.y,gx-rs.x),cl=CFD.R+CFD.BR+3;
+  const kmar=r=>{const need=Math.max(0,Math.abs(r.y-ky)-reach);if(need>dspd*.34)return -.5;return (r.T-react)-(need/dspd+.16)};
+  const ok=r=>r&&r.y>CFD.GY0+CFD.BR+2&&r.y<CFD.GY1-CFD.BR-2&&r.z<76&&r.wc>cl;
+  const C=[],ev=(a,v,vz,c)=>{const r=cmFKSim(rs.x,rs.y,a,v,vz,c,wl,gx);if(!ok(r))return;C.push({a,v,vz,c,sc:-kmar(r)+Math.min(Math.min(r.y-CFD.GY0,CFD.GY1-r.y)-CFD.BR,40)/400+Math.min(76-r.z,30)/300+Math.min(r.wc-cl,30)/400})};
+  for(let da=-.35;da<=.35;da+=.05)for(let v=650;v<=1100;v+=150)for(let vz=60;vz<=620;vz+=80)for(const c of [-1.6,-.9,0,.9,1.6])ev(a0+da,v,vz,c);
+  C.sort((x,y)=>y.sc-x.sc);for(const b of C.slice(0,4))for(const d1 of [-.025,0,.025])for(const d2 of [-75,0,75])for(const d3 of [-40,0,40])for(const d4 of [-.35,0,.35])if(d1||d2||d3||d4)ev(b.a+d1,b.v+d2,b.vz+d3,b.c+d4);
+  C.sort((x,y)=>y.sc-x.sc);const H=[-.9,.3,-.4,.8,0,-.7,.5,-.1,.9,-.5,.2,-.3,.6,-.8,.1,.4];let best=null;
+  for(const c0 of C.slice(0,6)){let pg=0;for(let i=0;i<16;i++){const e1=H[i],e2=H[(i*5+3)%16],e3=H[(i*7+1)%16];const r=cmFKSim(rs.x,rs.y,c0.a+e1*(.05+(1-tech)*.1),c0.v*(1+e2*(.05+(1-tech)*.08)),c0.vz*(1+e3*(.08+(1-tech)*.16)),c0.c*(1+e2*.25),wl,gx);
+      if(!r||r.y<CFD.GY0+CFD.BR||r.y>CFD.GY1-CFD.BR||r.z>78)continue;if(r.wc<cl){pg+=(r.wc<CFD.R?.05:.4)/16;continue}const m=kmar(r);pg+=1/(1+Math.exp(m/.05))/16}
+    /* the engine keeper also errs in his read and his dive height; measured against it, this estimate runs about four times high */pg*=.25;if(!best||pg>best.pg)best=Object.assign({pg},c0)}return best}
 function cmAIRestart(p,rs){const t=p.t;
   if(rs.type==="pk"){const side=M_r()<.5?-1:1;cmShoot(p,cmNorm({x:cGX(t)-p.x,y:CFD.GC+side*110-p.y}),.85+M_r()*.15,M_r()<.35);return}
   const SP=CM.teams[t].tac.setp??1,box=()=>cmField(t).filter(q=>q!==p&&Math.abs(q.x-cGX(t))<CFD.BOXD+60&&Math.abs(q.y-CFD.GC)<CFD.BOXH+40).sort((a,c)=>c.st.hea-a.st.hea);
   if(rs.type==="ck"){const bx=box();if(bx.length&&M_r()<[.15,.7,1][SP]){const q=bx[0];cmPassTo(p,q.x,q.y,"l",q);return}}
   // long throw / free kick swung into the box (setp "박스로 띄우기"); "짧게" plays it short at once
   if((rs.type==="ki"||rs.type==="fk")&&!p.gk&&cU(t,rs.x)>.62&&SP===2&&!(rs.type==="fk"&&Math.abs(rs.x-cGX(t))<520&&Math.abs(rs.y-CFD.GC)<320)){const bx=box();if(bx.length&&CM.clock-(rs.readyT||0)>.8){const q=bx[0];cmPassTo(p,q.x,q.y,"l",q);return}if(CM.clock-(rs.readyT||0)<2.5)return}
-  if(rs.type==="fk"&&Math.abs(rs.x-cGX(t))<520&&Math.abs(rs.y-CFD.GC)<320&&M_r()<.6){cmShoot(p,cmNorm({x:cGX(t)-p.x,y:CFD.GC+(M_r()<.5?-1:1)*100-p.y}),.8,false);return}
+  if(rs.type==="fk"&&rs.wl&&!p.gk){if(rs.fkp===undefined)rs.fkp=cmFKPlan(p,rs);const P=rs.fkp;if(P&&P.pg>=[.05,.06,.09][SP]){const tech=cS((p.st.sho+p.st.ctl)/2),g=()=>M_r()+M_r()-1;const a=P.a+g()*(.05+(1-tech)*.1),v=P.v*(1+g()*(.05+(1-tech)*.08)),vz=P.vz*(1+g()*(.08+(1-tech)*.16));
+    p.dir={x:Math.cos(a),y:Math.sin(a)};cmRelease(p,Math.cos(a)*v,Math.sin(a)*v,vz,"s");const B=CM.ball;B.curl=P.c*(1+g()*.25);{const K=CM.teams[1-p.t].gk;CM.fkWall={kid:B.kickId,wl:rs.wl,x0:rs.x,y0:rs.y,scr:K&&!K.red?cmFKScreen(K,rs.x,rs.y,rs.wl):false}}if(CM.rec){const e=CM.log[CM.log.length-1];if(e&&e.type==="kick"){e.fk=1;e.fkp=Math.round(P.pg*100)/100}}popup(p.x,p.y-84,"직접 프리킥","#ffd54f");return}}
+  if(rs.type==="fk"&&!rs.wl&&Math.abs(rs.x-cGX(t))<520&&Math.abs(rs.y-CFD.GC)<320&&M_r()<.6){cmShoot(p,cmNorm({x:cGX(t)-p.x,y:CFD.GC+(M_r()<.5?-1:1)*100-p.y}),.8,false);return}
   if(p.gk&&cmKeeperOut(p,true))return;
   const o=cmBestPass(p,true);
   // throw-ins / free kicks: don't just give it away; wait (up to ~3s) for a team-mate to get free
@@ -599,7 +627,7 @@ function cmTouchP(p,sp,off,tr,f,z){let pt=.97-.42*Math.pow(off,1.5),pen=1;if(tr<
 // it came off him: a glance off the edge carries on, slower and bent; one off the middle of him bounces back the way it came
 function cmDeflect(p,sp,ux,uy,off){const B=CM.ball,M=CM,edge=off>.5&&M_r()<.75,a=edge?Math.atan2(uy,ux)+(M_r()-.5)*1.8:Math.atan2(-uy,-ux)+(M_r()-.5)*2.6,v=sp*(edge?.45+M_r()*.3:.18+M_r()*.3);
   B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;B.vz=M_r()<.3?100+M_r()*200:0;B.rk=false;B.sk=false;B.plan=null;B.curl=0;B.to=null;B.last=p;B.lastT=p.t;p.mk=B.kickId;p.mkT=CM.clock;M.kick={by:p,kind:"x",t:M.clock}}
-function cmBodyBlock(){const M=CM,B=M.ball;if(!B.rk||B.own||B.held||B.z>50)return false;const sp=Math.hypot(B.vx,B.vy),sh=M.kick&&M.kick.by;if(sp<=950||!sh||M.clock-M.kick.t<.03)return false;
+function cmBodyBlock(){const M=CM,B=M.ball;{const F=M.fkWall;if(F&&F.kid===B.kickId&&!B.own&&!B.held){if(Math.hypot(B.x-F.x0,B.y-F.y0)>F.wl.W+60)M.fkWall=null;else if(B.z<88)for(const q of F.wl.ps){if(q.red||q.s==="down")continue;if(cDist(q,B)<CFD.R+CFD.BR&&M_r()<(B.z<50?.92:.7)){M.fkWall=null;const sp=Math.hypot(B.vx,B.vy)||1;cmDeflect(q,sp,B.vx/sp,B.vy/sp,.5);if(M.open)cmResolve("block",q);cmLog("block",{p:q.id,tm:q.t,x:Math.round(B.x),y:Math.round(B.y),gl:0,wall:1});popup(q.x,q.y-84,"벽에 맞았다","#fff");return true}}}}if(!B.rk||B.own||B.held||B.z>50)return false;const sp=Math.hypot(B.vx,B.vy),sh=M.kick&&M.kick.by;if(sp<=950||!sh||M.clock-M.kick.t<.03)return false;
   const dt=1/60,px=B.x-B.vx*dt,py=B.y-B.vy*dt,sx=B.x-px,sy=B.y-py,L2=sx*sx+sy*sy||1,ux=B.vx/sp,uy=B.vy/sp;
   for(const p of M.ps){if(p===sh||p.gk||p.red||p.s==="down"||p.s==="tumble")continue;const u=clamp(((p.x-px)*sx+(p.y-py)*sy)/L2,0,1),d=Math.hypot(p.x-(px+sx*u),p.y-(py+sy*u));
     const sq=p.t!==sh.t&&-(p.dir.x*ux+p.dir.y*uy)>.3,R=CFD.R+CFD.BR-3+(sq?3+cS(p.st.int)*6:0);if(d>R)continue;
@@ -686,7 +714,7 @@ function cmKeeperOut(k,forced){const M=CM,t=k.t,sg=cSg(t),T=M.teams[t].tac;let b
 function cmGkHands(k){const B=CM.ball;return Math.abs(B.x-cOX(k.t))<CFD.BOXD&&Math.abs(B.y-CFD.GC)<CFD.BOXH}
 function cmGkFeet(k){const M=CM,B=M.ball;B.held=null;B.own=k;B.z=0;B.vz=0;k.kst=0;cmTouch(k);k.br.dc=M.clock+.3+(1-cS(k.st.com))*.35}
 function cmKeeper(k,dt){if(k._lx!=null){const dd=Math.hypot(k.x-k._lx,k.y-k._ly);if(dd<60){k.dist=(k.dist||0)+dd;const sp=dd/dt;if(sp>(k.vmax||0))k.vmax=sp}}k._lx=k.x;k._ly=k.y;const M=CM,B=M.ball,t=k.t,TK=M.teams[k.t].tac,gx=cOX(t),out=cSg(t),home=gx+out*30,react=.38-cS(k.st.com)*.22,dspd=240+cS(k.st.pac)*150,err=34-cS(k.st.ctl)*28;
-  if(M.phase==="restart"&&M.rs.taker!==k){k.kst=0;const tx=home,ty=CFD.GC+(B.y-CFD.GC)*.4;k.x+=(tx-k.x)*Math.min(1,dt*6);k.y+=(ty-k.y)*Math.min(1,dt*6);return}
+  if(M.phase==="restart"&&M.rs.taker!==k){k.kst=0;const tx=home,ty=M.rs.wl&&M.rs.t!==t?M.rs.wl.ky:CFD.GC+(B.y-CFD.GC)*.4;k.x+=(tx-k.x)*Math.min(1,dt*6);k.y+=(ty-k.y)*Math.min(1,dt*6);return}
   if(M.phase==="restart")return;
   if(k.kst===3){const ws=cWaste(t);if(!k.hold0){k.hold0=M.clock;if(ws)k.kuntil=Math.max(k.kuntil,M.clock+4.2);else if((TK.gkd|0)===1)k.kuntil=Math.min(k.kuntil,M.clock+.3)}if(M.clock>k.kuntil){k.kuntil=M.clock+.25;B.own=k;B.held=null;const ok=cmKeeperOut(k,M.clock-k.hold0>(ws?5.2:3));if(ok){k.kst=0;k.hold0=0;k.kuntil=M.clock+.6}else{B.own=null;B.held=k}}return}
   if(k.kst===1){k.x+=k.vx*dt;if(k.dty!=null){const dy=k.dty-k.y,m=Math.min(Math.abs(dy),Math.abs(k.vy)*dt);k.y+=Math.sign(dy)*m}else k.y+=k.vy*dt;k.y=clamp(k.y,CFD.GY0-30,CFD.GY1+30);if(M.clock>k.kuntil){k.kst=2;k.kuntil=M.clock+.55;k.vx=k.vy=0}return}
@@ -700,7 +728,7 @@ function cmKeeper(k,dt){if(k._lx!=null){const dd=Math.hypot(k.x-k._lx,k.y-k._ly)
   const toward=B.vx*out<-150&&!B.own,tl=toward?(B.x-gx)/(-B.vx):9;let yl=B.y+B.vy*tl;for(let i=0;i<3;i++){if(yl<CFD.Y0)yl=2*CFD.Y0-yl;if(yl>CFD.Y1)yl=2*CFD.Y1-yl}if(B.curl&&!B.own){const P=cmBallPath();for(let i=1;i<P.length;i++){if((P[i-1].x-gx)*(P[i].x-gx)<=0){yl=P[i].y;break}}}
   const spd=Math.hypot(B.vx,B.vy),mine=B.last&&B.last.t===t&&!B.rk,rolls=!B.rk&&B.z<8&&spd/CFK<Math.abs(B.x-gx)/Math.max(.2,Math.abs(B.vx)/(spd||1))-10,
     shot=toward&&tl<1.6&&yl>CFD.GY0-12&&yl<CFD.GY1+12&&spd>200&&!mine&&!rolls;// our own pass back, or a ball that dies before the line, is not a shot to dive at
-  if(shot&&!k.ksv){k.ksv=1;k.krt=M.clock+(react+clamp((spd-1150)/7000,0,.07))*(.85+M_r()*.35);k.kerr=(M_r()-.5)*2*err}if(!toward||spd<200)k.ksv=0;
+  if(shot&&!k.ksv){k.ksv=1;k.krt=M.clock+(react+clamp((spd-1150)/7000,0,.07))*(.85+M_r()*.35)+(M.fkWall&&M.fkWall.kid===B.kickId?(M.fkWall.scr?.08:0)-.03:0);/* a free kick: set and knowing it is coming, but the wall can hide the strike */k.kerr=(M_r()-.5)*2*err}if(!toward||spd<200)k.ksv=0;
   const bd=Math.hypot(B.x-gx,B.y-CFD.GC),thr=B.own&&B.own.t!==t;let o=30+(bd<560?clamp((560-bd)*.18,0,70):0)+(TK.gkplay===1&&bd>700?40+(TK.line??1)*25:0);if(thr&&bd<230&&Math.abs(B.y-CFD.GC)<CFD.GH)o=Math.max(30,Math.abs(B.x-gx)*.45);
   /* the angle: from wide and close he takes the near post on his line (nothing goes in at the near post), the far post is what the shooter has to find past him */
   {const ax0=Math.abs(B.x-gx),oy0=Math.abs(B.y-CFD.GC),tight=oy0>CFD.GH/2?clamp(1-ax0/(oy0-CFD.GH/2+260),0,1):0;if(tight>0)o=Math.min(o,30+ax0*(.45-.3*tight))}
