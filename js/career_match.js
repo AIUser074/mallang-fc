@@ -224,7 +224,8 @@ function cmCurveSafe(t,f,ang,v0,c,tau){const M=CM;let x=f.x,y=f.y,vx=Math.cos(an
 const cmField=t=>CM.ps.filter(p=>p.t===t&&!p.gk&&!p.red);
 // clean through on goal: nobody but the keeper between the carrier and the goal, no chaser at his heels
 function cm1v1(p){const M=CM;if(!p||p.gk)return false;const t=p.t,sg=cSg(t),gx=cGX(t);if(cU(t,p.x)<.6)return false;const vx=gx-p.x,vy=CFD.GC-p.y,L2=vx*vx+vy*vy;if(L2>900*900)return false;
-  for(const q of M.ps){if(q.t===t||q.gk||q.red)continue;const d=cDist(q,p);if(d<50)return false;if((q.x-p.x)*sg<-10)continue;const s2=clamp(((q.x-p.x)*vx+(q.y-p.y)*vy)/L2,0,1);if(Math.hypot(q.x-(p.x+vx*s2),q.y-(p.y+vy*s2))<150)return false}
+  /* a 1-v-1 is with a goal to aim at: from a tight angle by the byline it is not a run at goal yet, the other options stay open */if((typeof CM_1V1==="undefined"||CM_1V1)&&cGoalAng(t,p)<.42)return false;
+  for(const q of M.ps){if(q.t===t||q.gk||q.red)continue;const d=cDist(q,p);if(d<50)return false;if((typeof CM_1V1==="undefined"||CM_1V1)?/* only a man further from goal than him is out of it: at the byline the defenders level with him are still between him and the goal */Math.hypot(gx-q.x,CFD.GC-q.y)>Math.sqrt(L2)+10:(q.x-p.x)*sg<-10)continue;const s2=clamp(((q.x-p.x)*vx+(q.y-p.y)*vy)/L2,0,1);if(Math.hypot(q.x-(p.x+vx*s2),q.y-(p.y+vy*s2))<150)return false}
   return true}
 // kick-off: everybody home in their half, the taker on the spot
 function cmKickoff(t){const M=CM,B=M.ball;Object.assign(B,{x:CFD.MX,y:CFD.GC,z:0,vx:0,vy:0,vz:0,own:null,held:null,to:null,plan:null,curl:0,sk:false,rk:false});M.kick=null;M.open=null;
@@ -781,6 +782,12 @@ function cmBoxSpots(t,y){const sd=Math.sign(y-CFD.GC)||1,gx=cGX(t),sg=cSg(t),def
 const cInCrossZone=(t,x,y)=>{const T=CM.teams[t].tac;return cU(t,x)>(T.crp===1?.84:T.cross===2?.62:.7)&&Math.abs(y-CFD.GC)>CFD.BOXH*(T.cross===2?.6:.7)};
 // a cross is aimed at a spot, not a man: near post, far post, the penalty spot, or across the six-yard box. it's on if one of ours
 // can get there as the ball does and theirs (who have to see it first) can't get there before him
+function cmGroundCross(p){const M=CM,t=p.t,gx=cGX(t),sg=cSg(t),opp=M.ps.filter(o=>o.t!==t&&!o.red),mates=M.ps.filter(q=>q.t===t&&q!==p&&!q.gk&&!q.red);let best=null;
+  for(const fx of [70,130,190,250,320,400])for(let k=-3;k<=3;k++){const T={x:gx-sg*fx,y:CFD.GC+k*CFD.GH*(fx>260?.3:.2)};const L=Math.hypot(T.x-p.x,T.y-p.y);if(L<160||L>760)continue;const tb=L/950;
+    let blocked=false;for(const s2 of [.2,.4,.6,.8,1]){const P={x:p.x+(T.x-p.x)*s2,y:p.y+(T.y-p.y)*s2},ts=tb*s2;for(const o of opp){const to=Math.max(0,cDist(o,P)-(o.gk?55:40))/(cmSpeed(o)*.95)+(o.gk?.15:.22);if(to<ts-.04){blocked=true;break}}if(blocked)break}
+    if(blocked)continue;let tOpp=9;for(const o of opp)tOpp=Math.min(tOpp,Math.max(0,cDist(o,T)-35)/cmSpeed(o)+.2);let bq=null,tq=9;for(const q of mates){const tt=Math.max(0,cDist(q,T)-30)/cmSpeed(q)+.15;if(tt<tq){tq=tt;bq=q}}
+    if(!bq||tq>tb+.3||tq>tOpp+.05)continue;const pa=clamp(1-(tq-tb)/.6,.3,1)*clamp((tOpp-tq)/.3+.4,.2,1),v=pa*cGeoXG(t,T)*.9;if(!best||v>best.v)best={x:T.x,y:T.y,q:bq,v}}
+  return best}
 function cmCrossPlan(p){const M=CM,t=p.t,sg=cSg(t),gx=cGX(t),B=M.ball;let best=null;const sd=Math.sign(B.y-CFD.GC)||1;
   const spots=cmBoxSpots(t,B.y).concat([{x:gx-sg*80,y:CFD.GC-sd*70},{x:gx-sg*95,y:CFD.GC+sd*35}]);
   const mine=cmField(t).filter(q=>q!==p&&!q.red&&!cmIsOff(q)&&cU(t,q.x)>.55);
@@ -791,8 +798,12 @@ function cmCrossPlan(p){const M=CM,t=p.t,sg=cSg(t),gx=cGX(t),B=M.ball;let best=n
     const mg=de-Math.max(T,aq);if(mg<[-.1,-.2,-.4][CM.teams[t].tac.cross|0])continue;const sc=clamp(mg,-.6,.6)+(cRole(q).box>.6?.1:0)+q.st.hea/500+(cGoalAng(t,tg)-.5)*.4;
     if(!best||sc>best.sc)best={x:tg.x,y:tg.y,q,sc}}
   return best}
-function cmCross(p,tx,ty,q){const B=CM.ball;B.to=q||null;const dx=tx-B.x,dy=ty-B.y,l=Math.hypot(dx,dy)||1,st=p.st.lpa,err=(.03+(1-cS(st))*.17)*(1+cPressure(p)*1.2)*(1+cFat(p)*.35)*(.7+l/1400)*(M_r()+M_r()-1)*cFootK(p,dx,dy).m,a=Math.atan2(dy,dx)+err;
-  let ct=CM.teams[p.t].tac.crt??1;if(ct===1){const dh=Math.max(0,...CM.ps.filter(o=>o.t!==p.t&&!o.gk&&!o.red&&Math.hypot(o.x-tx,o.y-ty)<170).map(o=>o.st.hea));ct=q&&q.st.hea+5>=dh?2:0}const T=(.5+l/2400)*[.72,1,1.12][ct],kf=.223,vxy=l*kf/(1-Math.exp(-kf*T))*(1+(M_r()-.5)*.12*(1-st/100));cmRelease(p,Math.cos(a)*vxy,Math.sin(a)*vxy,750*T*1.18*[.38,1,1.08][ct],"c");popup(p.x,p.y-90,"크로스!","#fff")}
+function cmCross(p,tx,ty,q){const B=CM.ball;B.to=q||null;const dx=tx-B.x,dy=ty-B.y,l=Math.hypot(dx,dy)||1,st=p.st.lpa,err=(.03+(1-cS(st))*.17)*(1+cPressure(p)*1.2)*(1+cFat(p)*.35)*(.7+l/1400)*(M_r()+M_r()-1)*cFootK(p,dx,dy).m;let a=Math.atan2(dy,dx)+err;
+  let ct=CM.teams[p.t].tac.crt??1;if(ct===1){const dh=Math.max(0,...CM.ps.filter(o=>o.t!==p.t&&!o.gk&&!o.red&&Math.hypot(o.x-tx,o.y-ty)<170).map(o=>o.st.hea));ct=q&&q.st.hea+5>=dh?2:0}const T=(.5+l/2400)*[.72,1,1.12][ct],kf=.223,vxy=l*kf/(1-Math.exp(-kf*T))*(1+(M_r()-.5)*.12*(1-st/100));/* a cross is struck with spin: the inside of the right boot bends it right-to-left, the left boot the other way (outside of the boot or the weak
+     foot: less). From the strong foot's own wing that swings it away from the keeper; from the other wing it swings in toward goal. Aimed off so it
+     still lands on the spot. Driven low ones carry less */
+  let cu=0;if((typeof CM_FOOT==="undefined"||CM_FOOT)&&(typeof CM_CCURL==="undefined"||CM_CCURL)&&p.foot){const FK=cFootK(p,dx,dy),dirn=p.foot==="R"?-1:1;cu=(FK.how==="strong"?dirn:FK.how==="outside"?-dirn*.7:-dirn*.5)*(.45+st/400)*(ct===0?.6:1);a-=cu*(1-Math.exp(-1.609*T))/1.609*.5}
+  cmRelease(p,Math.cos(a)*vxy,Math.sin(a)*vxy,750*T*1.18*[.38,1,1.08][ct],"c");if(cu){CM.ball.curl=cu;if(CM.rec){const e=CM.log[CM.log.length-1];if(e&&e.type==="kick"){e.curl=1;e.sw=(Math.sign(cu)===Math.sign((ty-p.y)*cSg(p.t)))?"in":"out"}}}popup(p.x,p.y-90,"크로스!","#fff")}
 // a cross reaching someone: attackers finish first time (header/volley), defenders clear
 function cmAerial(){const M=CM,B=M.ball,K=M.kick;if(!K)return;const lob=K.kind==="l";if((K.kind!=="c"&&!lob)||B.own||B.held||M.clock-K.t<.2||B.z>115)return;if(B.z<4&&M.clock-K.t>.9){M.kick={by:K.by,kind:lob?"l_done":"c_done",t:K.t};return}
   if(lob&&(B.z<26||!M.ps.some(o=>o.t!==K.by.t&&!o.gk&&!o.red&&cDist(o,B)<62)))return;// an uncontested long ball is just controlled
@@ -989,6 +1000,9 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
         opts.push({oo:1,sc:3.5+noise(),go:()=>{br.dir=cmNorm({x:GA.x-p.x,y:CFD.GC-sd*20-p.y});br.fast=true;br.oo=M.clock}})}
       const dg=cDist(p,GA),Ke=M.teams[1-t].gk,kOff=Math.hypot(Ke.x-cGX(t),Ke.y-CFD.GC);const shI=cPI(p,"sh",T.shoot)|0;if(dg<820+[-180,0,160][shI]+(kOff>220?600:0)){const K=M.teams[1-t].gk,side=K.y>CFD.GC?-1:1,ay=CFD.GC+side*(CFD.GH/2-(dg<320?26:dg<560?14:22)),blk=cmLane(t,p,{x:cGX(t),y:ay});
         const Rl=cRole(p),frs=M.possTeam===t&&M.clock-(M.possT0||0)<4;opts.push({sc:1.9-dg/400*[1.2,1,.72][shI]+(frs?[-.25,0,.3][T.trans|0]:0)+[-.45,0,.35][shI]+Rl.shoot*.25+(dg<340?.45:0)+(M.possTeam===t?clamp((M.clock-M.possT0-5)/8,0,1)*.3:0)-(blk<40?.6:blk<80?.25:0)+clamp((cOpenAng(t,p)-.38)*2.6,-1.5,.3)+(cS(p.st.sho)-.55)*.12+(1-cIQx(p,"a"))*.3+clamp((kOff-200)/220,0,1.2)-cFootCost(p,cGX(t)-p.x,ay-p.y,"s")+noise(),fc:cFootCost(p,cGX(t)-p.x,ay-p.y,"s"),kk:"s",tx:cGX(t),ty:ay,go:()=>cmShoot(p,cmNorm({x:cGX(t)-p.x,y:ay-p.y}),clamp(.5+M_r()*.4,0,1),M_r()<p.st.com/600,true)})}
+      /* a ball driven low across the face of goal, into the gap between the keeper and the defenders, for a runner to touch in: only where one of
+         ours gets there first and no defender or the keeper can step into its path before it passes. Worth the chance from that spot */
+      if((typeof CM_GX==="undefined"||CM_GX)&&cU(t,p.x)>.8&&Math.abs(p.y-CFD.GC)>CFD.GH*.55){const gc=cmGroundCross(p);if(gc)opts.push({sc:.9+gc.v*5-cFootCost(p,gc.x-p.x,gc.y-p.y,"c")+noise(),fc:cFootCost(p,gc.x-p.x,gc.y-p.y,"c"),kk:"c",tx:gc.x,ty:gc.y,go:()=>{cmPassTo(p,gc.x,gc.y,"g",gc.q,1150);if(M.rec){const e=M.log[M.log.length-1];if(e&&e.type==="kick"&&e.p===p.id)e.gc=1}popup(p.x,p.y-90,(gc.x-p.x)*sg<-40?"컷백":"땅볼 크로스","#fff")}})}
       if(cInCrossZone(t,p.x,p.y)){const cr=cmCrossPlan(p);if(cr)opts.push({sc:.7-cFootCost(p,cr.x-p.x,cr.y-p.y,"c")+(T.crp===1&&cU(t,p.x)<.84?-.6:0)+[-.5,0,.6][cPI(p,"cx",T.cross)|0]+cRole(p).cross*.3+cr.sc+noise(),fc:cFootCost(p,cr.x-p.x,cr.y-p.y,"c"),kk:"c",tx:cr.x,ty:cr.y,go:()=>cmCross(p,cr.x,cr.y,cr.q)})}
       const bp=cmBestPass(p,false);if(bp)opts.push({bp,sc:bp.sc-((bp.x-p.x)*sg<-40&&cU(t,p.x)>.68&&!front.length&&cmOpen(t,cIn(p.x+sg*200,p.y+(CFD.GC-p.y)*.3))>150?.6:0)+(pres.length?.35:[-.1,0,.15][T.tempo|0])+(M.possTeam===t&&M.clock-M.possT0>((typeof CM_EPVP==="undefined"||CM_EPVP)?[14,9,5][T.tempo|0]:6)&&(bp.x-p.x)*sg<0?-.35:0)+noise(),go:()=>{face(bp.x,bp.y);cmPassTo(p,bp.x,bp.y,bp.k,bp.q,bp.v0,bp.lob,bp.curl);if(M.rec){const e=M.log[M.log.length-1];if(e&&e.type==="kick"&&e.p===p.id){if(bp.killer)e.killer=1;if(bp.dg)e.dg=bp.dg;if(bp.ps!=null)e.ps=+bp.ps.toFixed(2);e.np=pres.length;e.alt=opts.length}}if(bp.lob&&M.rec){const e=M.log[M.log.length-1];if(e&&e.type==="kick")e.lob=1}cmMaybeGive(p,bp.q,bp.k,pres.length);cmMaybeThird(p,bp.q,bp.k)}});
       let bd=null,bc=-1e9;for(let a=-80;a<=80;a+=20){const base=Math.atan2(GA.y-p.y,GA.x-p.x)+a*Math.PI/180,d={x:Math.cos(base),y:Math.sin(base)},pt=cIn(p.x+d.x*150,p.y+d.y*150);
