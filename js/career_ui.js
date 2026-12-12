@@ -2,7 +2,13 @@
 /* ================= ⚽ 커리어: 선수 생성 · 허브 · 결과 · 경기 연결 ================= */
 let CAR_TEST=true;try{CAR_TEST=localStorage.getItem("kk-car-test")!=="0"}catch(e){}
 const CAR={on:false,match:false,paused:false,save:null,draft:null,scr:null,avRaf:0};
-const CAR_TEAMS=[{name:"번개 유나이티드",color:"#3d8bff",phil:"counter"},{name:"모래성 FC",color:"#f4f4f8",phil:"carousel"},{name:"달팽이 시티",color:"#8b5cf6",phil:"pivo"},{name:"벽돌 로버스",color:"#e8384f",phil:"pulse"},{name:"솜사탕 SC",color:"#ff6fc8",phil:"pivo"},{name:"먹물 원더러스",color:"#2b2b3a",phil:"counter"}];
+/* each club plays its own way: shape, team instructions (over the base philosophy) and, for the bus, a target man */
+const CAR_TEAMS=[{name:"번개 유나이티드",color:"#3d8bff",phil:"counter",shape:"3-2-1"},
+ {name:"모래성 FC",color:"#f4f4f8",phil:"counter",shape:"3-2-1",pi:[{},{},{},{},{},{tb:1}],tac:{tempo:1,pas:2,chan:1,runs:1,cross:1,shoot:1,press:0,line:0,width:1,mark:1,trans:2,combo:0,screen:0,dbl:2,rest:2,cpress:0,compact:0,foul:1,state:1,setp:2}},
+ {name:"달팽이 시티",color:"#8b5cf6",phil:"carousel",shape:"박스 2-2-1-1",tac:{thru:1,shoot:1}},
+ {name:"벽돌 로버스",color:"#e8384f",phil:"pulse",shape:"2-2-2",tac:{tempo:2,pas:2,chan:2,runs:2,cross:2,shoot:1,press:1,line:1,width:2,mark:0,trans:2,combo:0,screen:0,dbl:1,rest:2,setp:2,pivot:1,cpress:1,compact:1}},
+ {name:"솜사탕 SC",color:"#ff6fc8",phil:"pivo",shape:"다이아 2-1-1-2"},
+ {name:"먹물 원더러스",color:"#2b2b3a",phil:"pulse",shape:"2-1-2-1",tac:{tempo:2,pas:1,chan:1,runs:1,cross:1,shoot:1,press:2,line:2,width:1,mark:2,trans:2,combo:1,screen:0,dbl:0,cpress:2,rest:1,compact:1,foul:1}}];
 const CAR_HOME="#ffd23f";
 const CAR_BASE=50,CAR_PTS=10,CAR_MAXB=5;
 function carLoad(){try{return JSON.parse(localStorage.getItem("kk-career")||"null")}catch(e){return null}}
@@ -216,7 +222,7 @@ function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.
 function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR_HOME)>250),op=ok[Math.floor(Math.random()*ok.length)];CAR.op=op;
   const lv=46+Math.min(10,S.games.length*.6);
   const T=CAR_TEST,st99=T?cFlat(99):S.stats;CAR.testRun=T;
-  cmNew({seed:(Math.random()*1e9)|0,rec:true,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,foot:S.foot||"R",wf:S.wf||3,stats:st99},teams:[{name:"말랑 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
+  cmNew({seed:(Math.random()*1e9)|0,rec:true,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,foot:S.foot||"R",wf:S.wf||3,stats:st99},teams:[{name:"말랑 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,shape:typeof CSHAPES!=="undefined"&&CSHAPES[op.shape]||undefined,tac:op.tac,pi:op.pi,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
   fx.length=0;for(const k in CK.hold)CK.hold[k]=0;CK.up=CK.down=CK.left=CK.right=CK.spr=false;CK.jx=CK.jy=CK.jm=0;
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
   CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
