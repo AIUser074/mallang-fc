@@ -28,7 +28,7 @@ const carCol=v=>v>=75?"#2fbf62":v>=65?"#9ccc3a":v>=55?"#ffc02e":v>=45?"#ff9440":
 .ccard.bronze{background:linear-gradient(160deg,#ffe2c4,#e7a26a 45%,#b56b33)}
 .ccard .ovr{position:absolute;left:18px;top:14px;font-family:'Black Han Sans',Jua;font-size:52px;line-height:1}
 .ccard .pab{position:absolute;left:22px;top:68px;font-family:'Black Han Sans',Jua;font-size:22px}
-.ccard .pdet{position:absolute;left:20px;top:94px;font-size:13px;opacity:.8}
+.ccard .pdet{position:absolute;left:20px;top:94px;font-size:13px;opacity:.8}.ccard .pft{position:absolute;left:20px;top:114px;font-size:12px;opacity:.75}
 .ccard canvas{position:absolute;right:6px;top:10px;width:150px;height:150px}
 .ccard .nm{position:absolute;left:0;right:0;top:166px;text-align:center;font-family:'Black Han Sans',Jua;font-size:24px;border-top:2px solid rgba(0,0,0,.25);border-bottom:2px solid rgba(0,0,0,.25);margin:0 18px;padding:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ccard .gs{position:absolute;left:26px;right:26px;top:212px;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:16px}
@@ -110,6 +110,7 @@ const carCol=v=>v>=75?"#2fbf62":v>=65?"#9ccc3a":v>=55?"#ffc02e":v>=45?"#ff9440":
 #carPause button{font:inherit;font-size:18px;border:3px solid #000;border-radius:14px;padding:10px 18px;margin:4px;box-shadow:0 4px 0 #000;cursor:pointer;background:#fff;color:#2b1f4f}
 #carPause button.go{background:#3fd16a}
 html.car-on .bar,html.car-on #log,html.car-on #chatForm,html.car-on #tpad,html.car-on #coach,html.car-on #toasts{visibility:hidden!important}
+@media (max-width:560px){html #career .cgrid{grid-template-columns:1fr}html #career .cleft{justify-items:center;position:static}html #career .pos5{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:860px){
   #career{padding:6px}
   #career .cbox{padding:12px;border-radius:20px}
@@ -147,15 +148,15 @@ function carRadar(st,base){const G=CGROUPS,cx=125,cy=124,R=80,pt=(i,v)=>{const a
   return s+"</svg>"}
 function carCardHTML(d,st,base){const o=cOVR(st,d.pos),P=CPOS[d.pos],V=P.vars.find(v=>v.k===d.var),tier=o>=60?"":o>=50?" silver":" bronze",bo=base?cOVR(base,d.pos):o;
   const gs=CGROUPS.map(g=>{const v=cGroup(st,g[1]),b=base?cGroup(base,g[1]):v;return`<span class="${v>b?"up":""}"><b>${v}</b>${g[0]}</span>`}).join("");
-  return`<div class="ccard${tier}"><div class="ovr">${o}</div><div class="pab">${P.ab}</div><div class="pdet">${P.d} · ${V.n}</div><canvas width="300" height="300" data-av></canvas><div class="nm">${carEsc(d.name||"이름 없음")}</div><div class="gs">${gs}</div></div>`}
+  return`<div class="ccard${tier}"><div class="ovr">${o}</div><div class="pab">${P.ab}</div><div class="pdet">${P.d} · ${V.n}</div><div class="pft">${(d.foot||"R")==="L"?"왼발":"오른발"} · 약발 ${"★".repeat(d.wf||3)}</div><canvas width="300" height="300" data-av></canvas><div class="nm">${carEsc(d.name||"이름 없음")}</div><div class="gs">${gs}</div></div>`}
 function carAvatar(look){cancelAnimationFrame(CAR.avRaf);const loop=()=>{const c=carRoot.querySelector("canvas[data-av]");if(!c||carRoot.hidden)return;const g=c.getContext("2d"),t=performance.now()/1000;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,300,300);g.setTransform(3.4,0,0,3.4,0,0);
   try{drawChar(g,{x:44-PW/2,y:80-PH,f:-1,s:"ok",color:look.color,hat:look.hat,eye:look.eye,name:"",noLabel:true,moving:false,og:1,sp:-1},t)}catch(e){}
   g.setTransform(1,0,0,1,0,0);CAR.avRaf=requestAnimationFrame(loop)};CAR.avRaf=requestAnimationFrame(loop)}
 
 /* ---------- screen: 선수 생성 ---------- */
-function carCreate(){const d=CAR.draft={name:(typeof me!=="undefined"&&me.name)||"신인",look:{color:me.color,hat:me.hat,eye:me.eye},pos:"cm",var:"metro",bonus:{}};CAR.scr="create";carShow();carRenderCreate(true)}
-function carRenderCreate(full){const d=CAR.draft,base=carBaseStats(d.pos,d.var),st=carStats(d),used=Object.values(d.bonus).reduce((a,b)=>a+b,0),left=CAR_PTS-used,w=CW[d.pos],vb=CVAR[d.var];
+function carCreate(){const d=CAR.draft={name:(typeof me!=="undefined"&&me.name)||"신인",look:{color:me.color,hat:me.hat,eye:me.eye},pos:"cm",var:"metro",bonus:{},foot:"R",wf:2};CAR.scr="create";carShow();carRenderCreate(true)}
+function carRenderCreate(full){const d=CAR.draft,base=carBaseStats(d.pos,d.var),st=carStats(d),used=Object.values(d.bonus).reduce((a,b)=>a+b,0)+((d.wf||2)-2)*2,left=CAR_PTS-used,w=CW[d.pos],vb=CVAR[d.var];
   const rows=CSTATS.map(([k,n])=>{const v=st[k],b=base[k],key=(w[k]||0)>=2||(vb[k]||0)>0;return`<div class="srow${key?" kst":""}"><span class="lb">${n}</span><div class="sbar"><i style="width:${b}%;background:${carCol(v)}"></i><u style="left:${b}%;width:${v-b}%"></u></div><span class="v" style="color:${carCol(v)}">${v}</span>
     <span class="pm"><button data-m="${k}" ${d.bonus[k]?"":"disabled"} aria-label="${n} 빼기">−</button><button class="p" data-p="${k}" ${left>0&&(d.bonus[k]||0)<CAR_MAXB?"":"disabled"} aria-label="${n} 올리기">+</button></span></div>`}).join("");
   if(full){carRoot.innerHTML=`<div class="cw"><div class="cbox"><h2>⚽ 선수 생성</h2><p class="sub">7대7 말랑 리그에 데뷔할 나만의 선수를 만들어줘</p>
@@ -163,7 +164,8 @@ function carRenderCreate(full){const d=CAR.draft,base=carBaseStats(d.pos,d.var),
     <div class="step"><h3><i>1</i>이름</h3><input class="cname" maxlength="10" value="${carEsc(d.name)}" aria-label="선수 이름"></div>
     <div class="step"><h3><i>2</i>포지션</h3><div class="pos5" data-pos></div></div>
     <div class="step"><h3><i>3</i>세부 포지션 <small style="color:#7a6c9e;font-weight:normal">· 같은 포지션이라도 역할이 달라</small></h3><div class="var2" data-var></div></div>
-    <div class="step"><h3><i>4</i>능력치</h3><div class="pts" data-pts></div><div class="srows" data-rows></div>
+    <div class="step"><h3><i>4</i>주발 · 약발 <small style="color:#7a6c9e;font-weight:normal">· 약발 ★ 하나에 보너스 2</small></h3><div class="var2" data-foot></div></div>
+    <div class="step"><h3><i>5</i>능력치</h3><div class="pts" data-pts></div><div class="srows" data-rows></div>
       <div class="legend"><span><i style="background:#ff5a6e"></i>~44</span><span><i style="background:#ff9440"></i>45~54</span><span><i style="background:#ffc02e"></i>55~64</span><span><i style="background:#9ccc3a"></i>65~74</span><span><i style="background:#2fbf62"></i>75+</span><span>★ 이 포지션 핵심 능력치</span><span>빗금 = 보너스</span></div></div>
     <div class="cta"><button class="cbtn go" data-go>이 선수로 데뷔 →</button><button class="cbtn" data-rand>🎲 랜덤 분배</button><button class="cbtn" data-back>↩ 대기실로</button></div>
     </div></div></div></div>`;
@@ -171,16 +173,20 @@ function carRenderCreate(full){const d=CAR.draft,base=carBaseStats(d.pos,d.var),
   carRoot.querySelector("[data-left]").innerHTML=carCardHTML(d,st,base)+carRadar(st,base)+`<div class="sub" style="margin:0;text-align:center">점선 = 기본 · 노랑 = 지금</div>`;
   carRoot.querySelector("[data-pos]").innerHTML=Object.entries(CPOS).map(([k,P])=>`<button class="pbtn${d.pos===k?" on":""}" data-pp="${k}"><b>${P.n.replace("미드필더","MF")}</b><small>${P.d} · ${P.ab}</small>${carPosIcon(k)}</button>`).join("");
   carRoot.querySelector("[data-var]").innerHTML=CPOS[d.pos].vars.map(v=>`<button class="vbtn${d.var===v.k?" on":""}" data-vv="${v.k}"><b>${v.n}</b><small>${v.d}</small><em>▲ ${Object.keys(CVAR[v.k]).map(k=>CSTATS.find(s=>s[0]===k)[1]).join(" · ")}</em></button>`).join("");
+  carRoot.querySelector("[data-foot]").innerHTML=`<button class="vbtn${d.foot==="R"?" on":""}" data-ft="R"><b>오른발</b><small>오른쪽 측면: 크로스 · 왼쪽 측면: 컷인 감아차기</small></button><button class="vbtn${d.foot==="L"?" on":""}" data-ft="L"><b>왼발</b><small>왼쪽 측면: 크로스 · 오른쪽 측면: 컷인 감아차기</small></button><div class="srow" style="grid-column:1/-1"><span class="lb">약발</span><span class="v" style="font-size:18px;letter-spacing:2px;color:#ffb400">${"★".repeat(d.wf)}${"☆".repeat(5-d.wf)}</span><span class="pm"><button style="min-width:34px" data-wfm ${d.wf>1?"":"disabled"} aria-label="약발 낮추기">−</button><button class="p" style="min-width:34px" data-wfp ${d.wf<5&&left>=2?"":"disabled"} aria-label="약발 올리기">+</button></span></div>`;
   carRoot.querySelector("[data-pts]").innerHTML=`보너스 포인트 <b style="font-size:20px">${left}</b> / ${CAR_PTS}<span class="dots">${Array.from({length:CAR_PTS},(_,i)=>`<i class="${i<left?"":"u"}"></i>`).join("")}</span><small style="color:#7a6c9e">능력치당 최대 +${CAR_MAXB}</small>`;
   carRoot.querySelector("[data-rows]").innerHTML=rows;carAvatar(d.look)}
 carRoot.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=CAR.draft;if(typeof sfx==="function")sfx("coin",.25);
   if(b.dataset.pp){d.pos=b.dataset.pp;d.var=CPOS[d.pos].vars[0].k;d.bonus={};carRenderCreate()}
   else if(b.dataset.vv){d.var=b.dataset.vv;d.bonus={};carRenderCreate()}
+  else if(b.dataset.ft){d.foot=b.dataset.ft;carRenderCreate()}
+  else if("wfp" in b.dataset){d.wf=Math.min(5,d.wf+1);carRenderCreate()}
+  else if("wfm" in b.dataset){d.wf=Math.max(1,d.wf-1);carRenderCreate()}
   else if(b.dataset.p){d.bonus[b.dataset.p]=(d.bonus[b.dataset.p]||0)+1;carRenderCreate()}
   else if(b.dataset.m){d.bonus[b.dataset.m]--;if(!d.bonus[b.dataset.m])delete d.bonus[b.dataset.m];carRenderCreate()}
-  else if("rand" in b.dataset){d.bonus={};const w=Object.assign({},CW[d.pos]);for(const k in CVAR[d.var])w[k]=(w[k]||0)+CVAR[d.var][k];const ks=Object.keys(w);let n=CAR_PTS;
+  else if("rand" in b.dataset){d.bonus={};const w=Object.assign({},CW[d.pos]);for(const k in CVAR[d.var])w[k]=(w[k]||0)+CVAR[d.var][k];const ks=Object.keys(w);let n=CAR_PTS-((d.wf||2)-2)*2;
     while(n>0){let r=Math.random()*ks.reduce((a,k)=>a+w[k],0);for(const k of ks){r-=w[k];if(r<=0){if((d.bonus[k]||0)<CAR_MAXB){d.bonus[k]=(d.bonus[k]||0)+1;n--}break}}}carRenderCreate()}
-  else if("go" in b.dataset){const st=carStats(d);CAR.save={v:1,name:d.name||"신인",look:d.look,pos:d.pos,var:d.var,stats:st,base:cOVR(st,d.pos),games:[],created:Date.now()};carStore();carHub()}
+  else if("go" in b.dataset){const st=carStats(d);CAR.save={v:1,name:d.name||"신인",look:d.look,pos:d.pos,var:d.var,foot:d.foot||"R",wf:d.wf||2,stats:st,base:cOVR(st,d.pos),games:[],created:Date.now()};carStore();carHub()}
   else if("back" in b.dataset||"lobby" in b.dataset)carClose();
   else if("redo" in b.dataset)carCreate();
   else if("play" in b.dataset)carStart();
@@ -210,7 +216,7 @@ function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.
 function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR_HOME)>250),op=ok[Math.floor(Math.random()*ok.length)];CAR.op=op;
   const lv=46+Math.min(10,S.games.length*.6);
   const T=CAR_TEST,st99=T?cFlat(99):S.stats;CAR.testRun=T;
-  cmNew({seed:(Math.random()*1e9)|0,rec:true,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,stats:st99},teams:[{name:"말랑 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
+  cmNew({seed:(Math.random()*1e9)|0,rec:true,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,foot:S.foot||"R",wf:S.wf||3,stats:st99},teams:[{name:"말랑 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
   fx.length=0;for(const k in CK.hold)CK.hold[k]=0;CK.up=CK.down=CK.left=CK.right=CK.spr=false;CK.jx=CK.jy=CK.jm=0;
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
   CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
