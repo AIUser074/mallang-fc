@@ -601,7 +601,9 @@ function cmBallStep(dt){const M=CM,B=M.ball,o=B.own;
   B.px=B.x;B.py=B.y;B.x+=B.vx*dt;B.y+=B.vy*dt;B.spin+=sp*dt/CFD.BR;
   if(air||B.vz>0){B.vz-=1500*dt;B.z+=B.vz*dt;if(B.z<=0){B.z=0;if(B.vz<-200){B.vz=-B.vz*.3;B.z=.01;if(!B.bnc){B.vx*=.5;B.vy*=.5}B.bnc=1}else B.vz=0}}
   // posts and nets
-  for(const [gx,sg] of [[CFD.X0,-1],[CFD.X1,1]]){for(const py of [CFD.GY0,CFD.GY1]){const dx=B.x-gx,dy=B.y-py,d=Math.hypot(dx,dy),m=CFD.BR+7;if(d<m&&d>.01&&B.z<80){const nx=dx/d,ny=dy/d,vn=B.vx*nx+B.vy*ny;B.x=gx+nx*m;B.y=py+ny*m;if(vn<0){B.vx-=1.7*vn*nx;B.vy-=1.7*vn*ny}popup(B.x,B.y-50,"땡!","#fff");if(B.last&&B.postK!==B.kickId&&M.kick&&M.kick.kind==="s"){B.postK=B.kickId;cmLog("post",{p:B.last.id,tm:B.last.t})}}}
+  for(const [gx,sg] of [[CFD.X0,-1],[CFD.X1,1]]){for(const py of [CFD.GY0,CFD.GY1]){const dx=B.x-gx,dy=B.y-py,d=Math.hypot(dx,dy),m=(typeof CM_POSTR==="undefined"||CM_POSTR)?7:CFD.BR+7;/* contact: ball radius 11 cm + post radius 6 cm (the drawn ball is bigger than the real one) */if(d<m&&d>.01&&B.z<80){const nx=dx/d,ny=dy/d,vn=B.vx*nx+B.vy*ny;B.x=gx+nx*m;B.y=py+ny*m;if(vn<0){B.vx-=1.7*vn*nx;B.vy-=1.7*vn*ny}popup(B.x,B.y-50,"땡!","#fff");if(B.last&&B.postK!==B.kickId&&M.kick&&M.kick.kind==="s"){B.postK=B.kickId;cmLog("post",{p:B.last.id,tm:B.last.t})}}}
+    /* the crossbar (2 m): under its edge it is knocked down, over the top it goes up and back out */
+    if((typeof CM_POSTR==="undefined"||CM_POSTR)&&B.px!=null&&(B.px-gx)*(B.x-gx)<=0&&B.y>CFD.GY0&&B.y<CFD.GY1&&Math.abs(B.z-80)<7&&B.barK!==B.kickId){B.barK=B.kickId;if(B.z<80){B.vz=-Math.abs(B.vz)*.5-150;B.vx*=.6;B.vy*=.8}else{B.vz=Math.abs(B.vz)*.4+80;B.vx*=-.35;B.x=gx-sg*2}popup(B.x,B.y-50,"땡!","#fff");if(B.last&&M.kick&&M.kick.kind==="s"&&B.postK!==B.kickId){B.postK=B.kickId;cmLog("post",{p:B.last.id,tm:B.last.t,bar:1})}}
     if((sg<0?B.x<gx:B.x>gx)&&B.y>CFD.GY0&&B.y<CFD.GY1&&B.z<80){const back=gx+sg*CFD.GD;if(sg<0?B.x<back+CFD.BR:B.x>back-CFD.BR){B.x=back-sg*CFD.BR;B.vx*=-.2}
       if(B.y<CFD.GY0+CFD.BR){B.y=CFD.GY0+CFD.BR;B.vy=Math.abs(B.vy)*.3}if(B.y>CFD.GY1-CFD.BR){B.y=CFD.GY1-CFD.BR;B.vy=-Math.abs(B.vy)*.3}}}
   // keepers
