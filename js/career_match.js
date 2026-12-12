@@ -1138,6 +1138,11 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     if(ov>170&&tg){const ahead=opp.filter(q=>q!==own&&cU(t,q.x)<cu0+.04).length,back=mates.filter(q=>!q.gk&&cU(t,q.x)<cu0-.02).length;if(back<=ahead&&M_r()<dt*4){T.tfoulCd=M.clock+25;cmFoul(p,own,"전술적 파울");return}}}
   // offside trap: the moment they play it backwards, the back line steps out together (a poor reader misses the cue)
   if(T.trap&&p.pos==="df"&&M.kick&&M.kick.by.t!==t&&M.clock-M.kick.t<.2&&B.vx*sg>80&&br.trapK!==M.kick.t){br.trapK=M.kick.t;if(M_r()<.3+cIQx(p,"d")*.7){br.trapT=M.clock+.9;br.trapU=Math.min(1/3+.04,cU(t,p.x)+.09)}}
+  /* the last man - nobody else of ours between the ball and our goal - and the man-marking side's spare man do not go hunting the ball in
+     midfield: they stay goal-side and hold it up (delay: 4-7.5 m off, backing off as it comes, closer to goal the spare), so the others can
+     get back. Only near our own box, or with the man already on top of him, does he engage */
+  if(own&&(typeof CM_LAST==="undefined"||CM_LAST)&&cu0>.25&&rank<=2){const gd0=cDist(car,G0),cov=mates.filter(q=>q!==p&&!q.gk&&!q.red&&cDist(q,G0)<gd0-40).length,spare=T.mark===1&&cmManAssign(t).cover===p.id;
+    if((cov===0||spare)&&cDist(p,G0)<gd0+20&&!(cDist(p,car)<70&&cu0<.4)){br.mode="delay";const ux=(G0.x-car.x)/(gd0||1),uy=(G0.y-car.y)/(gd0||1),dd=clamp(cDist(p,car),150,cov>0?420:300),tx=car.x+ux*dd,ty=car.y+uy*dd;go(tx,ty,10,cDist(p,{x:tx,y:ty})>120,1);face(B.x,B.y);return}}
     if(rank===2&&(T.press===2||gp)&&own&&pressOn&&cu>.4){br.mode="trap";const near=opp.filter(q=>q!==own).sort((a,c)=>cDist(a,car)-cDist(c,car))[1];if(near){go(car.x+(near.x-car.x)*.45,car.y+(near.y-car.y)*.45,10,true,1);face(B.x,B.y);return}}
   if(rank===0&&pressOn||(rank===1&&(pressN===2||(dbl>0&&T.press===0&&cu0<.4))&&own&&pressOn)){br.mode="press"+rank;
     // 협력 수비 (aggressive): the second man closes the escape side while the first engages, and both go for the ball
