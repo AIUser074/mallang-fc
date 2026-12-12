@@ -243,7 +243,7 @@ function cmRestart(type,t,x,y,taker,instant){const M=CM,B=M.ball;M.dbl=null;M.ph
     if(type==="pk"||type==="ck"){const best=cmField(t).slice().sort((a,c)=>(c.st.sho+c.st.com)-(a.st.sho+a.st.com))[0];taker=M.me&&!M.me.red&&M.me.t===t&&M.me===best?M.me:me||best}}}
   M.rs={type,t,x,y,taker,ready:false,t0:M.clock,readyT:0};if(M.open)cmResolve(type==="ki"||type==="gk"||type==="ck"?"out":"stop");cmLog("restart",{rs:type,tm:t,x:Math.round(x),y:Math.round(y)});for(const p of M.ps)p.offs=false;
   if(instant||type==="gk"){taker.x=x-cSg(t)*22*(type==="gk"?-1:1);taker.y=y}
-  if(type==="pk"){for(const p of M.ps){if(p.gk||p===taker)continue;const bx=cGX(t)-cSg(t)*(CFD.BOXD+40);if((p.x-bx)*cSg(t)>0)p.x=bx-cSg(t)*(20+Math.random()*60)}}
+  if(type==="pk"){for(const p of M.ps){if(p.gk||p===taker)continue;const bx=cGX(t)-cSg(t)*(CFD.BOXD+40);if((p.x-bx)*cSg(t)>0)p.x=bx-cSg(t)*(20+M_r()*60)}}
   M.msg={text:RS_NAME[type],t:M.clock}}
 function cmRestartTick(dt){const M=CM,rs=M.rs,B=M.ball,tk=rs.taker;
   // the taker walks to the ball (keeper: is already there)
@@ -782,6 +782,11 @@ function cmBoxSpots(t,y){const sd=Math.sign(y-CFD.GC)||1,gx=cGX(t),sg=cSg(t),def
 const cInCrossZone=(t,x,y)=>{const T=CM.teams[t].tac;return cU(t,x)>(T.crp===1?.84:T.cross===2?.62:.7)&&Math.abs(y-CFD.GC)>CFD.BOXH*(T.cross===2?.6:.7)};
 // a cross is aimed at a spot, not a man: near post, far post, the penalty spot, or across the six-yard box. it's on if one of ours
 // can get there as the ball does and theirs (who have to see it first) can't get there before him
+/* a chip over a keeper who has come off his line: the ball has to be above his reach (2.6 m) when it passes him and come down under the bar
+   (2 m) by the goal line. Search launch speeds with the ball's own drag and gravity; the quickest one that works */
+function cmChipPlan(p,K){const t=p.t,gx=cGX(t),tx=gx,ty=CFD.GC+clamp((p.y-CFD.GC)*-.15,-60,60),dx=tx-p.x,dy=ty-p.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,dk=(K.x-p.x)*ux+(K.y-p.y)*uy;if(dk<110||dk>L-60)return null;
+  let best=null;for(let v=360;v<=900;v+=45)for(let vz=380;vz<=920;vz+=45){let x=0,z=0,h=v,w=vz,T=0,zk=null,zg=null;const dt=1/60;for(let i=0;i<240;i++){h*=Math.pow(.8,dt);x+=h*dt;w-=1500*dt;z+=w*dt;T+=dt;if(zk==null&&x>=dk)zk=z;if(x>=L){zg=z;break}if(z<0){zg=-1;break}}
+    if(zk!=null&&zk>105&&zg!=null&&zg>15&&zg<70&&(!best||T<best.T))best={v,vz,T,ux,uy}}return best}
 function cmGroundCross(p){const M=CM,t=p.t,gx=cGX(t),sg=cSg(t),opp=M.ps.filter(o=>o.t!==t&&!o.red),mates=M.ps.filter(q=>q.t===t&&q!==p&&!q.gk&&!q.red);let best=null;
   for(const fx of [70,130,190,250,320,400])for(let k=-3;k<=3;k++){const T={x:gx-sg*fx,y:CFD.GC+k*CFD.GH*(fx>260?.3:.2)};const L=Math.hypot(T.x-p.x,T.y-p.y);if(L<160||L>760)continue;const tb=L/950;
     let blocked=false;for(const s2 of [.2,.4,.6,.8,1]){const P={x:p.x+(T.x-p.x)*s2,y:p.y+(T.y-p.y)*s2},ts=tb*s2;for(const o of opp){const to=Math.max(0,cDist(o,P)-(o.gk?55:40))/(cmSpeed(o)*.95)+(o.gk?.15:.22);if(to<ts-.04){blocked=true;break}}if(blocked)break}
@@ -997,6 +1002,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
       if(OO){br.dc=M.clock+.08;const K=M.teams[1-t].gk,dg=cDist(p,GA),dk=cDist(p,K),chase=opp.some(q=>cDist(q,p)<60&&(q.x-p.x)*sg>-30),sd=K.y>p.y?-1:1,mg=14+(1-p.st.sho/100)*30,ay=CFD.GC+sd*(CFD.GH/2-mg);
         if(dg<290||dk<135||chase)opts.push({oo:1,sc:4+noise(),go:()=>{cmLog("dbg",{kind:"1v1",act:"shot",p:p.id,tm:t});cmShoot(p,cmNorm({x:cGX(t)-p.x,y:ay-p.y}),clamp(.75+M_r()*.25,0,1),M_r()<(p.st.sho+p.st.com)/250,true)}});
         if(dk<170&&dk>60&&M_r()<p.st.dri/180)opts.push({oo:1,sc:4.3+noise(),go:()=>{const kd=cmNorm({x:K.x-p.x,y:K.y-p.y}),sd2=(K.y-p.y)>0?-1:1;br.dir=cmNorm({x:kd.x*.55-kd.y*sd2*.85,y:kd.y*.55+kd.x*sd2*.85});br.fast=true;br.oo=M.clock;cmLog("dbg",{kind:"1v1",act:"round",p:p.id,tm:t})}});
+        if((typeof CM_CHIP==="undefined"||CM_CHIP)){const kOff=Math.hypot(K.x-cGX(t),K.y-CFD.GC);/* the classic chip: the keeper is rushing out at him and already well off his line */if(kOff>140&&dk>130&&dk<340&&cOpenAng(t,p)<.22){const cp=cmChipPlan(p,K);if(cp){const tech=cS((p.st.sho+p.st.ctl)/2);opts.push({oo:1,sc:3.05+clamp((kOff-140)/160,0,1)*.4+(tech-.5)*1.2+noise(),go:()=>{const e1=(M_r()-.5)*(.05+(1-tech)*.14),ez=1+(M_r()-.5)*(.12+(1-tech)*.32),c=Math.cos(e1),s1=Math.sin(e1),ux=cp.ux*c-cp.uy*s1,uy=cp.ux*s1+cp.uy*c;cmRelease(p,ux*cp.v,uy*cp.v,cp.vz*ez,"s");if(M.rec){const e=M.log[M.log.length-1];if(e&&e.type==="kick")e.chip=1}popup(p.x,p.y-90,"칩슛","#fff")}})}}}
         opts.push({oo:1,sc:3.5+noise(),go:()=>{br.dir=cmNorm({x:GA.x-p.x,y:CFD.GC-sd*20-p.y});br.fast=true;br.oo=M.clock}})}
       const dg=cDist(p,GA),Ke=M.teams[1-t].gk,kOff=Math.hypot(Ke.x-cGX(t),Ke.y-CFD.GC);const shI=cPI(p,"sh",T.shoot)|0;if(dg<820+[-180,0,160][shI]+(kOff>220?600:0)){const K=M.teams[1-t].gk,side=K.y>CFD.GC?-1:1,ay=CFD.GC+side*(CFD.GH/2-(dg<320?26:dg<560?14:22)),blk=cmLane(t,p,{x:cGX(t),y:ay});
         const Rl=cRole(p),frs=M.possTeam===t&&M.clock-(M.possT0||0)<4;opts.push({sc:1.9-dg/400*[1.2,1,.72][shI]+(frs?[-.25,0,.3][T.trans|0]:0)+[-.45,0,.35][shI]+Rl.shoot*.25+(dg<340?.45:0)+(M.possTeam===t?clamp((M.clock-M.possT0-5)/8,0,1)*.3:0)-(blk<40?.6:blk<80?.25:0)+clamp((cOpenAng(t,p)-.38)*2.6,-1.5,.3)+(cS(p.st.sho)-.55)*.12+(1-cIQx(p,"a"))*.3+clamp((kOff-200)/220,0,1.2)-cFootCost(p,cGX(t)-p.x,ay-p.y,"s")+noise(),fc:cFootCost(p,cGX(t)-p.x,ay-p.y,"s"),kk:"s",tx:cGX(t),ty:ay,go:()=>cmShoot(p,cmNorm({x:cGX(t)-p.x,y:ay-p.y}),clamp(.5+M_r()*.4,0,1),M_r()<p.st.com/600,true)})}
