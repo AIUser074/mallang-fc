@@ -1227,7 +1227,10 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
   const MM=T.mark===2&&M.possTeam!==t?cmManAssign(t):null;if(MM&&own){const mk=+Object.keys(MM.map).find(k=>MM.map[k]===own.id);const q=mates.find(x=>x.id===mk);if(q){ord=[q].concat(ord.filter(x=>x!==q))}}
   // just lost it? counter-press (swarm the ball for ~3 s) or drop straight back into shape
   const lostT=M.possTeam!==t?M.clock-(M.possT0||0):9,cp=((p.pi&&p.pi.gp)|0)?(((p.pi&&p.pi.gp)|0)===1?2:0):(T.cpress??1),gp=lostT<3&&cp===2,retreat=lostT<3.5&&cp===0;br.retreat=retreat;
-  const cu0=cU(t,car.x),dbl=T.dbl==null?1:T.dbl,wideC=Math.abs(car.y-CFD.GC)>CFD.HH*.68,pressN=gp?2:dbl===0?1:dbl===2?(cu0<.62||wideC||T.press===2?2:1):(T.press===2||cu0<.33?2:1),rank=ord.indexOf(p),cu=cu0,
+  const cu0=cU(t,car.x),dbl=T.dbl==null?1:T.dbl,wideC=Math.abs(car.y-CFD.GC)>CFD.HH*.68,leave=(()=>{/* the second man only goes to double if nobody dangerous is left free by it: the attacker nearest him, in a spot worth a lot to them, with none of ours within 3 m of him */
+      if(gp||!(typeof CM_DBLC==="undefined"||CM_DBLC))return true;const r1=ord[1];if(!r1||!own)return true;const th=opp.filter(q=>q!==own&&!q.gk&&!q.red).sort((a,c)=>cDist(a,r1)-cDist(c,r1))[0];if(!th)return true;
+      if(cPosV(1-t,th)<.06)return true;return mates.some(q=>q!==r1&&q!==ord[0]&&!q.red&&cDist(q,th)<120)})(),
+    pressN=gp?2:!leave?1:dbl===0?1:dbl===2?(cu0<.62||wideC||T.press===2?2:1):(T.press===2||cu0<.33?2:1),rank=ord.indexOf(p),cu=cu0,
     pressOn=own&&cu0<.3&&wideC&&T.xdef===1&&!(G0&&cDist(car,G0)<CFD.BOXD)?false:MM?true:retreat?cu<.33:gp||cu<[.45,.68,1.01][T.press|0]||(T.press>0&&M.possTeam!==t&&M.clock-(M.possT0||0)>6&&cu<.8);br.gp=gp;
   // 전술적 파울: a counter is on and we're outnumbered — the nearest chaser drags him down (yellow, unless it's a clear chance)
   if(T.foul&&own&&!p.yc&&lostT<5&&cu0>.3&&cu0<.68&&M.clock>(T.tfoulCd||0)&&cDist(p,own)<62&&p===mates.filter(q=>!q.gk).sort((a,c)=>cDist(a,own)-cDist(c,own))[0]){const ov=Math.hypot(own.vx,own.vy),tg=-(own.vx*sg)>60;
@@ -1240,7 +1243,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
   if(own&&(typeof CM_LAST==="undefined"||CM_LAST)&&cu0>.25&&rank<=2){const gd0=cDist(car,G0),cov=mates.filter(q=>q!==p&&!q.gk&&!q.red&&cDist(q,G0)<gd0-40).length,spare=T.mark===1&&cmManAssign(t).cover===p.id;
     if((cov===0||spare)&&cDist(p,G0)<gd0+20&&!(cDist(p,car)<70&&cu0<.4)){br.mode="delay";const ux=(G0.x-car.x)/(gd0||1),uy=(G0.y-car.y)/(gd0||1),dd=clamp(cDist(p,car),150,cov>0?420:300),tx=car.x+ux*dd,ty=car.y+uy*dd;go(tx,ty,10,cDist(p,{x:tx,y:ty})>120,1);face(B.x,B.y);return}}
     if(rank===2&&(T.press===2||gp)&&own&&pressOn&&cu>.4){br.mode="trap";const near=opp.filter(q=>q!==own).sort((a,c)=>cDist(a,car)-cDist(c,car))[1];if(near){go(car.x+(near.x-car.x)*.45,car.y+(near.y-car.y)*.45,10,true,1);face(B.x,B.y);return}}
-  if(rank===0&&pressOn||(rank===1&&(pressN===2||(dbl>0&&T.press===0&&cu0<.4))&&own&&pressOn)){br.mode="press"+rank;
+  if(rank===0&&pressOn||(rank===1&&(pressN===2||(leave&&dbl>0&&T.press===0&&cu0<.4))&&own&&pressOn)){br.mode="press"+rank;
     // 협력 수비 (aggressive): the second man closes the escape side while the first engages, and both go for the ball
     if(rank===1&&dbl===2){const p0=ord[0],eng=p0&&cDist(p0,car)<95;const gl=cDist(car,G0)||1,gx=(G0.x-car.x)/gl,gy=(G0.y-car.y)/gl;let sd=p0?-(Math.sign((p0.x-car.x)*-gy+(p0.y-car.y)*gx)||1):1;if(wideC)sd=Math.sign(car.y-CFD.GC)*Math.sign(gx||1)*-1||sd;
       const tx=car.x+gx*(eng?20:50)-gy*sd*(eng?38:60),ty=car.y+gy*(eng?20:50)+gx*sd*(eng?38:60);br.mode="double";go(tx,ty,6,true,1);face(B.x,B.y);
