@@ -447,6 +447,8 @@ function cmSprintRule(p){const M=CM,B=M.ball,t=p.t,o=B.own,br=p.br,u=cU(t,p.x),b
     else if((/^press/.test(br.mode||"")||br.mode==="double"||br.mode==="contain"||br.mode==="trap")&&cDist(p,o)>110)urg=true;// closing down
     else if((/^press/.test(br.mode||"")||br.mode==="double")&&((p.x-o.x)*o.vx+(p.y-o.y)*o.vy)<0&&Math.hypot(o.vx,o.vy)>90&&cDist(p,o)<160)urg=true;// he's getting away from me: get back on terms with him
     else if(M.possTeam!==t&&M.clock-(M.possT0||0)<5&&u>bu-.02&&(p.goL||0)>(cPI(p,"tb",1)===2?60:120)&&!(cPI(p,"tb",1)===0&&p.pos!=="df"))urg=true}// caught upfield after losing it: get back
+    /* a break coming at us: goal-side, with one of theirs running at our goal near him - he sprints to stay goal-side of it */
+    if(!urg&&(typeof CM_CTRH==="undefined"||CM_CTRH)&&M.possTeam!==t&&M.clock-(M.possT0||0)<6){const G=cOX(t),bx=(o||B).x,toG=Math.sign(G-bx)||1;if(Math.abs(p.x-G)<Math.abs(bx-G)){for(const a of M.ps){if(a.t===t||a.gk||a.red)continue;if(a.vx*toG>150&&cDist(a,p)<600&&Math.abs(a.x-G)<Math.abs(p.x-G)+200){urg=true;break}}}}
   // non-urgent: only sprint when badly out of position
   const far=!urg&&p.spr&&(p.goL||0)>(M.possTeam===t?620:420);p.spr=urg||far;p.sprWhy=p.spr?(far?"far":p.sprK||"?"):null}
 function cmBaitTick(dt){const M=CM,o=M.ball.own;if(!o||o.gk||o.red){return}const sp=Math.hypot(o.vx,o.vy),pv=o.bpv??sp,pd=o.bpd||o.dir;o.bpv=sp*.2+pv*.8;
@@ -553,7 +555,7 @@ function cmStep(dt){const M=CM;if(!M||M.phase==="end")return;M.t+=dt;if(M.phase=
   if(M.clock>=CFD.DUR&&M.phase==="play"&&!grace(CFD.DUR)){cmEnd();return}
  {const B=M.ball;/* a man sent off never keeps the ball */if(B.own&&B.own.red)B.own=null;if(B.held&&B.held.red)B.held=null}
  if(M.phase==="play")cmCombos(dt);else M.screen=null;
-  for(const p of M.ps)if(!p.red&&(!p.human||(M.phase==="restart"&&M.rs.taker!==p&&p.human))){if(p.human&&M.phase!=="restart")continue;if(p.gk)cmKeeper(p,dt);else{p.goL=0;cmBrain(p,dt);if(M.phase==="play")cmSprintRule(p)}}
+  for(const p of M.ps)if(!p.red&&(!p.human||(M.phase==="restart"&&M.rs.taker!==p&&p.human))){if(p.human&&M.phase!=="restart")continue;if(p.gk)cmKeeper(p,dt);else{p.goL=0;cmBrain(p,dt);cmCounterHold(p);if(M.phase==="play")cmSprintRule(p)}}
   if(M.me&&M.me.human&&!M.me.red)cmHuman(M.me,dt);
   if(M.phase==="restart")cmRestartTick(dt);
   cmMove(dt);cmBallStep(dt);if(M.phase==="play")cmContact(dt);if(M.phase==="play"){cmAerial();if(M.phase==="play")cmClaims();if(M.phase==="play")cmReferee()}if(M.rec)cmSample();if(M.me)cmRateTick();
@@ -872,6 +874,11 @@ function cm1v1Plan(p){const M=CM,t=p.t,sg=cSg(t),K=M.teams[1-t].gk,gx=cGX(t),B=M
   /* chip: over him when he is off his line */
   {const kOff=Math.hypot(K.x-gx,K.y-CFD.GC),dk=cDist(K,B);if(kOff>140&&dk>130&&dk<340){const cp=cmChipPlan(p,K);if(cp)O.chip={p:cmChipP(p,K,cp),cp}}}
   return O}
+/* defending a break: anyone still goal-side of the ball does not step up towards it - he holds or drops and keeps the depth behind him.
+   Only the men actually engaging the ball (pressing, doubling, delaying, tracking a runner, a loose ball he is first to) go towards it */
+function cmCounterHold(p){const M=CM;if(!(typeof CM_CTRH==="undefined"||CM_CTRH))return;if(M.phase!=="play"||M.possTeam===p.t||M.possTeam==null||M.possTeam<0||M.clock-(M.possT0||0)>6)return;
+  const B=M.ball,t=p.t,G=cOX(t),toG=Math.sign(G-B.x)||1,o=B.own,v=o&&o.t!==t?o.vx:B.vx;if(v*toG<60)return;if(Math.abs(p.x-G)>=Math.abs(B.x-G)-20)return;
+  const md=p.br&&p.br.mode||"";if(/^(press|double|gp|contain|delay|track|recover)/.test(md)||(md==="chase"&&!o))return;if(p.ix*-toG>0)p.ix=0}
 function cmGroundCross(p){const M=CM,t=p.t,gx=cGX(t),sg=cSg(t),opp=M.ps.filter(o=>o.t!==t&&!o.red),mates=M.ps.filter(q=>q.t===t&&q!==p&&!q.gk&&!q.red);let best=null;
   for(const fx of [70,130,190,250,320,400])for(let k=-3;k<=3;k++){const T={x:gx-sg*fx,y:CFD.GC+k*CFD.GH*(fx>260?.3:.2)};const L=Math.hypot(T.x-p.x,T.y-p.y);if(L<160||L>760)continue;const tb=L/950;
     let blocked=false;for(const s2 of [.2,.4,.6,.8,1]){const P={x:p.x+(T.x-p.x)*s2,y:p.y+(T.y-p.y)*s2},ts=tb*s2;for(const o of opp){const to=Math.max(0,cDist(o,P)-(o.gk?55:40))/(cmSpeed(o)*.95)+(o.gk?.15:.22);if(to<ts-.04){blocked=true;break}}if(blocked)break}
