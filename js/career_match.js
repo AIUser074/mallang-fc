@@ -1025,8 +1025,13 @@ function cmMaybeThird(p,q,k){const M=CM,t=p.t,sg=cSg(t);if(!q||q.gk||k!=="g"||q.
 function cmMaybeGive(p,q,k,pressed){const M=CM,t=p.t,T=M.teams[t].tac,sg=cSg(t);if(!q||q.gk||k==="l"||k==="c")return;const u=cU(t,p.x);if(u<.3||u>.88||cDist(p,q)>420)return;
   if(p.human){p.br.give={mate:q.id,until:M.clock+2.2};return}
   if(p.br.from===q.id&&M.clock-(p.br.got??-9)<2)return;
-  if(M_r()>Math.min(.92,[.12,.4,.75][T.combo|0]*(pressed?1.3:1)*(T.pivot&&q===cmPivot(t)?1.6:1)))return;const defs=M.ps.filter(o=>o.t!==t).map(o=>cU(t,o.x)).sort((a,c)=>c-a),line=defs[1]||0;
+  const defs=M.ps.filter(o=>o.t!==t).map(o=>cU(t,o.x)).sort((a,c)=>c-a),line=defs[1]||0;
   const tu=Math.min(.93,Math.max(u+.13,Math.min(line+.1,u+.2))),ty=clamp(p.y+(CFD.GC-p.y)*.25+(q.y>p.y?-1:1)*40,CFD.Y0+70,CFD.Y1-70);
+  if(typeof CM_GIVEEV==="undefined"||CM_GIVEEV){/* give-and-go only when the run beats the man who would have to go with it: his reaction (reading), turning if he is
+      facing the ball, and his run, against mine. The instruction is how tight a race we are willing to try */const R={x:cX(t,tu),y:ty},tR=cDist(p,R)/Math.max(150,cmSpeed(p));let adv=9;
+    for(const o of M.ps){if(o.t===t||o.gk||o.red||cDist(o,p)>360)continue;const to={x:R.x-o.x,y:R.y-o.y},tl=Math.hypot(to.x,to.y)||1,fc=(o.dir.x*to.x+o.dir.y*to.y)/tl,tD=.16+(1-cIQx(o,"d"))*.15+(fc<0?.25:fc<.5?.12:0)+tl/Math.max(150,cmSpeed(o));adv=Math.min(adv,tD-tR)}
+    const need=[.35,.15,-.05][T.combo|0]-(pressed?.1:0)-(T.pivot&&q===cmPivot(t)?.1:0);if(!(adv>need)){return}}
+  else if(M_r()>Math.min(.92,[.12,.4,.75][T.combo|0]*(pressed?1.3:1)*(T.pivot&&q===cmPivot(t)?1.6:1)))return;
   p.br.give={mate:q.id,until:M.clock+2.2};p.br.run={x:cX(t,tu),y:ty,until:M.clock+1.8};p.br.runCd=0;cmLog("combo",{kind:"give",res:"try",p:p.id,mate:q.id,tm:t,x:Math.round(p.x),y:Math.round(p.y)})}
 // screens (pick-and-roll / pick-and-pop): a team-mate plants himself beside the carrier's marker, the carrier rubs off it, the screener rolls to goal or pops into space
 function cmCombos(dt){const M=CM,B=M.ball,o=B.own;
