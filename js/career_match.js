@@ -202,9 +202,11 @@ function cmMarkSpot(d,m,G0,base){const B=CM.ball,db=cDist(m,B),dg=cDist(m,G0),lo
 // dangerous man (the deepest) is left free. kept between frames; two men swap only when crossing makes it clearly better,
 // and the swap costs a moment (the man handed over is seen late)
 function cmManAssign(t){const M=CM,c=M._mm||(M._mm={}),D=cmField(t),A=cmField(1-t),key=D.map(d=>d.id).join()+"|"+A.map(a=>a.id).join();let S=c[t];
-  if(!S||S.key!==key||M.clock>S.t+6){const cover=D.slice().sort((a,b)=>cU(t,a.x)-cU(t,b.x))[0],att=A.slice().sort((a,b)=>cU(t,b.x)-cU(t,a.x)),free=att.length>=D.length?att[att.length-1]:null;
+  /* one spare man behind, so the attacker left free is the one furthest from our goal (their deepest player) - if he steps ahead of a marked attacker (noticed after ~0.6s), the marking is redone */
+  if(S&&S.key===key&&S.free!=null&&(typeof CM_MMF==="undefined"||CM_MMF)){const fr=A.find(a=>a.id===S.free);const mk=A.filter(a=>a.id!==S.free);const lo=mk.length?Math.max(...mk.map(a=>cU(t,a.x))):0;if(fr&&cU(t,fr.x)<lo-.05){S.fw=S.fw||M.clock;if(M.clock-S.fw>.6)S=null}else if(S)S.fw=0}
+  if(!S||S.key!==key||M.clock>S.t+6){const cover=D.slice().sort((a,b)=>cU(t,a.x)-cU(t,b.x))[0],att=A.slice().sort((a,b)=>cU(t,b.x)-cU(t,a.x)),free=att.length>=D.length?((typeof CM_MMF==="undefined"||CM_MMF)?att[0]:att[att.length-1]):null;
     const map={},taken=new Set();for(const a of att){if(a===free)continue;let best=null,bd=1e9;for(const d of D){if(d===cover||taken.has(d.id))continue;const dd=cDist(d,a);if(dd<bd){bd=dd;best=d}}if(best){map[best.id]=a.id;taken.add(best.id)}}
-    S=c[t]={key,t:M.clock,map,cover:cover.id,swapT:0};return S}
+    S=c[t]={key,t:M.clock,map,cover:cover.id,swapT:0,free:free?free.id:null};return S}
   if(M.clock>S.swapT+.8){const ids=Object.keys(S.map);for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const d1=M.ps.find(q=>q.id==ids[i]),d2=M.ps.find(q=>q.id==ids[j]),a1=M.ps.find(q=>q.id===S.map[ids[i]]),a2=M.ps.find(q=>q.id===S.map[ids[j]]);if(!d1||!d2||!a1||!a2)continue;
       if(cDist(d1,a2)+cDist(d2,a1)<cDist(d1,a1)+cDist(d2,a2)-160){S.map[ids[i]]=a2.id;S.map[ids[j]]=a1.id;S.swapT=M.clock;d1.br.mmLapse=M.clock+.3;d2.br.mmLapse=M.clock+.3;if(M.rec)cmLog("swap",{tm:t,a:d1.id,b:d2.id})}}}
   return S}
