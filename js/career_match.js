@@ -362,8 +362,12 @@ function cmPassTo(p,tx,ty,k,to,v0,lob,curl){if(k==="l"&&lob==null&&CM_GRAVON){/*
   else{const v=(v0?Math.min(v0,p.human?9999:cPassVmax(p,l,true)):Math.min(gPassV(l,clamp(l*(k==="t"?CFK+.43:CFK+.68),560,1150)),Math.max(560,cPassVmax(p,l,k==="t"))))*(1+(M_r()-.5)*(.04+.18*(1-sq))*(1+press*.9));let a2=a;if(curl){const tg0=gT(l,v),tau=isFinite(tg0)?tg0:1.5;a2=cmCurveAim({x:B.x,y:B.y},{x:tx,y:ty},v,curl,tau)+(a-Math.atan2(dy,dx))}const pdir={x:p.dir.x,y:p.dir.y};cmRelease(p,Math.cos(a2)*v,Math.sin(a2)*v,0,k);cmReadPass(p,pdir,tx,ty);if(curl){B.curl=curl;if(CM.rec){const e=CM.log[CM.log.length-1];if(e&&e.type==="kick")e.curl=1}}}
   if(CM.rec){const e=CM.log[CM.log.length-1];if(e&&e.type==="kick"&&e.p===p.id){e.tx=Math.round(tx);e.ty=Math.round(ty);if(ot)e.ot=1;if(FKp.how!=="strong")e.ft=FKp.how}}
   {const B=CM.ball,sp=Math.hypot(B.vx,B.vy);if(sp>50&&(k==="g"||k==="t")){const ux=B.vx/sp,uy=B.vy/sp,tech=cS(k==="l"?p.st.lpa:p.st.spa);
-    for(const o of CM.ps){if(o.t===p.t||o.gk||o.red||o.s!=="ok")continue;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy),al=(dx*ux+dy*uy);if(d>72||al<8)continue;const ang=Math.acos(clamp(al/d,-1,1));if(ang>.6)continue;
-      if(M_r()<.55*(1-ang/.6)*(1.15-tech*.7)*(.6+cS(o.st.int)*.5)){const dv=180+M_r()*150,a2=Math.atan2(dy,dx)+(M_r()-.5)*2.4;B.vx=Math.cos(a2)*dv;B.vy=Math.sin(a2)*dv;B.vz=0;B.last=o;B.lastT=o.t;B.plan=null;B.curl=0;B.to=null;
+    for(const o of CM.ps){if(o.t===p.t||o.gk||o.red||o.s!=="ok")continue;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy),al=(dx*ux+dy*uy);
+      let pb;if(typeof CM_BLK2==="undefined"||CM_BLK2){/* a man close to the passer gets something on it if the ball passes within his reach: straight at his body it just hits him; within a stretch (~1 m, a bit more if he has a moment) he needs time to react before it is past him - reading the passer (anticipation) and facing the ball make it quicker; a clean striker hides it better */
+        if(d>110||al<6)continue;const lat=Math.abs(dx*uy-dy*ux),tc=al/sp,fc=(o.dir.x*-dx+o.dir.y*-dy)/(d||1),re=.2-cS(o.st.int)*.08+(fc<.3?.12:0)+tech*.05,reach=40+Math.max(0,tc-re)*120;
+        pb=lat<16?.85:lat<reach?clamp((tc-re)/.1,0,1)*.75*(1-lat/reach*.5):0}
+      else{if(d>72||al<8)continue;const ang=Math.acos(clamp(al/d,-1,1));if(ang>.6)continue;pb=.55*(1-ang/.6)*(1.15-tech*.7)*(.6+cS(o.st.int)*.5)}
+      if(M_r()<pb){const dv=180+M_r()*150,a2=Math.atan2(dy,dx)+(M_r()-.5)*2.4;B.vx=Math.cos(a2)*dv;B.vy=Math.sin(a2)*dv;B.vz=0;B.last=o;B.lastT=o.t;B.plan=null;B.curl=0;B.to=null;
         if(CM.rec){const e=CM.log[CM.log.length-1];if(e&&e.type==="kick"&&e.p===p.id){e.res="blocked";e.rp=o.id}}popup(o.x,o.y-84,"막았다!","#fff");break}}}}
   if(k==="t"||lob){for(const o of CM.ps){if(o.t===p.t||o.gk||o.red||o.human)continue;const d=cDist(o,{x:tx,y:ty});if(d>520)continue;if(M_r()<cIQx(o,"d")-.38){const v=cmSpeed(o)*1.05,ux=(tx-o.x)/(d||1),uy=(ty-o.y)/(d||1);o.vx=ux*v;o.vy=uy*v;o.br.read=CM.clock}}}
   // a ball played into space: remember where/when it was meant to be met, so the runner can time his run onto it
@@ -950,6 +954,9 @@ function cmAerial(){const M=CM,B=M.ball,K=M.kick;if(!K)return;const lob=K.kind==
     cmRelease(p,Math.cos(a)*v,Math.sin(a)*v,head?-60:50,"s");if(M.open)M.open.how=head?"header":"volley";if(p===M.me){M.stats.shot++}M.lastShot={by:p,t:M.clock,team:p.t};
     if(K.by===M.me)M.stats.key++;popup(p.x,p.y-90,head?"헤더!":"발리!","#ffcf3d")}
   else{cmTouch(p);cmLog("clear",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y),how:B.z>26?"header":"foot"});const out=cSg(p.t),sd=Math.sign(B.y-CFD.GC)||1;cmRelease(p,out*(420+M_r()*320),sd*(180+M_r()*320),360,"x");popup(p.x,p.y-90,"걷어내기!","#fff")}}
+/* offside as the passer sees it: he reads the line from where he stands - a good eye and a short look across give ~0.4 m error, a poor one from far away 1.5 m+ */
+function cmIsOffSeen(obs,q){if(!(typeof CM_OFFS==="undefined"||CM_OFFS)||!obs||obs===q)return cmIsOff(q);const t=q.t,u=cU(t,q.x);const defs=CM.ps.filter(o=>o.t!==t).map(o=>cU(t,o.x)).sort((a,c)=>c-a),line=Math.max(defs[1]||0,cU(t,CM.ball.x));
+  const sd=(.4+(1-cS(obs.st.vis))*.9+Math.abs(obs.x-q.x)/40*.03)/55,seen=u-line+(M_r()+M_r()+M_r()-1.5)*sd*1.4;return u>2/3&&seen>.004}
 function cmIsOff(q){const t=q.t,u=cU(t,q.x);if(u<=2/3)return false;const defs=CM.ps.filter(o=>o.t!==t).map(o=>cU(t,o.x)).sort((a,c)=>c-a);return u>Math.max(defs[1]||0,cU(t,CM.ball.x))+.004}
 function cmSafe(t,f,g,v0){let m=1e9;const vx=g.x-f.x,vy=g.y-f.y,L=Math.hypot(vx,vy)||1;for(const q of CM.ps){if(q.t===t)continue;const qd=cDist(q,f);if(qd<50&&((q.x-f.x)*vx+(q.y-f.y)*vy)/(L*qd||1)>-.5)return -1;const u=((q.x-f.x)*vx+(q.y-f.y)*vy)/(L*L);if(u<-.03||u>1.25)continue;
   const s=Math.min(u,1)*L,px=f.x+vx*Math.min(u,1),py=f.y+vy*Math.min(u,1),tb=Math.min(3,gT(s,v0)),d=Math.hypot(px-q.x,py-q.y),reach=cOppReach(q,{x:px,y:py},tb)+40;m=Math.min(m,d-reach)}return m}
@@ -977,7 +984,7 @@ function cHoldV(p,f){const t=p.t,pr=Math.min(1,cPressure(p)*.6)*(1.15-cS(p.st.co
    if it doesn't, they win it out near where it was going and break against a side that has just pushed men forward */
 function cThrEV(p,f,T,pS,dl2){const t=p.t,through=cU(t,T.x)>dl2+.01;let vs=cPosV(t,T);if(through){const gx=cGX(t),dx=gx-T.x,dy=CFD.GC-T.y,dd=Math.hypot(dx,dy)||1,k=Math.max(0,dd-440)/dd,S={x:T.x+dx*k,y:T.y+dy*k},g=cGeoXG(t,S),dS=Math.hypot(gx-S.x,CFD.GC-S.y)/40;vs=Math.max(vs,(g+(1-g)*.38*clamp((17-dS)/10,0,1))*.8)}
   const L={x:f.x+(T.x-f.x)*.7,y:f.y+(T.y-f.y)*.7};return pS*vs-(1-pS)*cPosV(1-t,L)*1.5}
-function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};if(q.gk||q.t!==t||q===p||cmIsOff(q))return null;if(q.human&&!p.human&&!(M.run&&M.run.p===q&&M.clock-M.run.t<1.8)&&!(Math.hypot(q.vx,q.vy)>150&&q.vx*sg>60))return null;
+function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};if(q.gk||q.t!==t||q===p||cmIsOffSeen(p,q))return null;if(q.human&&!p.human&&!(M.run&&M.run.p===q&&M.clock-M.run.t<1.8)&&!(Math.hypot(q.vx,q.vy)>150&&q.vx*sg>60))return null;
   const run=q.br&&q.br.run&&M.clock<q.br.run.until?q.br.run:null,wide=Math.abs(q.y-CFD.GC)>CFD.HH*.42;let d0=run?cmNorm({x:run.x-q.x,y:run.y-q.y}):cmNorm({x:sg*1+q.vx/600,y:q.vy/600+(wide?0:(CFD.GC-q.y)/CFD.HH*.25)});if(d0.x*sg<.25)d0=cmNorm({x:sg*.6,y:d0.y});
   const risk=(CRISK[p.var]||.3)*clamp((p.st.vis+p.st.lpa+p.st.spa)/270,0,1.1),dl2=M.ps.filter(o=>o.t!==t&&!o.red).map(o=>cU(t,o.x)).sort((a,c)=>c-a)[1]||1,fu=cU(t,f.x),central=Math.abs(f.y-CFD.GC)<CFD.HH*.6,qRun=run||(q.vx*sg>120),vq=cmSpeed(q)*1.22,vis=(p.st.vis+p.st.spa)/200,lp=p.st.lpa,angs=vis>.8?[0,-.3,.3,-.55,.55]:vis>.6?[0,-.3,.3]:[0];let best=null;const TV=!p.human&&(typeof CM_TV==="undefined"||CM_TV)&&!(typeof CM_TVOFF!=="undefined"&&CM_TVOFF===p.t),hv=TV?cHoldV(p,f):0;
   // a pass that splits the defence: every outfield defender it takes out of the game is worth something, more for a player who sees it
@@ -1007,9 +1014,9 @@ function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};i
   return best}
 // the passer only sees what's in front of him: men behind his shoulder are where he last checked (a scan ago), so a defender who has
 // stepped into a lane behind his back since then is missed. better vision = more frequent scans = a fresher picture
-function cmBestPass(p,safe){if(p.human||p.gk)return _cmBestPass(p,safe);const M=CM,lag=.1+(1-cS(p.st.vis))*.9,hid=[];
+function cmBestPass(p,safe){if(p.human||p.gk)return _cmBestPass(p,safe);const M=CM,PR=(typeof CM_PSCAN==="undefined"||CM_PSCAN)?cPressure(p):0,/* a man under pressure has his eyes on the ball and the man on him: what he last saw of the rest is older, and his side vision narrows */lag=.1+(1-cS(p.st.vis))*.9+PR*.45,cone=-.15+PR*.65,hid=[];
   /* both sides: a team-mate running off behind him is where he was when he last looked, too */
-  for(const o of M.ps){if(o===p||o.red)continue;const dx=o.x-p.x,dy=o.y-p.y,dl=Math.hypot(dx,dy)||1;if((dx*p.dir.x+dy*p.dir.y)/dl<-.15){hid.push([o,o.x,o.y]);o.x-=o.vx*lag;o.y-=o.vy*lag}}
+  for(const o of M.ps){if(o===p||o.red)continue;const dx=o.x-p.x,dy=o.y-p.y,dl=Math.hypot(dx,dy)||1;if((dx*p.dir.x+dy*p.dir.y)/dl<cone){hid.push([o,o.x,o.y]);o.x-=o.vx*lag;o.y-=o.vy*lag}}
   try{return _cmBestPass(p,safe)}finally{for(const [o,x,y] of hid){o.x=x;o.y=y}}}
 const TQ=t=>{const M=CM,c=M._tq||(M._tq={});if(c[t]==null){const f=M.ps.filter(q=>q.t===t&&!q.gk);c[t]=f.reduce((a,q)=>a+(q.st.dri+q.st.sho+q.st.pac+q.st.vis)/4,0)/Math.max(1,f.length)}return c[t]};
 function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.ball.x,y:M.ball.y},prs=p.human||p.gk?0:cPressure(p)*(1.3-cS(p.st.com)),np2=p.human?0:M.ps.filter(o=>o.t!==t&&!o.gk&&!o.red&&cDist(o,p)<100).length>=2,iqA=cIQx(p,"a"),PS=cPI(p,"ps",T.pas);let best=null;
@@ -1017,7 +1024,7 @@ function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.
     for(const k of ["g","t","l"]){let tg;if(k==="g"){let ld=.35;for(let it=0;it<2;it++){const P=cLead(q,ld),l1=cDist(f,P),v1=Math.min(gPassV(l1,clamp(l1*(CFK+.68),560,1150)),Math.max(560,cPassVmax(p,l1))),T1=gT(l1,v1);ld=clamp((isFinite(T1)?Math.min(T1,1.2):1.2)*.9,.15,1.1)}tg=cIn(cLead(q,ld).x,cLead(q,ld).y)}else if(k==="t"){const ld=cLead(q,1);tg=cIn(ld.x+(Math.hypot(q.vx,q.vy)<120?sg*190:0),ld.y)}else{// a lofted ball to a man on the move goes where he will be when it comes down (up to where his run is taking him)
         const tau=.95+cDist(f,q)/1300,sp=Math.hypot(q.vx,q.vy);let P=sp>90?cLead(q,tau):{x:q.x,y:q.y};const rn=q.br&&q.br.run&&M.clock<q.br.run.until?q.br.run:null;
         if(rn&&sp>90){const lr=cDist(q,rn),lp=cDist(q,P);if(lp>lr)P={x:rn.x,y:rn.y}}tg=cIn(P.x,P.y)}
-      const l=cDist(f,tg);if(l<110||l>(k==="l"?1300:k==="t"?900:820))continue;if(cmIsOff(q))continue;if(k==="t")continue;
+      const l=cDist(f,tg);if(l<110||l>(k==="l"?1300:k==="t"?900:820))continue;if(cmIsOffSeen(p,q))continue;if(k==="t")continue;
       const v0=Math.min(gPassV(l,clamp(l*(k==="t"?CFK+.43:CFK+.68),560,1150)),Math.max(560,cPassVmax(p,l,k==="t"))),mis=p.human?0:(1-cIQx(p,"a"))*(M_r()-.5)*70+(M_r()-.5)*prs*80,lane=(k==="l"?60:cmSafe(t,f,tg,v0))+mis,open=(k==="l"?cmOpen(t,tg):cmOpenAt(t,f,tg,v0))+mis*.8;
       // a man standing in the lane is plain to see, so a blocked pass is rarely misread (small perception error above). but a forward
       // pass with real reward can be played on purpose into a tight lane: how often depends on how brave the passer/plan is
