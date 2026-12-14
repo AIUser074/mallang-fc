@@ -227,7 +227,9 @@ function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
   CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
   if(typeof sfx==="function")sfx("whistle",.7);try{cv.focus()}catch(e){}}
-function careerOnEnd(M){try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil})),pstats:M.pstats||null}))}catch(e){}
+/* watch a match with no player of mine (recording, checking scenes): the whole pitch in view */
+function carWatch(cfg,pad){CAR.watching=true;cmNew(cfg);CM.watch={pad:pad??160};CM.zoom=null;CAR.on=true;CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;carHud.hidden=false;document.documentElement.classList.add("car-on")}
+function careerOnEnd(M){if(CAR.watching){CAR.match=false;return}try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil})),pstats:M.pstats||null}))}catch(e){}
   const S=CAR.save,s=M.stats,gf=M.score[0],ga=M.score[1],res=gf>ga?"승":gf<ga?"패":"무";
   const g={r:M.rating,g:s.goal,a:s.ast,s:`${gf}:${ga}`,op:CAR.op.name,res,t:Date.now(),tm:M.teams.map(T=>({name:T.name,color:T.color}))};if(M.pstats&&typeof cstPack==="function"){g.pr=cstPack(M.pstats);const me=M.pstats.find(x=>x.me);if(me){g.g=me.s.goal;g.a=me.s.ast}}
   S.games.push(g);if(S.games.length>60)S.games.shift();for(let i=0;i<S.games.length-15;i++){const o=S.games[i];if(o.pr&&o.pr[0]&&o.pr[0].s&&o.pr[0].s.pass!==undefined)o.pr=o.pr.map(x=>({...x,s:{goal:x.s.goal,ast:x.s.ast,yc:x.s.yc,rc:x.s.rc}}))}

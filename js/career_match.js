@@ -1411,9 +1411,9 @@ function cmDrawLabel0(p,g,me){const M=CM,ab=p.gk?"GK":p.ab||CPOS[p.pos].ab,lc=C_
     g.textAlign="center";g.fillStyle="#fff";g.font=`14px ${FONT_D}`;g.fillText(ab,x0+aw/2,y+2);
     g.textAlign="left";outlined(g,nm,x0+aw+4,y+2,me?"#ffcf3d":"#f4eefc",11,FONT_B,3);if(p.yc){g.fillStyle="#ffd23f";g.strokeStyle="#000";g.lineWidth=1.5;g.fillRect(x0-11,y-9,7,10);g.strokeRect(x0-11,y-9,7,10)}}
 function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
-  const live=me&&!me.red,dx=live?Math.abs(me.x-B.x):0,dy=live?Math.abs(me.y-B.y):0,zT=clamp(Math.min(W/(dx+520),H/(dy+380)),.55,1),wB=live?clamp(.35+(1-zT)*.6,.35,.5):1;
+  const live=me&&!me.red,dx=live?Math.abs(me.x-B.x):0,dy=live?Math.abs(me.y-B.y):0,zT=M.watch?Math.min(W/(CFD.WW+M.watch.pad),H/(CFD.WH+M.watch.pad))/* watching: the whole pitch, from a little way back */:clamp(Math.min(W/(dx+520),H/(dy+380)),.55,1),wB=live?clamp(.35+(1-zT)*.6,.35,.5):1;
   M.zoom=M.zoom||1;M.zoom+=(zT-M.zoom)*(zT<M.zoom?.08:.04);const z=M.zoom,vw=W/z,vh=H/z;
-  const focus=me?{x:me.x*(1-wB)+B.x*wB,y:me.y*(1-wB)+B.y*wB}:B;M.cam=M.cam||{x:focus.x,y:focus.y};M.cam.x+=(focus.x-M.cam.x)*.12;M.cam.y+=(focus.y-M.cam.y)*.12;
+  const focus=M.watch?{x:CFD.WW/2*.75+B.x*.25,y:CFD.WH/2*.75+B.y*.25}:me?{x:me.x*(1-wB)+B.x*wB,y:me.y*(1-wB)+B.y*wB}:B;M.cam=M.cam||{x:focus.x,y:focus.y};M.cam.x+=(focus.x-M.cam.x)*.12;M.cam.y+=(focus.y-M.cam.y)*.12;
   const cx=vw>=CFD.WW+120?CFD.WW/2-vw/2:clamp(M.cam.x-vw/2,-60,CFD.WW-vw+60),cy=vh>=CFD.WH+120?CFD.WH/2-vh/2:clamp(M.cam.y-vh/2,-60,CFD.WH-vh+60);
   ctx.save();ctx.fillStyle="#22602c";ctx.fillRect(0,0,W,H);ctx.scale(z,z);ctx.translate(-cx,-cy);cmDrawPitch();{const T=M.trail;if(T&&T.length>2&&M.clock-T.t<1.2){ctx.save();ctx.lineCap="round";for(let i=1;i<T.length;i++){const a=i/T.length;ctx.strokeStyle=`rgba(255,255,255,${(a*.55*(1-Math.max(0,M.clock-T.t-.6)/.6)).toFixed(3)})`;ctx.lineWidth=2+a*5;ctx.beginPath();ctx.moveTo(T[i-1].x,T[i-1].y);ctx.lineTo(T[i].x,T[i].y);ctx.stroke()}ctx.restore()}}
   // my role guide + offside line when I'm attacking in the final third
