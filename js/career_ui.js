@@ -5,7 +5,7 @@ const CAR={on:false,match:false,paused:false,save:null,draft:null,scr:null,avRaf
 /* each club plays its own way: shape, team instructions (over the base philosophy) and, for the bus, a target man */
 const CAR_TEAMS=[{name:"번개 유나이티드",color:"#3d8bff",phil:"counter",shape:"3-2-1"},
  {name:"모래성 FC",color:"#f4f4f8",phil:"counter",shape:"3-2-1",pi:[{},{},{},{},{},{tb:1}],tac:{tempo:1,pas:2,chan:1,runs:1,cross:1,shoot:1,press:0,line:0,width:1,mark:1,trans:2,combo:0,screen:0,dbl:2,rest:2,cpress:0,compact:0,foul:1,state:1,setp:2}},
- {name:"달팽이 시티",color:"#8b5cf6",phil:"carousel",shape:"박스 2-2-1-1",tac:{thru:1,shoot:1}},
+ {name:"달팽이 시티",color:"#8b5cf6",phil:"carousel",shape:"제로톱 2-1-3",tac:{thru:1,shoot:1}},
  {name:"벽돌 로버스",color:"#e8384f",phil:"pulse",shape:"2-2-2",tac:{tempo:2,pas:2,chan:2,runs:2,cross:2,shoot:1,press:1,line:1,width:2,mark:0,trans:2,combo:0,screen:0,dbl:1,rest:2,setp:2,pivot:1,cpress:1,compact:1}},
  {name:"솜사탕 SC",color:"#ff6fc8",phil:"pivo",shape:"다이아 2-1-1-2"},
  {name:"먹물 원더러스",color:"#2b2b3a",phil:"pulse",shape:"2-1-2-1",tac:{tempo:2,pas:1,chan:1,runs:1,cross:1,shoot:1,press:2,line:2,width:1,mark:2,trans:2,combo:1,screen:0,dbl:0,cpress:2,rest:1,compact:1,foul:1}}];
