@@ -454,7 +454,7 @@ function cmSprintRule(p){const M=CM,B=M.ball,t=p.t,o=B.own,br=p.br,u=cU(t,p.x),b
     /* a break coming at us: goal-side, with one of theirs running at our goal near him - he sprints to stay goal-side of it */
     if(!urg&&(typeof CM_CTRH==="undefined"||CM_CTRH)&&M.possTeam!==t&&M.clock-(M.possT0||0)<6){const G=cOX(t),bx=(o||B).x,toG=Math.sign(G-bx)||1;if(Math.abs(p.x-G)<Math.abs(bx-G)){for(const a of M.ps){if(a.t===t||a.gk||a.red)continue;if(a.vx*toG>150&&cDist(a,p)<600&&Math.abs(a.x-G)<Math.abs(p.x-G)+200){urg=true;break}}}}
   // non-urgent: only sprint when badly out of position
-  const far=!urg&&p.spr&&(p.goL||0)>(M.possTeam===t?620:420);p.spr=urg||far;p.sprWhy=p.spr?(far?"far":p.sprK||"?"):null}
+  /* late for his spot at a jog (cmBrain worked it out against the time the ball needs to get there): he runs - saving it when the tank is low, as far as he reads it */const late=!urg&&M.clock-(p.late??-9)<.05&&p.sta>.12+(1-cIQx(p,"r"))*.1;const far=!urg&&p.spr&&(p.goL||0)>(M.possTeam===t?620:420);p.spr=urg||far||late;p.sprWhy=p.spr?(far?"far":p.sprK||"?"):null}
 function cmBaitTick(dt){const M=CM,o=M.ball.own;if(!o||o.gk||o.red){return}const sp=Math.hypot(o.vx,o.vy),pv=o.bpv??sp,pd=o.bpd||o.dir;o.bpv=sp*.2+pv*.8;
   const turn=sp>120?(o.vx*pd.x+o.vy*pd.y)/sp:1;o.bpd=sp>60?{x:o.vx/sp,y:o.vy/sp}:pd;
   const jolt=(pv-sp>110&&pv>170)||(turn<.35&&sp>150);if(!jolt||M.clock<(o.baitCd||0))return;o.baitCd=M.clock+.6;
@@ -582,7 +582,7 @@ function cmMove(dt){const M=CM;
   for(const p of M.ps){if(p.gk)continue;if(p.red){p.vx=p.vy=0;p.x=CFD.MX+(p.t?60:-60)*(1+p.id%3);p.y=CFD.WH+260;continue}
     if(p.s!=="ok"&&M.clock>p.until)p.s="ok";
     const own=M.ball.own===p;let sp=cmSpeed(p)*(own?(.78+cS(p.st.dri)*.12):1)*(M.clock<(p.csT||0)?1-p.cs:1),spr=p.spr&&p.sta>.05&&p.s==="ok";
-    if(spr)sp*=own?1.25:1.3;
+    if((typeof CM_CRUISE==="undefined"||CM_CRUISE)&&!own){/* running without the ball: a sustainable run is well under top speed; flat out (same top speed as before) is the sprint */sp*=spr?1.3:.78}else if(spr)sp*=own?1.25:1.3;
     {const v0=205+cS(p.st.pac)*50,f=Math.hypot(p.vx,p.vy)/v0,acc=Math.hypot(p.vx-(p.pvx||0),p.vy-(p.pvy||0))/Math.max(dt,1e-3),ss=cS(p.st.sta);p.pvx=p.vx;p.pvy=p.vy;
       const drain=((spr?.008:0)+.012*Math.pow(Math.max(0,f-.4),1.3)+.000004*Math.max(0,acc-250))*(1.4-ss*.65)*.65,/* most men can still run at the end; the fit ones still have more */rec=f<.4?(.01*(1-f/.4)+.002)*(.75+ss*.5):0;
       p.sta=clamp(p.sta+(rec-drain)*dt,0,1)}
@@ -790,7 +790,8 @@ function cmKeeper(k,dt){if(k._lx!=null){const dd=Math.hypot(k.x-k._lx,k.y-k._ly)
 // rest defence: the N deepest slots of a side stay home while it attacks (cached per frame)
 function cmRest(t){const M=CM,T=M.teams[t].tac;if(M.restK&&M.restK[t]===M.clock)return M.restS[t];M.restK=M.restK||[];M.restS=M.restS||[];
   const n=(T.rest??1)+1,S=new Set(cmField(t).filter(q=>!q.red).sort((a,c)=>{const g=q=>q.pi&&q.pi.ov?1:0;/* overlappers are not the ones who stay back; nor is anyone whose attacking slot is up the pitch */return (g(a)-g(c))||(a.au-c.au)||(Math.abs(a.bv)-Math.abs(c.bv))||(a.id-c.id)}).slice(0,n));M.restK[t]=M.clock;M.restS[t]=S;return S}
-function cmAnchor(p,phase){const M=CM,B=M.ball,BS=cmBallSpot(),t=p.t,koS=M.koKick!=null?M.clock-M.koKick:9,T=M.teams[t].tac,Rl=cRole(p),bu=cU(t,BS.x),bv=(BS.y-CFD.GC)/CFD.HH,own=B.own?B.own.t:-1;
+/* the shape moves with the ball as a unit, at a walking-to-jogging pace: the reference it is built on follows the ball with a lag (~0.6s) rather than jumping with every pass */function cmShapeRef(){const M=CM,now=cmBallSpot(),R=M._sref;if(!R||M.phase!=="play"){M._sref={x:now.x,y:now.y,t:M.clock};return M._sref}const dt=M.clock-R.t;if(dt>0){const k=1-Math.exp(-dt/.6);R.x+=(now.x-R.x)*k;R.y+=(now.y-R.y)*k;R.t=M.clock}return R}
+function cmAnchor(p,phase){const M=CM,B=M.ball,BS=(typeof CM_SREF==="undefined"||CM_SREF)?cmShapeRef():cmBallSpot(),t=p.t,koS=M.koKick!=null?M.clock-M.koKick:9,T=M.teams[t].tac,Rl=cRole(p),bu=cU(t,BS.x),bv=(BS.y-CFD.GC)/CFD.HH,own=B.own?B.own.t:-1;
   const atk=phase?phase==="atk":own===t,rot=atk&&cRotOn(p)?p.rot:null;let bu0=(rot?rot.bu:atk?p.au:p.bu)+Rl.depth,bv0=(rot?rot.bv:atk?p.av:p.bv)*Rl.width;
   if(atk&&Rl.invert)bv0*=.45;{const fr=cPI(p,"fr",1),dr=fr===0?Rl.drift*.3:fr===2?Math.min(.7,Rl.drift+.25):Rl.drift;bv0=bv0*(1-dr)+bv*dr}
   const fade=clamp((bu-.3)/.4,0,1),line=T.line??1,press=T.press??1,cmp=1,wid=T.width??1;
@@ -851,6 +852,11 @@ function cmChipP(p,K,cp){const t=p.t,gx=cGX(t),o0=CM.ball,tech=cS((p.st.sho+p.st
   /* the keeper as the engine plays him: after his reaction he runs at the ball (where it is, back towards his goal) and it is his once it is
      below his reach (2.4 m) within arm's length of him */
   for(let i=0;i<12;i++){const e1=H[i]*(.05+(1-tech)*.14),ez=1+H[(i*5+3)%12]*(.12+(1-tech)*.32),c=Math.cos(e1),s1=Math.sin(e1),ux=cp.ux*c-cp.uy*s1,uy=cp.ux*s1+cp.uy*c;
+    if(typeof CM_CHIPK==="undefined"||CM_CHIPK){/* the keeper as the engine plays him: he reads the flight and goes for the spot where it first comes down into his reach - but a keeper already running out has to stop (≈9 m/s²) before he can go back, which is what the chip beats */
+      const Pp=[];let x=o0.x,y=o0.y,z=0,h=cp.v,w=cp.vz*ez,res0=false;const dt=1/60;for(let j=0;j<240;j++){h*=Math.pow(.8,dt);x+=ux*h*dt;y+=uy*h*dt;const w0=w;w-=1500*dt;z+=w*dt;Pp.push({x,y,z,dn:w<0});if(z<0)break;if((x-gx)*cSg(t)>=0){res0=z<80&&y>CFD.GY0+CFD.BR&&y<CFD.GY1-CFD.BR;break}}
+      if(!res0)continue;/* measured on the engine keeper: he is already moving with the kick (no real delay for a lob) and his jump takes his hands to ~3 m */const zc=95+35,rk=.04;let ci=Pp.findIndex(q=>q.dn&&q.z<zc);if(ci<0)ci=Pp.length-1;let kx=K.x,ky=K.y,vx=K.vx||0,vy=K.vy||0,saved=false;const acc=360;
+      for(let j=0;j<=ci;j++){const T=(j+1)/60,tg=Pp[ci];if(T>rk){const dx=tg.x-kx,dy=tg.y-ky,dd=Math.hypot(dx,dy)||1,dvx=dx/dd*vk-vx,dvy=dy/dd*vk-vy,dv=Math.hypot(dvx,dvy)||1,st=Math.min(dv,acc/60);vx+=dvx/dv*st;vy+=dvy/dv*st}kx+=vx/60;ky+=vy/60;
+        if(Pp[j].z<zc&&Math.hypot(Pp[j].x-kx,Pp[j].y-ky)<reach){saved=true;break}}if(!saved)ok++;continue}
     let x=o0.x,y=o0.y,z=0,h=cp.v,w=cp.vz*ez,kx=K.x,ky=K.y,res=false,T=0;const dt=1/60;for(let j=0;j<240;j++){h*=Math.pow(.8,dt);x+=ux*h*dt;y+=uy*h*dt;w-=1500*dt;z+=w*dt;T+=dt;
       if(T>react){const dx=x-kx,dy=y-ky,dd=Math.hypot(dx,dy)||1,st=Math.min(dd,vk*dt);kx+=dx/dd*st;ky+=dy/dd*st}
       if(z<95&&Math.hypot(x-kx,y-ky)<reach){res=false;break}if(z<0)break;if((x-gx)*cSg(t)>=0){res=z<80&&y>CFD.GY0+CFD.BR&&y<CFD.GY1-CFD.BR;break}}if(res)ok++}return ok/12}
@@ -1092,7 +1098,7 @@ function cmRsMove(p,dt,go){const M=CM,rs=M.rs,B=M.ball,t=p.t,br=p.br;if(!rs||rs.
   const db=Math.hypot(tx-B.x,ty-B.y);if(db<95){tx=B.x+(tx-B.x)/(db||1)*95;ty=B.y+(ty-B.y)/(db||1)*95}
   go(tx,ty,8,cDist(p,{x:tx,y:ty})>120,1);face();return true}
 function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p.br,f=p;p.spr=false;
-  const go=(x,y,near,run,pace)=>{const q=cIn(x,y),dx=q.x-f.x,dy=q.y-f.y,l=Math.hypot(dx,dy);p.goL=l;p.goX=q.x;p.goY=q.y;if(l<(near||14)){p.ix=p.iy=0}else{const k=pace?1:clamp(l/260,.4,1);p.ix=dx/l*k;p.iy=dy/l*k}p.spr=!!run&&l>140};
+  const go=(x,y,near,run,pace)=>{const q=cIn(x,y),dx=q.x-f.x,dy=q.y-f.y,l=Math.hypot(dx,dy);p.goL=l;p.goX=q.x;p.goY=q.y;/* keeping shape is paced, not sprinted: he moves only as fast as he needs to be there by the time the ball could be (a pass at ~15 m/s, plus a moment), jogging when there is time and running flat out only when he would otherwise be late */let kc=null,noSpr=false;if((typeof CM_PACE==="undefined"||CM_PACE)&&M.ball.own!==p&&(br.mode==="zone"||br.mode==="support"||br.mode==="show"||br.mode==="cover")&&l>=(near||14)){const ow=M.ball.own,Tb=Math.max(.8,cDist(M.ball,q)/600+(ow&&ow.t===t?.7:.4)),vm=cmSpeed(p)*((typeof CM_CRUISE==="undefined"||CM_CRUISE)?.78:1),need=l/Tb;if(need<vm){kc=clamp(need/vm*1.1,.35,1);noSpr=true}else if((typeof CM_CRUISE==="undefined"||CM_CRUISE)&&(br.mode==="zone"||br.mode==="cover"))/* only a defender's shape is worth a sprint: a support spot nearby does the job just as well */p.late=M.clock}/* defending, the spot he is keeping is tied to a man or the ball: when it moves faster than he jogs (a runner, a quick switch) he has to run to stay with it */if((typeof CM_CRUISE==="undefined"||CM_CRUISE)&&M.possTeam!==t&&M.ball.own!==p){const g=p._gq;let iv=0;if(g&&M.clock-g.t>0&&M.clock-g.t<.2)iv=Math.min(500,Math.hypot(q.x-g.x,q.y-g.y)/(M.clock-g.t));p._gv=(p._gv||0)*.8+iv*.2;p._gq={x:q.x,y:q.y,t:M.clock};if(p._gv>cmSpeed(p)*.78*.9&&l>40)p.late=M.clock}if(l<(near||14)){p.ix=p.iy=0}else{const k=kc!=null?kc:pace?1:clamp(l/260,.4,1);p.ix=dx/l*k;p.iy=dy/l*k}p.spr=!!run&&l>140&&!noSpr};
   const face=(x,y)=>{const d=cmNorm({x:x-f.x,y:y-f.y});if(Math.hypot(p.ix,p.iy)<.1)p.dir=d};
   if(M.phase==="restart"){if(M.rs.taker===p)return;if(cmRsMove(p,dt,go))return;const a=cmAnchor(p,M.rs.t===t?"atk":"def");go(a.x,a.y,20);face(B.x,B.y);return}
   if(M.phase!=="play")return;
@@ -1326,7 +1332,7 @@ function cmHuman(p,dt){const M=CM;if(M.phase==="restart"&&M.rs.taker===p&&M.rs.r
         if((mine&&off<200)||off<70){const tx=cx-p.x+ux*-10,ty=cy-p.y+uy*-10,tl=Math.hypot(tx,ty);const il=Math.hypot(ix,iy),dotIn=il>.1?(ix*tx+iy*ty)/(il*(tl||1)):0;
           const withBall=il>.1&&(ix*ux+iy*uy)/il>.5;if(withBall&&mine&&along<420){const k=clamp(along/420,.25,.7);ix*=k;iy*=k;ix+=tx/(tl||1)*.3;iy+=ty/(tl||1)*.3}
           else if(tl>6&&dotIn>-.5){const w=il<.1?1:clamp(.85-dotIn*.3,.5,.9);ix=ix*(1-w)+tx/tl*w;iy=iy*(1-w)+ty/tl*w}else if(tl<=6&&il<.1){ix=iy=0}}}}}
-  p.ix=ix;p.iy=iy;p.spr=CK.spr||(CK.jm||0)>.95}
+  p.ix=ix;p.iy=iy;p.spr=CK.spr||(!(typeof CM_CRUISE==="undefined"||CM_CRUISE)&&(CK.jm||0)>.95)}
 // what my aim is: the way I'm moving / facing
 const cmAim=p=>{const l=Math.hypot(p.ix||0,p.iy||0);return p.human&&l>.15?{x:p.ix/l,y:p.iy/l}:p.dir};
 function cmHumanTarget(p,cone){const M=CM,d=cmAim(p);let best=null,bs=-1e9;for(const q of M.ps){if(q.t!==p.t||q===p||q.gk)continue;const dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy);if(l<60||l>1300)continue;const c=(dx*d.x+dy*d.y)/l;if(c<(cone||.3))continue;
