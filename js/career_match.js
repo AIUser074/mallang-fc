@@ -54,7 +54,7 @@ const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌�
   cpress:["공 잃은 직후",["바로 물러서기","보통","즉시 재압박"]],rest:["후방 잔류",["1명","2명","3명"]],trap:["오프사이드 트랩",["안 함","함"]],
   gkplay:["골키퍼 운영",["골문 지키기","스위퍼 키퍼","빌드업 가담"]],state:["경기 운영",["점수 무관","리드 시 잠그기 (시간 끌기 포함)","지면 총공세","리드 시 잠그기 + 지면 총공세"]],foul:["전술적 파울",["안 함","역습 끊기"]],
   pivot:["피보 플레이",["안 씀","피보에게 붙이기"]],overload:["측면 과부하",["안 함","공 쪽 몰기 후 전환"]],setp:["세트피스",["짧게 이어가기","섞어서","박스로 띄우기"]],rotate:["포지션 로테이션",["고정","로테이션 (패스하고 올라가기)"]],thru:["스루 패스",["신중하게","보통","과감하게"]],
-  crt:["크로스 종류",["낮게 깔아서","섞어서","높게 띄워서"]],crp:["크로스 지점",["보통","바이라인까지 파고들기"]],side:["공격 쪽",["균형","왼쪽 위주","오른쪽 위주"]],fin:["상대 몰기",["기본 (측면으로)","안쪽으로"]],xdef:["크로스 수비",["보통","허용 (박스 지키기)"]],tkl:["팀 태클",["신중하게","보통","거칠게"]],crea:["창의성",["규율","보통","자유"]],gkd:["골키퍼 배급",["보통","빠르게 (역습 시작)"]]};
+  crt:["크로스 종류",["낮게 깔아서","섞어서","높게 띄워서"]],crp:["크로스 지점",["보통","바이라인까지 파고들기","얼리 크로스"]],side:["공격 쪽",["균형","왼쪽 위주","오른쪽 위주"]],fin:["상대 몰기",["기본 (측면으로)","안쪽으로"]],xdef:["크로스 수비",["보통","허용 (박스 지키기)"]],tkl:["팀 태클",["신중하게","보통","거칠게"]],crea:["창의성",["규율","보통","자유"]],gkd:["골키퍼 배급",["보통","빠르게 (역습 시작)"]]};
 // per-player instructions (team spec .pi[slot]): cr = break forward in support when we win it back
 const CPI_KEYS={cr:["역습 지원 침투",["안 함","뜀"]],th:["스루 패스",["팀 따름","신중하게","보통","과감하게"]],ps:["패스 길이",["팀 따름","짧게","섞어서","길게"]],sh:["슈팅",["팀 따름","신중","보통","적극"]],
   dr:["드리블",["팀 따름","줄이기","보통","자주"]],ru:["뒷공간 침투",["팀 따름","적게","보통","자주"]],cx:["크로스",["팀 따름","적게","보통","자주"]],tk:["태클",["팀 따름","신중하게","보통","과감하게"]],
@@ -868,7 +868,7 @@ function cmFreeSpot(p){const M=CM,t=p.t;if(p.frS&&M.clock<p.frS.k)return p.frS;c
 function cmBoxSpots(t,y){const sd=Math.sign(y-CFD.GC)||1,gx=cGX(t),sg=cSg(t),defs=CM.ps.filter(q=>q.t!==t).map(q=>cU(t,q.x)).sort((a,c)=>c-a),capX=cX(t,Math.max(defs[1]||0,2/3)-.006);
   const cap=x=>sg>0?Math.min(x,capX):Math.max(x,capX);
   return[{x:cap(gx-sg*110),y:CFD.GC+sd*60,n:"near"},{x:cap(gx-sg*150),y:CFD.GC-sd*85,n:"far"},{x:cap(gx-sg*240),y:CFD.GC+sd*10,n:"spot"}]}
-const cInCrossZone=(t,x,y)=>{const T=CM.teams[t].tac;return cU(t,x)>(T.crp===1?.84:T.cross===2?.62:.7)&&Math.abs(y-CFD.GC)>CFD.BOXH*(T.cross===2?.6:.7)};
+const cInCrossZone=(t,x,y)=>{const T=CM.teams[t].tac;/* early cross (crp 2): from the flank before the byline, 25-30 m out */if(T.crp===2)return cU(t,x)>.52&&Math.abs(y-CFD.GC)>CFD.BOXH*.5;return cU(t,x)>(T.crp===1?.84:T.cross===2?.62:.7)&&Math.abs(y-CFD.GC)>CFD.BOXH*(T.cross===2?.6:.7)};
 // a cross is aimed at a spot, not a man: near post, far post, the penalty spot, or across the six-yard box. it's on if one of ours
 // can get there as the ball does and theirs (who have to see it first) can't get there before him
 /* a chip over a keeper who has come off his line: the ball has to be above his reach (2.6 m) when it passes him and come down under the bar
@@ -928,10 +928,11 @@ function cmGroundCross(p){const M=CM,t=p.t,gx=cGX(t),sg=cSg(t),opp=M.ps.filter(o
     if(!bq||tq>tb+.3||tq>tOpp+.05)continue;const pa=clamp(1-(tq-tb)/.6,.3,1)*clamp((tOpp-tq)/.3+.4,.2,1),v=pa*cGeoXG(t,T)*.9;if(!best||v>best.v)best={x:T.x,y:T.y,q:bq,v}}
   return best}
 function cmCrossPlan(p){const M=CM,t=p.t,sg=cSg(t),gx=cGX(t),B=M.ball;let best=null;const sd=Math.sign(B.y-CFD.GC)||1;
-  const spots=cmBoxSpots(t,B.y).concat([{x:gx-sg*80,y:CFD.GC-sd*70},{x:gx-sg*95,y:CFD.GC+sd*35}]);
+  const spots=cmBoxSpots(t,B.y).concat([{x:gx-sg*80,y:CFD.GC-sd*70},{x:gx-sg*95,y:CFD.GC+sd*35}]);const early=M.teams[t].tac.crp===2;
+  if(early){/* early cross: into the space between their line and the keeper, where runners arrive facing goal and defenders must turn */const lu=M.ps.filter(o=>o.t!==t&&!o.red).map(o=>cU(t,o.x)).sort((a,c)=>c-a)[1]||.8;for(const f of [.3,.5,.7])for(const dy of [-110,-50,0,50,110]){const u=lu+(1-lu)*f;if(u<.8)continue;spots.push({x:cX(t,u),y:CFD.GC+dy})}}
   const mine=cmField(t).filter(q=>q!==p&&!q.red&&!cmIsOff(q)&&cU(t,q.x)>.55);
   const cand=spots.slice();for(const q of mine){const l0=cDist(B,q),T=.5+l0/2400,sp=Math.min(1,cmSpeed(q)*1.1/(Math.hypot(q.vx,q.vy)||1));cand.push(cIn(q.x+q.vx*sp*T*.85,q.y+q.vy*sp*T*.85))}
-  for(const tg of cand){if(Math.abs(tg.x-gx)<50||Math.abs(tg.x-gx)>CFD.BOXD+60||Math.abs(tg.y-CFD.GC)>CFD.BOXH)continue;const T=.5+cDist(B,tg)/2400;
+  for(const tg of cand){if(Math.abs(tg.x-gx)<50||Math.abs(tg.x-gx)>CFD.BOXD+(early?260:60)||Math.abs(tg.y-CFD.GC)>CFD.BOXH)continue;const T=.5+cDist(B,tg)/2400;
     let q=null,aq=9;for(const m of mine){const d=Math.max(0,cDist(m,tg)-40),vq=cmSpeed(m)*1.2,dl=cDist(m,tg)||1,va=Math.max(0,(m.vx*(tg.x-m.x)+m.vy*(tg.y-m.y))/dl);let lo=0,hi=3;for(let k=0;k<12;k++){const mid=(lo+hi)/2;if(cReach(m,vq,va,mid)>=d)hi=mid;else lo=mid}if(hi<aq){aq=hi;q=m}}
     if(!q||aq>T+[.25,.3,.45][CM.teams[t].tac.cross|0])continue;let de=9;for(const o of M.ps){if(o.t===t||o.red)continue;de=Math.min(de,cOppTime(o,tg,46)+(o.gk?.1:0))}
     const mg=de-Math.max(T,aq);if(mg<[-.1,-.2,-.4][CM.teams[t].tac.cross|0])continue;const sc=clamp(mg,-.6,.6)+(cRole(q).box>.6?.1:0)+q.st.hea/500+(cGoalAng(t,tg)-.5)*.4;
