@@ -980,7 +980,7 @@ function cPosV(t,P){const u=clamp(cU(t,P.x),0,1),c=clamp(Math.abs(P.y-CFD.GC)/CF
 /* keeping it: what this spot is worth, unless the pressure on him takes it off him - and then they break from here against a team that was going forward */
 /* what the other side gets if they win it here: the spot's worth to them, plus a break against us - worse the fewer of ours are goal-side of it
    (a fast break from a regain is worth ~0.03 xG on its own in this game) */
-function cLossV(t,f){const G=cOX(t);let nb=0;for(const q of CM.ps)if(q.t===t&&!q.gk&&!q.red&&Math.abs(q.x-G)<Math.abs(f.x-G)-20)nb++;return cPosV(1-t,f)+.03*clamp((3-nb)/3,0,1)}
+function cLossV(t,f){const G=cOX(t);let nb=0;for(const q of CM.ps)if(q.t===t&&!q.gk&&!q.red&&Math.abs(q.x-G)<Math.abs(f.x-G)-20)nb++;return cPosV(1-t,f)+((typeof CM_LOSSV2==="undefined"||CM_LOSSV2)?/* what they actually make from a ball won off us, over and above where it is, by how many of ours are left behind it (measured on this engine, 2026-12-15) */[.16,.094,.04,0][Math.min(nb,3)]:.03*clamp((3-nb)/3,0,1))}
 function cHoldV2(p,f){const t=p.t,pr=Math.min(1,cPressure(p)*.6)*(1.15-cS(p.st.com)*.3),ls=clamp(.06+pr*.4,0,.6);return (1-ls)*cPosV(t,f)-ls*cLossV(t,f)}
 function cHoldV(p,f){const t=p.t,pr=Math.min(1,cPressure(p)*.6)*(1.15-cS(p.st.com)*.3),ls=clamp(.06+pr*.4,0,.6);return (1-ls)*cPosV(t,f)-ls*cPosV(1-t,f)*1.5}
 /* a ball in behind: if it comes off he is past the last line and through on goal (he carries it in and shoots), or at least on the ball further up;
