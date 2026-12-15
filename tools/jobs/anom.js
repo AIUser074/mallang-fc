@@ -1,6 +1,6 @@
-/* 이상 장면 탐지기 — 화면에서 "왜 저래?" 소리가 나올 만한 장면을 경기당 몇 번 나오는지 센다.
+/* 이상 장면 탐지기 (2026-12-15부터 능력치 제각각 선수단 — 실제 커리어 경기 조건) — 화면에서 "왜 저래?" 소리가 나올 만한 장면을 경기당 몇 번 나오는지 센다.
    node tools/simnode.js tools/jobs/anom.js 60 */
-function perMatch(i){const P=["carousel","pulse","counter","pivo"];const m=cmNew({seed:9100+i*53,rec:true,me:null,teams:[{name:"a",color:"#fff",phil:P[i%4],lv:75,flat:75},{name:"b",color:"#000",phil:P[(i+1+((i/4)|0)%3)%4],lv:75,flat:75}]});
+function perMatch(i){const P=["carousel","pulse","counter","pivo"];const m=cmNew({seed:9100+i*53,rec:true,me:null,teams:[{name:"a",color:"#fff",phil:P[i%4],lv:75},{name:"b",color:"#000",phil:P[(i+1+((i/4)|0)%3)%4],lv:75}]});
  const C={farClump:0,clump:0,ballIgn:0,jitter:0,openNet:0,badBack:0,pingpong:0,gkOut:0,statue:0,rsSlow:0};const E={};const dt=1/60;let n=0;
  const st={};const on=(k,id,cond,need)=>{const key=k+id;if(cond){st[key]=(st[key]||0)+dt*3;if(st[key]>=need&&!st[key+"_f"]){st[key+"_f"]=1;C[k]++;(E[k]=E[k]||[]).length<4&&E[k].push(Math.round(m.clock*10)/10)}}else{st[key]=0;st[key+"_f"]=0}};
  const hist={};let lastPass=[];let rs0=null;
