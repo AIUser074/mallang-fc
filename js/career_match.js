@@ -1420,8 +1420,8 @@ function cmDrawPitch(){const {X0,X1,Y0,Y1,GY0,GY1,GD,GC,MX}=CFD;ctx.fillStyle="#
   // the offside zone lines: final thirds
   ctx.save();ctx.setLineDash([18,14]);ctx.strokeStyle="rgba(255,214,102,.55)";ctx.lineWidth=4;for(const x of [X0+CFD.L/3,X1-CFD.L/3]){ctx.beginPath();ctx.moveTo(x,Y0);ctx.lineTo(x,Y1);ctx.stroke()}ctx.restore()}
 function cmDrawGoalsTop(){for(const [gx,sg] of [[CFD.X0,-1],[CFD.X1,1]]){ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(sg<0?gx-CFD.GD:gx,CFD.GY0-42,CFD.GD,CFD.GH);ctx.fillStyle="#000";ctx.fillRect(gx-5,CFD.GY0-46,10,CFD.GH+8);ctx.fillStyle="#f4f4f8";ctx.fillRect(gx-3,CFD.GY0-44,6,CFD.GH+4)}}
-function cmZK(){return typeof PH!=="undefined"?PH*CFD.S/72:.55}
-function cmDrawBall(B){const x=B.x,y=B.y,h=B.z||0,R=CFD.BR;ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,y+3,R*(1-Math.min(.5,h/200)),R*.42,0,0,7);ctx.fill();
+function cmZK(){return .8}/* heights drawn at 0.8 of the ground scale: high enough that a ball's arc matches its hang time */
+function cmDrawBall(B){const x=B.x,y=B.y,h=B.z||0,R0=CFD.BR,R=R0*(1+Math.min(h,320)/320*.6)/* closer to the camera the higher it goes */;ctx.fillStyle="rgba(0,0,0,"+(.3-Math.min(.18,h/900))+")";ctx.beginPath();ctx.ellipse(x,y+3,R0*(1-Math.min(.5,h/200)),R0*.42*(1-Math.min(.4,h/400)),0,0,7);ctx.fill();
   /* heights drawn on the same scale as the players: a figure PH*S px tall stands for a 1.8 m man */const cy=y-R-h*cmZK()+4;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x,cy,R+3,0,7);ctx.fill();ctx.fillStyle="#fbfbfb";ctx.beginPath();ctx.arc(x,cy,R,0,7);ctx.fill();
   ctx.save();ctx.beginPath();ctx.arc(x,cy,R,0,7);ctx.clip();ctx.fillStyle="#1b1b24";const a=B.spin||0;for(let i=0;i<5;i++){const t=a+i*1.2566;ctx.beginPath();ctx.arc(x+Math.cos(t)*R*.95,cy+Math.sin(t*1.3)*R*.6,R*.32,0,7);ctx.fill()}ctx.restore()}
 function cmDrawPlayer(p,t){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color,me=p===M.me,own=M.ball.own===p;
