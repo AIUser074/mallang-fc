@@ -168,7 +168,11 @@ function appStart(){appSetClub(null);appRoot.innerHTML=`<div class="page" style=
   <div class="panel"><b>감독 모드</b><div class="muted">준비 중 · 로드맵 3단계</div></div>
   <div class="row"><label class="btn" style="display:inline-block">세이브 파일 불러오기<input type="file" accept=".json" data-a="import" hidden></label></div></div></div>`}
 /* ---------- small visual pieces: flag, feet, position chip, pitch picker ---------- */
-function appMood(p){const c=p.conf||0;return (p.sulk?`<span class="mood bad" title="출전 시간 불만으로 태업 중 · 경기에서 덜 뜀">태업</span>`:"")+(c>.35?`<span class="mood up" title="자신감 · 더 과감하고 침착함">🔥</span>`:c<-.35?`<span class="mood down" title="슬럼프 · 더 확실한 기회만 노림">🌧</span>`:"")}
+/* who is watching: the clubs above mine whose scouts rate me, and how sure they are of what they see */
+function appWatchHTML(W,p){const ws=(W.me.watch||[]).filter(x=>W.clubs[x.cid]);const ad=p.adapt!=null&&p.adapt<1?`<div class="row" style="gap:8px;margin-bottom:10px"><span class="muted">적응</span><div class="meter" style="width:140px"><i style="width:${Math.round(p.adapt*100)}%;background:var(--draw)"></i></div><span class="dim">${Math.round(p.adapt*100)}%</span></div>`:"";
+  return`<div class="panel"><h2>스카우트</h2>${ad}${ws.length?ws.map(x=>{const c=W.clubs[x.cid],L=wLeague(W,c.league);return`<div class="row" style="gap:10px;margin:6px 0">${appBadge(c,22)}<div style="flex:1;min-width:0"><b>${esc(c.name)}</b> <span class="muted">${NM_NATS[c.nat].f} ${esc(L.name)}</span></div><span class="dim" title="그 클럽 스카우트가 보는 내 능력 · 확신">${x.per} · ${x.conf>.5?"확실":x.conf>.25?"관심":"소문"}</span></div>`}).join(""):`<div class="dim">아직 지켜보는 위 클럽이 없어. 출전하고, 더 많이 보이는 리그에서 뛸수록 눈에 띄어.</div>`}
+  <div class="dim" style="font-size:12px;margin-top:8px">스카우트는 리그 수준에서 출발해 아는 만큼만 내 실력을 봐. 약한 리그·먼 나라일수록 덜 보여. 이적 창: 시즌 시작·10주차</div></div>`}
+function appMood(p){const c=p.conf||0;return (p.adapt!=null&&p.adapt<1?`<span class="mood" title="새 나라 적응 중 ${Math.round(p.adapt*100)}%">🌐</span>`:"")+(p.sulk?`<span class="mood bad" title="출전 시간 불만으로 태업 중 · 경기에서 덜 뜀">태업</span>`:"")+(c>.35?`<span class="mood up" title="자신감 · 더 과감하고 침착함">🔥</span>`:c<-.35?`<span class="mood down" title="슬럼프 · 더 확실한 기회만 노림">🌧</span>`:"")}
 function appConfBar(c){const v=Math.round((c||0)*100);return`<div class="confbar" title="자신감 ${v>0?"+":""}${v}"><i style="left:${v<0?50+v/2:50}%;width:${Math.abs(v)/2}%;background:${v>=0?"var(--win)":"var(--loss)"}"></i><b></b></div>`}
 function appFlag(n){const N=typeof NM_NATS!=="undefined"&&NM_NATS[n||"KR"];return N?`<span class="flag" title="${N.n}">${N.f}</span>`:""}
 const AP_BOOT="M3 9 C3 5 5 3 9 3 H17 C18 3 19 4 19 5 L20 10 C26 10.5 33 12 36 15 C38 17 37 20 34 20 H5 C3.5 20 3 19 3 17 Z";
@@ -225,7 +229,7 @@ function appOffers(){const W=APP.W,p=W.players[W.me.pid],ovr=wOvr(p);appSetClub(
   <p class="dim" style="font-size:13px;margin-top:10px">노란 점은 나, 흰 점은 클럽 수준. 훈련 시설 ★이 많을수록 어린 선수가 빨리 성장해.</p></div>`}
 function appSign(i){const W=APP.W,o=APP.offers[i],c=W.clubs[o.cid],p=W.players[W.me.pid];
   c.squad.push(p.id);p.club=c.id;p.academy=o.kind==="academy";const want=p.num;const taken=c.squad.map(id=>W.players[id]).find(q=>q.num===want&&q!==p);if(taken)taken.num=0;wNumbers(W,c);
-  W.me.club=c.id;W.me.trust=o.kind==="academy"?.3:.45;APP.draft=null;APP.offers=null;appSetClub(c);
+  W.me.club=c.id;W.me.trust=o.kind==="academy"?.3:.45;W.me.watch=sWatchers(W);APP.draft=null;APP.offers=null;appSetClub(c);
   sNews(W,`${c.short}, 18살 ${o.kind==="academy"?"유소년":"신인"} ${p.name} 영입`,c.id);wSave(W);APP.tab="home";appHome()}
 /* ---------- shell ---------- */
 function appTop(){const W=APP.W,c=wMyClub(W),T=wTable(W,sMyLeague(W)),pos=T.findIndex(t=>t.id===c.id)+1;
@@ -273,7 +277,7 @@ function appLeague(){APP.tab="league";const W=APP.W,lid=APP.lgSel&&wLeague(W,APP
 function appMe(){APP.tab="me";const W=APP.W,p=W.players[W.me.pid],c=wMyClub(W),avg=p.s.apps?(p.s.rsum/p.s.apps).toFixed(2):"-";
   appRoot.innerHTML=appTop()+`<div class="page"><div class="grid"><div class="stack"><div class="panel"><div class="row" style="gap:18px;align-items:center"><canvas data-pv="${p.id}" width="110" height="110" style="border-radius:12px"></canvas><div><h1>${appFlag(p.nat)} ${esc(p.name)}</h1><div class="row" style="gap:10px;margin:4px 0">${appPosChip(p.pos)}<span class="muted">${CPOS[p.pos].vars.find(v=>v.k===p.var).n}</span>${appFeet(p.foot,p.wf,24)}<span style="color:var(--club)">${"★".repeat(p.wf)}<span class="dim">${"★".repeat(5-p.wf)}</span></span><span class="num">#${p.num}</span></div><div class="muted">${p.age}살 · 계약 ${p.contract.until}시즌까지</div><div class="row" style="gap:8px;margin-top:6px"><span class="muted">자신감</span>${appConfBar(p.conf)}${appMood(p)}</div></div><div style="margin-left:auto;text-align:right"><div class="num" style="font-size:44px;line-height:1">${wOvr(p)}</div><small class="dim">능력</small></div></div></div>
   <div class="panel"><h2>능력치</h2><div class="stats2">${CSTATS.map(([k,n])=>{const v=p.st[k],key=(CW[p.pos][k]||0)>=2;return`<div class="stat"><span class="${key?"":"muted"}">${n}</span><div class="sbr"><i style="width:${v}%;background:${key?"var(--club)":"var(--chalk3)"}"></i></div><span class="v">${v}</span></div>`}).join("")}</div></div></div>
-  <div class="stack"><div class="panel"><h2>이번 시즌</h2><div class="kv"><div><b>${p.s.apps}</b><small>경기</small></div><div><b>${p.s.goals}</b><small>골</small></div><div><b>${p.s.ast}</b><small>도움</small></div><div><b>${avg}</b><small>평균 평점</small></div></div>
+  <div class="stack">${appWatchHTML(W,p)}<div class="panel"><h2>이번 시즌</h2><div class="kv"><div><b>${p.s.apps}</b><small>경기</small></div><div><b>${p.s.goals}</b><small>골</small></div><div><b>${p.s.ast}</b><small>도움</small></div><div><b>${avg}</b><small>평균 평점</small></div></div>
    ${p.form.length?`<div style="margin-top:10px" class="muted">최근 평점 ${p.form.map(x=>`<b class="num" style="color:${x>=7?"var(--win)":x<6?"var(--loss)":"var(--chalk)"}">${x.toFixed(1)}</b>`).join(" · ")}</div>`:""}</div>
   <div class="panel"><h2>한 말</h2>${(W.quotes||[]).filter(q=>q.pid===p.id).slice(-5).reverse().map(q=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="dim">${q.s}시즌 ${q.wk}주</span> “${esc(q.text)}”</div>`).join("")||`<div class="dim">아직 인터뷰가 없어</div>`}</div>
   <div class="panel"><h2>세이브</h2><div class="row"><button class="btn" data-a="export">파일로 내보내기</button><button class="btn" data-a="reset">새 커리어</button></div></div></div></div></div>`;appPaint()}
@@ -353,6 +357,9 @@ function appAnswer(j){const A=APP.after,W=APP.W,o=A.iv.opts[j],me=W.players[W.me
 function appNextWeek(){const W=APP.W;W.me.ups=[];sWeekEnd(W);APP.after=null;APP.live=null;appMakeCards(W);wSave(W);appSetClub(wMyClub(W));APP.tab="home";appHome()}
 /* the week's cards: what the manager decided and why, a pre-match question when there is a story */
 function appMakeCards(W){const me=W.players[W.me.pid],c=wMyClub(W),cards=[];W.cards=cards;if(W.seasonOver)return;const f=sMyFixture(W);
+  /* transfer offers from the window: the agent brings them, I decide */
+  for(const o2 of (W.pendOffers||[])){const b=W.clubs[o2.cid];if(!b)continue;const L=wLeague(W,b.league),N=NM_NATS[b.nat],ad=sAdaptStart(me,b);cards.push({type:"iv",who:"에이전트",where:"이적 제안",q:`${N.f} ${b.name}(${L.name}, 클럽 수준 ${Math.round(b.lv)})에서 제안이 왔어. 이적료 ${sMoney(o2.fee)}.${ad<1?ad>0?" 말이 통하는 나라라 적응은 금방일 거야.":" 말도 문화도 낯선 곳이라 처음 몇 달은 고생할 거야.":""}`,opts:[{tone:"수락",text:`${b.short}(으)로 간다`,k:"tr_yes",cid:b.id,fee:o2.fee},{tone:"거절",text:"지금 팀에서 더 증명할래",k:"tr_no",cid:b.id}]})}
+  W.pendOffers=null;
   if(me.inj>0)cards.push({type:"info",k:"의무팀",text:`부상 회복 중 · ${me.inj}주 더 쉬어야 해`});
   else if(f){const L=sPickXI(W,c.id,{me:W.me}),inXI=L.slots.some(p=>p&&p.id===me.id);if(!inXI)cards.push({type:"info",k:"감독 메모",text:`이번 주 선발 제외 · ${L.why[me.id]||""}`});
     const oppId=f.h===c.id?f.a:f.h,opp=W.clubs[oppId],q=(W.quotes||[]).filter(x=>x.vs===oppId&&x.s===W.season&&!x.done&&(x.kind==="taunt"||x.kind==="promise")).pop();
@@ -360,6 +367,7 @@ function appMakeCards(W){const me=W.players[W.me.pid],c=wMyClub(W),cards=[];W.ca
       opts:[{tone:"한발 물러서기",text:`${opp.short}도 좋은 팀이에요. 존중합니다.`,k:"back",vs:oppId},{tone:"밀어붙이기",text:"말한 그대로예요. 경기장에서 보여줄게요.",k:"double",vs:oppId},{tone:"회피",text:"경기 얘기는 경기 끝나고 해요.",k:"dodge"}]})}
   if(W.me.ups&&W.me.ups.length)cards.push({type:"info",k:"훈련 리포트",text:"이번 주 성장 있음"});}
 function appCardAnswer(i,j){const W=APP.W,cd=W.cards[i],o=cd.opts[j],me=W.players[W.me.pid];let msg="";
+  if(o.k==="tr_yes"||o.k==="tr_no"){if(o.k==="tr_yes"){const b=W.clubs[o.cid];sMove(W,me,b,o.fee,wRng(W.week*7+W.season));W.me.club=b.id;W.me.trust=.4;W.me.watch=sWatchers(W);W.cards=W.cards.filter(x=>x===cd||!(x.opts&&x.opts[0]&&x.opts[0].k==="tr_yes"));appSetClub(b);W.cards[W.cards.indexOf(cd)]={type:"info",k:"이적",text:`${b.name} 이적 완료 · ${me.adapt<1?"적응 기간 시작":"말이 통하는 곳"}`}}else{me.morale=clamp(me.morale-.02,0,1);W.cards[i]={type:"info",k:"이적 제안",text:"거절했어 · 지금 팀에서 증명하기로"}}wSave(W);appHome();return}
   if(o.k==="back"){if(W.grudge)delete W.grudge[o.vs];for(const q of W.quotes)if(q.vs===o.vs&&!q.done)q.done=true;W.me.fame=clamp(W.me.fame-.01,0,1);W.me.trust=clamp(W.me.trust+.02,0,1);msg="한발 물러섰어 · 상대도 조금 누그러짐 · 감독 신뢰 ↑"}
   else if(o.k==="double"){W.me.fame=clamp(W.me.fame+.02,0,1);me.morale=clamp(me.morale+.03,0,1);W.grudge=W.grudge||{};W.grudge[o.vs]={s:W.season,wk:W.week};msg="밀어붙였어 · 경기가 더 거칠어질 거야 · 결과로 평가받음"}
   else msg="회피 · 기자가 다음에 또 물어볼 거야";

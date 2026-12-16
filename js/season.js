@@ -34,7 +34,7 @@ function sTeamCfg(W,cid,L,meId){const c=W.clubs[cid],shape=sShape(c).map(s=>Obje
     roster:{gk:Object.assign(mk(L.gk),{st:sStatsToday(L.gk)}),slots:slots.map((p,i)=>p?mk(p):null)},
     bench:L.bench.map(p=>Object.assign(mk(p),{pos:p.pos,me:p.id===meId})),slotsP:slots}}
 /* a tired or unhappy man plays below his numbers: fitness takes the engine's own stamina, morale shows as composure */
-function sStatsToday(p){const st=Object.assign({},p.st);const m=clamp(p.morale,0,1);st.com=Math.round(clamp(st.com+(m-.6)*10+(p.conf||0)*6,20,99));return st}
+function sStatsToday(p){const st=Object.assign({},p.st);const m=clamp(p.morale,0,1);st.com=Math.round(clamp(st.com+(m-.6)*10+(p.conf||0)*6-(1-(p.adapt??1))*10,20,99));return st}
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
 /* fitted on 450 engine matches between generated clubs (tools/jobs/qsfit.js, 2026-12-17): goals 1.29/match, draws 40% */
 const QS={a:-.364,b:.105,home:0};/* fitted on 450 engine matches at league level (lv 62~71): 1.56 goals a game, 32% draws */
@@ -82,8 +82,8 @@ function sWill(p){return p.sulk?clamp(.45+(p.pers&&p.pers.prof||50)/100*.4,.45,.
 function sSulk(W){for(const p of Object.values(W.players)){if(!(p.wkMin>0))p.conf=(p.conf||0)*.85;/* a week out: the feeling fades */if(!p.club||p.id===(W.me&&W.me.pid))continue;const exp=sExpectRole(W,p),c=W.clubs[p.club];
   if(!p.sulk&&p.morale<.36&&(exp>=2||exp>=1&&(p.pers&&p.pers.amb||50)>55)&&(p.wkMin||0)<30&&(p.pers&&p.pers.prof||50)<52){p.sulk=1;p.sulkWk=W.week;sNews(W,`${p.name}(${c.short}) 출전 시간 불만 · 훈련 태도 논란`,c.id)}
   else if(p.sulk&&p.morale>.52){p.sulk=0;sNews(W,`${p.name}(${c.short}) 다시 웃음 되찾아`,c.id)}}}
-function sWeekEnd(W){sPlayOthers(W);sSulk(W);sGrow(W);for(const p of Object.values(W.players)){p.fit=clamp(p.fit+.42,0,1);if(p.inj>0)p.inj--;p.morale=clamp(p.morale+(.62-p.morale)*.05,0,1)}
-  W.week++;if(W.week>sMaxWeek(W))W.seasonOver=true}
+function sWeekEnd(W){sPlayOthers(W);sSulk(W);sGrow(W);for(const p of Object.values(W.players)){p.fit=clamp(p.fit+.42,0,1);if(p.inj>0)p.inj--;p.morale=clamp(p.morale+(.62-p.morale)*.05,0,1);if(p.adapt!=null&&p.adapt<1){/* settling in: a new language and a new life take a few months; while he is still finding his feet he is a little down */p.adapt=Math.min(1,p.adapt+.06+.05*((p.pers&&p.pers.prof||50)/100));p.morale=clamp(p.morale-(1-p.adapt)*.02,0,1)}}
+  W.week++;if(W.week>sMaxWeek(W))W.seasonOver=true;if(W.week===10)sWindow(W,"겨울");if(W.me&&W.week%3===0)W.me.watch=sWatchers(W)}
 /* season over: awards, everyone a year older, the old leave, the young arrive, a new fixture list */
 function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),T=wTable(W,lid),L=wLeague(W,lid),mine=new Set(L.clubs),ps=Object.values(W.players).filter(p=>p.club),lp=ps.filter(p=>mine.has(p.club));
   const top=lp.slice().sort((a,b)=>b.s.goals-a.s.goals||b.s.ast-a.s.ast)[0],mvp=lp.filter(p=>p.s.apps>=8).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0],young=lp.filter(p=>p.age<=21&&p.s.apps>=6).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0];
@@ -95,7 +95,7 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   W.usedNames=new Set(ps.map(q=>q.name));
   for(const c of Object.values(W.clubs)){for(const id of c.squad.slice()){const p=W.players[id];if(W.me&&p.id===W.me.pid)continue;if(p.age>=33&&r()<(p.age-32)*.28){c.squad.splice(c.squad.indexOf(id),1);p.club=null;p.retired=W.season;sNews(W,`${p.name}(${c.short}) 은퇴`,c.id)}}
     while(c.squad.length<16){const need=["gk","df","cm","wg","fw","df","cm","am"].find(pos=>c.squad.map(i=>W.players[i]).filter(q=>q.pos===pos).length<(pos==="gk"?2:pos==="df"?4:2))||wPick(r,["df","cm","wg","fw"]);
-      const nat=r()<.9?c.nat:wForeign(r,c.nat,c.lv-6);const p=wGenPlayer(r,W,c,need,c.lv-8,16+Math.floor(r()*2),nat);p.pot=Math.round(clamp(p.pot+r()*6+(c.fac||0)*6,40,97));c.squad.push(p.id);sNews(W,`${c.short} 유스 ${p.name}(${p.age}) 1군 합류`,c.id)}
+      const nat=c.nat;const p=wGenPlayer(r,W,c,need,c.lv-8,16+Math.floor(r()*2),nat);p.pot=Math.round(clamp(p.pot+r()*6+(c.fac||0)*6,40,97));c.squad.push(p.id);sNews(W,`${c.short} 유스 ${p.name}(${p.age}) 1군 합류`,c.id)}
     wNumbers(W,c)}
   delete W.usedNames;
   /* promotion and relegation: the bottom two of each division swap with the top two below. A club's level drifts toward what its division pays */
@@ -105,7 +105,10 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   for(const [A,B,down,up] of moves){A.clubs=A.clubs.filter(id=>!down.includes(id)).concat(up);B.clubs=B.clubs.filter(id=>!up.includes(id)).concat(down);
     for(const id of up){W.clubs[id].league=A.id;sNews(W,`${W.clubs[id].name} ${A.name} 승격`,id)}for(const id of down){W.clubs[id].league=B.id;sNews(W,`${W.clubs[id].name} ${B.name} 강등`,id)}}
   for(const l of W.leagues)for(const id of l.clubs){const c=W.clubs[id];c.lv=Math.round((c.lv*.85+(wLeagueLv(l.nat,l.tier)+(5-rank[id]))*.15)*10)/10;c.fac=clamp((c.lv-50)/28,0,1)}
-  W.season++;W.week=1;W.seasonOver=false;W.fixtures=[];for(const l of W.leagues)W.fixtures.push(...wSchedule(r,l.clubs,W.season,l.id));return sum}
+  for(const c of Object.values(W.clubs))c.budget=Math.round((c.budget||0)*.5+Math.pow(Math.max(1,c.lv-40),2)*20);/* the new season's money: what the league pays, plus half of what was not spent */
+  /* men without a club at the end of a season (retired, or let go and not picked up) leave the game's world */
+  for(const id in W.players){const p=W.players[id];if(!p.club&&!(W.me&&id===W.me.pid))delete W.players[id]}
+  W.season++;W.week=1;W.seasonOver=false;W.fixtures=[];for(const l of W.leagues)W.fixtures.push(...wSchedule(r,l.clubs,W.season,l.id));sWindow(W,"여름");if(W.me)W.me.watch=sWatchers(W);return sum}
 /* ---- the first contract: clubs in his own country at his level offer a first-team place; the biggest club there that would take him offers its academy. A country with no club near his level: the nearest ones in his region */
 function sStartOffers(W,p){const ovr=wOvr(p),home=NM_NATS[p.nat]&&!NM_NATS[p.nat].hide?p.nat:"KR",cl=Object.values(W.clubs),out=[];
   const near=x=>{const d=ovr-x.lv;return d>=-6&&d<=4};
@@ -115,3 +118,39 @@ function sStartOffers(W,p){const ovr=wOvr(p),home=NM_NATS[p.nat]&&!NM_NATS[p.nat
   const big=cl.filter(c=>c.nat===home&&c.lv-ovr>8).sort((a,b)=>b.lv-a.lv)[0];if(big)out.unshift({cid:big.id,kind:"academy"});
   if(!out.length){const c=cl.slice().sort((a,b)=>Math.abs(a.lv-ovr)-Math.abs(b.lv-ovr))[0];out.push({cid:c.id,kind:"first"})}
   return out}
+/* ================= 이적·스카우트·적응 (v75) =================
+   스카우트가 아는 만큼만 본다: 선수의 실력은 '그 리그 수준'에서 출발해, 그 리그를 얼마나 잘 지켜보는지(지역 근접도 × 리그 노출도 × 출전 기록)만큼만 실제 실력 쪽으로 보인다.
+   그래서 약한 리그·먼 지역의 좋은 선수는 덜 보이고, 가까운 지역의 한 단계 위 리그를 거쳐 올라가게 된다. 국적 자체는 보지 않는다. */
+function sLeagueVis(W,lid){const L=wLeague(W,lid);if(!L)return .1;W._vis=W._vis||{};if(W._vis[lid]&&W._vis[lid].s===W.season)return W._vis[lid].v;const v=clamp((avgArr(L.clubs.map(id=>W.clubs[id].lv))-50)/25,.08,1);W._vis[lid]={s:W.season,v};return v}
+function sScoutConf(W,buyer,p){const c=W.clubs[p.club];if(!c)return .5;if(c.league===buyer.league)return .9;const L=wLeague(W,c.league),ev=clamp(((p.s.apps||0)+((p.car[p.car.length-1]||{}).apps||0))/12,0,1);
+  /* a club knows its own country's football best */const px=L.nat===buyer.nat?1.5:wProx(buyer.nat,L.nat);
+  return clamp(px*(.3+.7*sLeagueVis(W,c.league))*(.35+.65*ev),.03,.95)}
+function sPerceived(W,buyer,p){const c=W.clubs[p.club],prior=c?c.lv:wOvr(p)-4;return prior+(wOvr(p)-prior)*sScoutConf(W,buyer,p)}
+function sValue(p){const o=wOvr(p),a=p.age;let v=Math.pow(Math.max(0,o-45),2)*12;if(a<=23)v*=1+Math.max(0,(p.pot||o)-o)/30;else if(a>=30)v*=Math.max(.25,1-(a-29)*.15);return Math.round(v)}
+/* adjusting to a new country: a different language starts from nothing, the same one from most of the way */
+function sAdaptStart(p,c){const a=NM_LANG[p.nat]||"x",b=NM_LANG[c.nat]||"y";return p.nat===c.nat?1:a===b?.75:0}
+function sMove(W,p,buyer,fee,r){const from=W.clubs[p.club];if(from){from.squad.splice(from.squad.indexOf(p.id),1);from.budget=(from.budget||0)+fee}
+  buyer.squad.push(p.id);buyer.budget=(buyer.budget||0)-fee;p.club=buyer.id;p.adapt=sAdaptStart(p,buyer);p.contract={until:W.season+2+Math.floor(r()*3),wage:Math.round(buyer.lv*buyer.lv/40)};p.academy=false;p.sulk=0;p.morale=clamp(p.morale+.12,0,1);p.num=0;
+  (p.moves=p.moves||[]).push({s:W.season,wk:W.week,from:from?from.id:null,to:buyer.id,fee});
+  /* the buyer's squad stays at 16: its weakest man in that position is let go. The seller fills the hole from its academy */
+  if(buyer.squad.length>16){const out=buyer.squad.map(id=>W.players[id]).filter(q=>q.pos===p.pos&&q!==p&&!(W.me&&q.id===W.me.pid)).sort((a,b)=>wOvr(a)-wOvr(b))[0];if(out){buyer.squad.splice(buyer.squad.indexOf(out.id),1);out.club=null;out.freeS=W.season}}
+  if(from&&from.squad.length<16){const q=wGenPlayer(r,W,from,p.pos,from.lv-4,17+Math.floor(r()*3),from.nat);from.squad.push(q.id);wNumbers(W,from)}
+  wNumbers(W,buyer);const N=NM_NATS[buyer.nat];sNews(W,`${p.name}(${NM_NATS[p.nat]?NM_NATS[p.nat].f:""}) ${from?from.short:"자유 계약"} → ${buyer.name}${N?" "+N.f:""}${fee?` · 이적료 ${sMoney(fee)}`:""}`,buyer.id);if(from&&from.league!==buyer.league)sNews(W,`${p.name} ${buyer.name}(으)로 이적 · 이적료 ${sMoney(fee)}`,from.id)}
+function sMoney(v){return v>=10000?(v/10000).toFixed(1)+"억":Math.round(v/100)*100>0?Math.round(v)+"만":"0"}
+/* what a club needs: the starter it would most like to replace, and how good a man has to look to be worth it */
+function sNeed(W,c){const L=sPickXI(W,c.id),sh=sShape(c);let worst=null,wv=1e9,pos=null;L.slots.forEach((p,i)=>{if(!p)return;const v=sSlotVal(p,sh[i].pos);if(v<wv){wv=v;worst=p;pos=sh[i].pos}});const g=L.gk?wOvr(L.gk):0;if(L.gk&&g<wv-2){worst=L.gk;wv=g;pos="gk"}return worst?{pos,cur:wv}:null}
+/* a transfer window: every club, in turn, looks for one man better than its weakest starter that its scouts can see, that it can afford, and who would want to come (not a step down unless he is not playing). My own player is never moved - his offers come to him as cards */
+function sWindow(W,tag){const r=wRng((W.seed|0)+W.season*7177+W.week*31),byPos={},byPN={};for(const p of Object.values(W.players))if(p.club){(byPos[p.pos]=byPos[p.pos]||[]).push(p);const k=p.pos+W.clubs[p.club].nat;(byPN[k]=byPN[k]||[]).push(p)}
+  const clubs=Object.values(W.clubs).sort(()=>r()-.5),sold={},offers=[],my=W.me&&W.players[W.me.pid];let n=0;
+  for(const c of clubs){const nd=sNeed(W,c);if(!nd)continue;const pool=byPos[nd.pos]||[],home=byPN[nd.pos+c.nat]||pool;let best=null,bs=0;
+    /* scouts look at home first: half the shortlist from the club's own country */
+    for(let k=0;k<261;k++){const p=k===260?my:(k%2?home:pool)[Math.floor(r()*(k%2?home:pool).length)];if(k===260&&(!my||my.pos!==nd.pos&&!(nd.pos!=="gk"&&my.pos!=="gk")))continue;if(!p||p.club===c.id||(sold[p.club]||0)>=2)continue;const from=W.clubs[p.club];if(!from)continue;
+      const per=sPerceived(W,c,p);if(per<nd.cur+3||per>c.lv+8)continue;const fee=sValue(p);if(fee>(c.budget||0))continue;
+      const exp=sExpectRole(W,p),ad=sAdaptStart(p,c),step=from.nat===c.nat?-1:ad>0?2:3,wants=c.lv>=from.lv+step||exp===0||p.sulk;/* moving abroad needs a real step up, more so where he would not speak the language */if(!wants)continue;const sc=(per-nd.cur)/Math.sqrt(fee+500);if(sc>bs){bs=sc;best={p,fee,per}}}
+    if(!best)continue;if(my&&best.p===my){offers.push({cid:c.id,fee:best.fee,per:Math.round(best.per)});continue}
+    sold[best.p.club]=(sold[best.p.club]||0)+1;sMove(W,best.p,c,best.fee,r);n++}
+  if(my&&offers.length){W.pendOffers=offers.sort((a,b)=>W.clubs[b.cid].lv-W.clubs[a.cid].lv).slice(0,2);}
+  W.lastWindow={s:W.season,wk:W.week,n,tag};return n}
+/* who is watching me: the clubs above mine whose scouts see me as better than their weakest man in my position */
+function sWatchers(W){const p=W.players[W.me.pid],mine=wMyClub(W);if(!p||!mine)return[];const out=[];for(const c of Object.values(W.clubs)){if(c.lv<=mine.lv+1||c.id===mine.id)continue;const conf=sScoutConf(W,c,p);if(conf<.12)continue;const per=sPerceived(W,c,p);if(per>=c.lv-3)out.push({cid:c.id,per:Math.round(per),conf})}
+  return out.sort((a,b)=>W.clubs[b.cid].lv-W.clubs[a.cid].lv).slice(0,5)}
