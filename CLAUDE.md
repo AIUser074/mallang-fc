@@ -38,7 +38,8 @@
 ## 구조
 - `js/career_match.js` — 경기 엔진. `cmNew(cfg)`, `cmStep(1/60)`, 전역 `CM`. 경기장 `CFD`(40px = 1m, 55×37m, 골대 폭 6.5m), 경기 길이 240초. 로그 `CM.log`, 샘플 `CM.smp`.
 - `js/career_stats.js` — 경기 기록·평점(결과 화면과 경기 중 평점 둘 다 이걸 씀).
-- `js/career_ui.js` — 커리어 화면(선수 생성·허브·결과), 고정 60Hz 스텝 누적기.
+- `js/career_ui.js` — 경기 HUD·조작·고정 60Hz 스텝 누적기(옛 선수 생성·허브·결과 화면은 v71부터 `js/app.js`가 대신함).
+- `js/avatar.js`·`js/world.js`·`js/season.js`·`js/app.js` — 게임 레이어(v71, 아래 기록 참고).
 - `js/boot.js` / `base.js` / `stubs.js` — 단독 실행용 부팅·빈 배경·대기실 UI 함수 대역.
 - `js/draw.js`, `cosmetics.js`, `config.js`, `core.js`, `play.js`, `audio.js`, `sfxdata.js` — 대기실에서 가져온 복사본(캐릭터 그리기·소리). 대기실과 따로 관리된다.
 - `sim.html` — 분석실(배속 시뮬, 전술 보드 공격/수비 배치, 히트맵 등).
@@ -281,6 +282,18 @@
 ## 2026-12-16 저녁 (v70) — 킥오프 키커, 게임 설계 시작
 - 킥오프는 포지션상 가장 앞선 두 명(fw > am > wg > cm > dm > df, 같으면 슬롯 순)이 참. 전엔 내 선수가 DF만 아니면 항상 키커였음. 내가 그 자리(예: 원톱 FW)일 때만 내가 참.
 - 사용자 결정: 경기 시간 4분 유지. 게임 설계 문서(Claude Docs "말랑 FC 게임 설계", https://claude.ai/artifact/BxWmgpjt1UJ6jLBA5dPzeM): 선수 모드(직접 조종)·감독 모드(시뮬레이션), FM·피파 커리어 칭찬/비판 정리, 로드맵 0~5단계. 대기실식 귀여운 꾸미기는 실제 선수 외형(얼굴·헤어·체형·축구화·등번호 등)으로 바꾸기로. UI는 쉽고 직관적으로(홈 + 탭 4개, 어떤 기능이든 두 번 안에).
+
+## 2026-12-17 (v71) — 게임 제작 0~1단계: 선수 외형, 새 UI, 세계·시즌, 인터뷰
+설계 문서: Claude Docs "말랑 FC 게임 설계". 이번 단계는 '한 시즌을 끝까지 하는 선수 모드'.
+- 파일: `js/avatar.js`(선수 외형: `avGen`·`avDraw`(경기, 3/4 정면 서 있는 그림, 경기장에선 ×`AV_MS` 1.45)·`avPortrait`·`avKit`), `js/world.js`(세계: 10팀·16명 스쿼드·한국식 이름·나이·잠재력·성격·계약, `wNewWorld`, `wSchedule` 18라운드, `wTable`, 저장 `mfc-save-1`, 옛 `kk-career` 변환 `wFromOld`), `js/season.js`(감독 선발 `sPickXI`+빠진 이유, 엔진 팀 설정 `sTeamCfg`(roster에 pid·look·num), 빠른 시뮬 `sQuick`, 결과 반영 `sApply`, 주간 성장 `sGrow`(같은 규칙: 나이·출전·프로의식·잠재력까지 거리), `sWeekEnd`, `sSeasonEnd`(시상·나이·은퇴·유스)), `js/app.js`(새 커리어 UI: 시작·선수 만들기·홈·팀·리그·나·기록·결과·인터뷰·시즌 종료. 옛 `carOpen`/`careerOnEnd`를 덮어씀. 경기 HUD·조작·루프는 career_ui.js 그대로).
+- 엔진 연결: 엔진 선수에 `pid`(세계 선수 id), `num`, `look`(v2). 내 선수가 벤치면 `bench[j].me` → 감독이 투입하면 `cmSub`에서 그 선수가 사람 조종으로 바뀜(`M.meIn`). 처음 벤치면 `CM.meOff=3`이라 전체 시점·빨리감기.
+- 인터뷰 결과는 엔진 입력으로만: 도발 → 다음 맞대결에서 상대 `press`+1·`foul` 2, 기분 → 침착성(`sStatsToday`), 감독 신뢰 → 선발 가산(±4). 약속·도발은 `W.quotes`에 남고 다음 맞대결 결과로 평가, 못 지키면 기자가 다시 꺼냄(callback).
+- 빠른 시뮬 = 엔진 측정으로 맞춘 포아송(`QS`, `tools/jobs/qsfit_body.js` — world/season/avatar를 앞에 붙여 `qsfit.js`로 실행).
+- 발견: 능력치가 낮을수록 골이 급감(같은 능력 팀끼리: 40 → 0.95골·0:0 33%, 55 → 1.10, 75 → 1.75, 95 → 3.15). 능력 45 vs 75에서 슛 수는 비슷(7.5 vs 8.8)하고 선방 비율도 비슷(24 vs 29%)한데 빗나감 41 vs 31%, 득점 10 vs 24%. 키퍼 실력이 결과에 덜 반영됨 → 작업 큐. 당장은 리그 수준을 능력 62~71로(`W_LV0`=45 + rep×0.4), 신인 기본 58(`W_ROOKIE`).
+- 화면 폰트: IBM Plex Sans KR + Oswald(숫자), 경기 캔버스 `FONT_D`/`FONT_B`도 같은 계열.
+- 감독 교체 판단에서 선발 선수 평가는 max(선발, 벤치)로 둠: 감독이 직접 고른 선발이니 벤치보다 낮게 보지 않음. 교체는 피로 때문에만 일어남(전엔 벤치가 더 좋으면 킥오프 0초에 교체됨).
+- 빠른 시뮬 재측정(리그 수준 62~71, 450경기): 경기당 1.56골, 무승부 32% → `QS={a:-.364,b:.105}`.
+- 테스트: `tools/test/smoke.js`·`live.js`를 새 UI에 맞게 다시 씀. `qsfit.js`는 `cat js/avatar.js js/world.js js/season.js tools/jobs/qsfit_body.js > tools/jobs/qsfit.js`로 만들어 씀(커밋 안 함).
 
 ## 현재 수치 (v19, 150경기 / v27 기준 골 약 2.2)
 - 경기당 골 약 2.0, 슛 7.5~8, xG 2.2. 땅볼 패스 성공 약 85%.

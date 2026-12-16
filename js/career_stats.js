@@ -78,7 +78,7 @@ function cmMatchStats(M){
     // like the rating sites, the scale gets harder to climb near the top and softer to fall near the bottom
     if(r>7)r=7+(r-7)*.62;else if(r<6)r=6-(6-r)*.85;
     s.xg=+s.xg.toFixed(2);s.xa=+s.xa.toFixed(2);s.xgFaced=+s.xgFaced.toFixed(2);s.xgot=+s.xgot.toFixed(2);
-    out.push({id:p.id,t:p.t,name:p.name,pos:p.gk?"gk":p.pos,ab:p.gk?"GK":p.ab||CPOS[p.pos].ab,me:p===M.me,r:Math.round(clamp(r,3,10)*10)/10,s})}
+    out.push({id:p.id,pid:p.pid,t:p.t,name:p.name,pos:p.gk?"gk":p.pos,ab:p.gk?"GK":p.ab||CPOS[p.pos].ab,me:p===M.me,r:Math.round(clamp(r,3,10)*10)/10,s})}
   const best=out.slice().sort((a,b)=>b.r-a.r)[0];if(best)best.potm=1;
   return out}
 

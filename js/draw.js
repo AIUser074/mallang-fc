@@ -4,7 +4,7 @@ const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 const bgStars=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.8+.4,p:Math.random()*6}));
 let camY=0;
 function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-const FONT_D="'Black Han Sans', Jua, sans-serif",FONT_B="Jua, sans-serif";
+const FONT_D="Oswald, 'IBM Plex Sans KR', sans-serif",FONT_B="'IBM Plex Sans KR', sans-serif";
 function outlined(g,text,x,y,fill,size,font,lw){g.font=`${size}px ${font||FONT_D}`;g.lineWidth=lw||Math.max(3,size/6);g.strokeStyle="#000";g.lineJoin="round";g.strokeText(text,x,y);g.fillStyle=fill;g.fillText(text,x,y)}
 
 function drawBg(t){
