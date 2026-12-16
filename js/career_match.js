@@ -286,9 +286,9 @@ function cm1v1(p){const M=CM;if(!p||p.gk)return false;const t=p.t,sg=cSg(t),gx=c
 function cmKickoff(t){const M=CM,B=M.ball;if(M.clock>1)cmSubs();Object.assign(B,{x:CFD.MX,y:CFD.GC,z:0,vx:0,vy:0,vz:0,own:null,held:null,to:null,plan:null,curl:0,sk:false,rk:false});M.kick=null;M.open=null;
   for(const p of M.ps){p.vx=p.vy=0;p.s="ok";p.offs=false;if(p.gk){p.x=cOX(p.t)+cSg(p.t)*30;p.y=CFD.GC;p.kst=0;p.hold0=0;p.kuntil=0;p.ksv=null;continue}
     const u=Math.min(.44,p.bu*.55),pos={x:cX(p.t,u),y:CFD.GC+p.bv*CFD.HH*.75};p.x=pos.x;p.y=pos.y;p.dir={x:cSg(p.t),y:0}}
-  const tk=cmField(t).find(p=>p.pos==="fw")||cmField(t)[0];tk.x=CFD.MX-cSg(t)*26;tk.y=CFD.GC;
-  const hm=M.me&&!M.me.red&&M.me.t===t&&M.me.pos!=="df"?M.me:null;if(hm&&hm!==tk){hm.x=CFD.MX-cSg(t)*26;hm.y=CFD.GC+60}
-  cmRestart("ko",t,CFD.MX,CFD.GC,hm||tk,true)}
+  /* the kick-off goes to the two most advanced men by position (a human only when he is one of them) */
+  const KO_ORD={fw:0,am:1,wg:2,cm:3,dm:4,df:5},fld=cmField(t).slice().sort((a,b)=>((KO_ORD[a.pos]??6)-(KO_ORD[b.pos]??6))||(a.slot-b.slot)),tk=fld[0],mate=fld[1];tk.x=CFD.MX-cSg(t)*26;tk.y=CFD.GC;if(mate){mate.x=CFD.MX-cSg(t)*26;mate.y=CFD.GC+60}
+  cmRestart("ko",t,CFD.MX,CFD.GC,tk,true)}
 
 // ---------- restarts ----------
 const RS_NAME={ki:"킥인",ck:"코너킥",gk:"골킥",fk:"프리킥",pk:"페널티킥",ko:"킥오프"};
