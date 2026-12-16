@@ -1517,7 +1517,7 @@ const CM_LBL=new Map();
 function cmDrawLabel(p){const M=CM,kz=1/Math.max(M.zoom||1,.7),yb=p.y-PH*CFD.S-6,me=p===M.me,tr=ctx.getTransform(),q=clamp(Math.ceil(Math.hypot(tr.a,tr.b)*kz*4)/4,1,4),
     fr=document.fonts&&document.fonts.status==="loaded"?1:0,key=(p.gk?"GK":p.ab||"")+"|"+p.pos+"|"+p.name+"|"+(me?1:0)+"|"+(p.yc?1:0)+"|"+q+"|"+fr;
   let c=CM_LBL.get(key);if(!c){if(CM_LBL.size>300)CM_LBL.clear();const W=240,H=30,oc=document.createElement("canvas");oc.width=Math.ceil(W*q);oc.height=Math.ceil(H*q);const g=oc.getContext("2d");g.scale(q,q);
-    cmDrawLabel0({x:W/2,y:24+PH*CFD.S+6,gk:p.gk,ab:p.ab,pos:p.pos,name:p.name,yc:p.yc},g,me);c={cv:oc,W,H};CM_LBL.set(key,c)}
+    cmDrawLabel0({x:W/2,y:24+PH*CFD.S+6,gk:p.gk,ab:p.ab,pos:p.pos,name:typeof nmShort==="function"&&!me?nmShort(p.name):p.name,yc:p.yc},g,me);c={cv:oc,W,H};CM_LBL.set(key,c)}
   ctx.save();ctx.translate(p.x,yb);ctx.scale(kz,kz);ctx.drawImage(c.cv,-c.W/2,-24,c.W,c.H);ctx.restore()}
 function cmDrawLabel0(p,g,me){const M=CM,ab=p.gk?"GK":p.ab||CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH*CFD.S-12;g.font=`14px ${FONT_D}`;const aw=g.measureText(ab).width+10;g.font=`11px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=g.measureText(nm).width;
     const w=aw+4+nw,x0=p.x-w/2;g.fillStyle="#000";roundRect(g,x0-1.5,y-12.5,aw+3,19,6);g.fill();g.fillStyle=lc;roundRect(g,x0,y-11,aw,16,5);g.fill();

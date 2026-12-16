@@ -5,31 +5,31 @@ const W_SAVE_KEY="mfc-save-1",W_LV0=45,W_ROOKIE=58;
 const W_SUR=["김","이","박","최","정","강","조","윤","장","임","한","오","서","신","권","황","안","송","전","홍","유","고","문","양","손","배","백","허","남","심","노","하","곽","성","차","주","우","구","민","진"];
 const W_GIV1=["민","서","도","하","지","준","현","시","우","주","유","예","건","태","승","재","동","정","성","영","진","상","원","경","한","석","규","호","윤","찬"];
 const W_GIV2=["준","우","현","호","민","진","훈","수","혁","빈","영","석","원","규","찬","율","환","성","철","재","람","결","겸","택","후","균","온","별","솔","담"];
-/* the league as it is now: our club and the six from the friendlies, plus three more */
+/* the league: our club and nine more named after real clubs' cities and colours (위닝 style) */
 const W_CLUBS=[
  {name:"말랑 FC",short:"말랑",color:"#ffd23f",phil:"pulse",shape:"2-1-2-1",rep:42},
- {name:"번개 유나이티드",short:"번개",color:"#3d8bff",phil:"counter",shape:"3-2-1",rep:58},
- {name:"모래성 FC",short:"모래성",color:"#f4f4f8",phil:"counter",shape:"3-2-1",rep:50,pi:[{},{},{},{},{},{tb:1}],tac:{tempo:1,pas:2,chan:1,runs:1,cross:1,shoot:1,press:0,line:0,width:1,mark:1,trans:2,combo:0,screen:0,dbl:2,rest:2,cpress:0,compact:0,foul:1,state:1,setp:2}},
- {name:"달팽이 시티",short:"달팽이",color:"#8b5cf6",phil:"carousel",shape:"제로톱 2-1-3",rep:66,tac:{thru:1,shoot:1}},
- {name:"벽돌 로버스",short:"벽돌",color:"#e8384f",phil:"pulse",shape:"2-2-2",rep:54,tac:{tempo:2,pas:2,chan:2,runs:2,cross:2,shoot:1,press:1,line:1,width:2,mark:0,trans:2,combo:0,screen:0,dbl:1,rest:2,setp:2,pivot:1,cpress:1,compact:1}},
- {name:"솜사탕 SC",short:"솜사탕",color:"#ff6fc8",phil:"pivo",shape:"다이아 2-1-1-2",rep:47},
- {name:"먹물 원더러스",short:"먹물",color:"#2b2b3a",phil:"pulse",shape:"2-1-2-1",rep:62,tac:{tempo:2,pas:1,chan:1,runs:1,cross:1,shoot:1,press:2,line:2,width:1,mark:2,trans:2,combo:1,screen:0,dbl:0,cpress:2,rest:1,compact:1,foul:1}},
- {name:"고등어 애슬레틱",short:"고등어",color:"#2fb7c9",phil:"carousel",shape:"박스 2-2-1-1",rep:56},
- {name:"철가방 FC",short:"철가방",color:"#9aa3ad",phil:"counter",shape:"3-1-2",rep:45},
- {name:"호랑나비 시티",short:"호랑나비",color:"#ff8a1f",phil:"pulse",shape:"1-2-2-1",rep:52}];
+ {name:"마드리드 화이트",short:"마드리드",color:"#f2f2f6",phil:"counter",shape:"3-2-1",rep:58},
+ {name:"마드리드 스트라이프",short:"스트라이프",color:"#d8263b",phil:"counter",shape:"3-2-1",rep:50,pi:[{},{},{},{},{},{tb:1}],tac:{tempo:1,pas:2,chan:1,runs:1,cross:1,shoot:1,press:0,line:0,width:1,mark:1,trans:2,combo:0,screen:0,dbl:2,rest:2,cpress:0,compact:0,foul:1,state:1,setp:2}},
+ {name:"카탈루냐 FC",short:"카탈루냐",color:"#a50044",phil:"carousel",shape:"제로톱 2-1-3",rep:66,tac:{thru:1,shoot:1}},
+ {name:"머지사이드 레드",short:"머지사이드",color:"#e31b23",phil:"pulse",shape:"2-2-2",rep:54,tac:{tempo:2,pas:2,chan:2,runs:2,cross:2,shoot:1,press:1,line:1,width:2,mark:0,trans:2,combo:0,screen:0,dbl:1,rest:2,setp:2,pivot:1,cpress:1,compact:1}},
+ {name:"맨체스터 블루",short:"맨체스터",color:"#6cabdd",phil:"pivo",shape:"다이아 2-1-1-2",rep:47},
+ {name:"베르가모 블루블랙",short:"베르가모",color:"#1e2b5a",phil:"pulse",shape:"2-1-2-1",rep:62,tac:{tempo:2,pas:1,chan:1,runs:1,cross:1,shoot:1,press:2,line:2,width:1,mark:2,trans:2,combo:1,screen:0,dbl:0,cpress:2,rest:1,compact:1,foul:1}},
+ {name:"노스런던 레드",short:"노스런던",color:"#ef0107",phil:"carousel",shape:"박스 2-2-1-1",rep:56},
+ {name:"토리노 블랙앤화이트",short:"토리노",color:"#9aa3ad",phil:"counter",shape:"3-1-2",rep:45},
+ {name:"암스테르담 오렌지",short:"암스테르담",color:"#ff8a1f",phil:"pulse",shape:"1-2-2-1",rep:52}];
 /* a 16-man squad by position: two keepers, then outfield cover for every shape */
 const W_SQUAD=["gk","gk","df","df","df","df","cm","cm","cm","wg","wg","wg","am","fw","fw","fw"];
 const W_PERS=["prof","amb","temp","loy","conf"];/* 프로의식 · 야망 · 기분 기복 · 충성심 · 자존심 */
 function wRng(seed){let x=(seed>>>0)||1;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}}
 function wPick(r,a){return a[Math.floor(r()*a.length)]}
-function wName(r,used){for(let i=0;i<40;i++){const n=wPick(r,W_SUR)+wPick(r,W_GIV1)+wPick(r,W_GIV2);if(!used||!used.has(n)){used&&used.add(n);return n}}return wPick(r,W_SUR)+wPick(r,W_GIV1)+wPick(r,W_GIV2)}
+function wName(r,used,nat){if(typeof nmGen==="function")return nmGen(r,nat||"KR",used);for(let i=0;i<40;i++){const n=wPick(r,W_SUR)+wPick(r,W_GIV1)+wPick(r,W_GIV2);if(!used||!used.has(n)){used&&used.add(n);return n}}return wPick(r,W_SUR)+wPick(r,W_GIV1)+wPick(r,W_GIV2)}
 /* ability by age: rises to a peak at 26–29, falls after 31 (pace first) */
 function wAgeK(a){return a<=17?.8:a<=21?.8+(a-17)*.04:a<=26?.96+(a-21)*.008:a<=30?1:1-(a-30)*.025}
 function wGenPlayer(r,W,club,pos,lv,age){const id="p"+(W.nextId++),vr=pos==="gk"?"":CPOS[pos].vars[Math.floor(r()*2)].k,st=pos==="gk"?cGen("cm","metro",lv,r):cGen(pos,vr,lv*wAgeK(age)/wAgeK(27),r);
   if(pos==="gk"){/* keepers: the engine reads hands (ctl), reactions and reading (com) and pace off the line (pac) */for(const k of ["ctl","com","pac"])st[k]=Math.round(clamp(lv*wAgeK(age)/wAgeK(27)+4+(r()-.5)*10,25,95))}
   const pot=Math.round(clamp((pos==="gk"?lv:cOVR(st,pos))+Math.max(0,27-age)*(1+r()*2.2),30,97));
   const pers={};for(const k of W_PERS)pers[k]=Math.round(20+r()*60);
-  const rr=r(),P={id,name:wName(r,W.usedNames),age,pos,var:vr,foot:r()<.24?"L":"R",wf:rr<.04?1:rr<.36?2:rr<.8?3:rr<.96?4:5,st,pot,look:avGen(r),num:0,club:club?club.id:null,
+  const rr=r(),nat=typeof nmNatPick==="function"?nmNatPick(r):"KR",P={id,name:wName(r,W.usedNames,nat),nat,age,pos,var:vr,foot:r()<.24?"L":"R",wf:rr<.04?1:rr<.36?2:rr<.8?3:rr<.96?4:5,st,pot,look:avGen(r),num:0,club:club?club.id:null,
     contract:{until:W.season+1+Math.floor(r()*3),wage:Math.round(lv*lv/40)},pers,morale:.65+r()*.2,fit:1,inj:0,form:[],
     s:{apps:0,goals:0,ast:0,rsum:0,min:0},car:[]};
   W.players[id]=P;return P}

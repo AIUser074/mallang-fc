@@ -22,6 +22,10 @@ function sPickXI(W,cid,opt){opt=opt||{};const c=W.clubs[cid],shape=sShape(c),poo
   return {gk,slots,bench,why}}
 function avgArr(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
 /* the engine's team spec from a club and a line-up. The human (if any) must sit in the first slot of his position: the engine puts him there */
+/* kit clash: the away side changes into its second kit when the shirts look alike */
+function sRGB(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
+function sKitDist(a,b){const A=sRGB(a),B=sRGB(b);return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])}
+function sAwayKit(home,away){if(sKitDist(home,away)>=130)return away;for(const k of ["#f2f2f6","#1b1f2a","#2f6fdc","#7a3ff0"])if(sKitDist(home,k)>=130)return k;return away}
 function sTeamCfg(W,cid,L,meId){const c=W.clubs[cid],shape=sShape(c).map(s=>Object.assign({},s));let slots=L.slots.slice();
   if(meId){const j=slots.findIndex(p=>p&&p.id===meId);if(j>=0){const pos=shape[j].pos,i=shape.findIndex(s=>s.pos===pos);if(i!==j){[slots[i],slots[j]]=[slots[j],slots[i]]}}}
   const mk=p=>({pid:p.id,var:p.var||(CPOS[p.pos]?CPOS[p.pos].vars[0].k:"metro"),st:sStatsToday(p),name:p.name,look:p.look,num:p.num,foot:p.foot,wf:p.wf});
