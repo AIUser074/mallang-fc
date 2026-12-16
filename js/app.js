@@ -24,7 +24,7 @@ const APP={W:null,tab:"home",draft:null,last:null};
 #mfc nav{display:flex;gap:2px;margin-left:18px}
 #mfc nav button{background:none;border:0;padding:8px 12px;border-radius:8px;color:var(--chalk2);font-weight:500}
 #mfc nav button.on{color:var(--chalk);background:var(--turf2);box-shadow:inset 0 -2px 0 var(--club)}
-#mfc .page{max-width:1180px;margin:0 auto;padding:18px max(16px,3vw) 90px;overflow-x:hidden}
+#mfc .page{max-width:1180px;margin:0 auto;padding:18px max(16px,3vw) 90px;overflow-x:clip}
 #mfc h1{font-family:"IBM Plex Sans KR",sans-serif;font-size:26px;margin:0 0 4px;font-weight:700;letter-spacing:-.01em;color:var(--chalk);text-shadow:none;white-space:normal}
 #mfc h2{font-size:17px;margin:0 0 10px;font-weight:700}
 #mfc h3{font-size:14px;margin:0 0 8px;font-weight:700;color:var(--chalk2)}
@@ -82,6 +82,18 @@ const APP={W:null,tab:"home",draft:null,last:null};
 #mfc .confbar{position:relative;height:8px;border-radius:4px;background:var(--turf3);width:140px}
 #mfc .confbar i{position:absolute;top:0;bottom:0;border-radius:4px}
 #mfc .confbar b{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--chalk2)}
+#mfc .offer .pill.on{background:var(--club);color:#0b1a12}
+#mfc .lvcmp{position:relative;height:6px;border-radius:3px;background:var(--turf3);margin-top:10px;max-width:320px}
+#mfc .lvcmp i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;margin-left:-6px}
+#mfc .lvcmp i.c{background:var(--chalk)}
+#mfc .lvcmp i.m{background:var(--club);box-shadow:0 0 0 2px #0b1a12}
+#mfc .lgpick{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+#mfc .lgpick select{background:var(--turf2);color:var(--chalk);border:1.5px solid var(--line2);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px}
+#mfc .look{display:grid;gap:4px;margin:12px auto 6px;max-width:260px}
+#mfc .lk{display:grid;grid-template-columns:56px 32px 1fr 32px;align-items:center;gap:6px;text-align:left}
+#mfc .lk button{height:30px;border-radius:8px;background:var(--turf2);border:1px solid var(--line2);color:var(--chalk);cursor:pointer;font-size:12px}
+#mfc .lk .lv{text-align:center;font-weight:600;font-size:14px}
+#mfc .lk .sw{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:middle;border:2px solid rgba(255,255,255,.4)}
 #mfc .flag{font-size:1.05em;line-height:1;vertical-align:-1px}
 #mfc .feet{display:inline-flex;gap:2px;vertical-align:middle}
 #mfc .pchip{display:inline-block;min-width:30px;text-align:center;padding:1px 6px;border-radius:6px;color:#0b1a12;font:600 12px/1.5 Oswald,sans-serif;letter-spacing:.03em}
@@ -142,14 +154,14 @@ function appShow(){appRoot.hidden=false;document.documentElement.classList.add("
 function appSetClub(c){appRoot.style.setProperty("--club",c?c.color:"#ffd23f");appRoot.style.setProperty("--clubInk",c?appInk(c.color):"#1a1a14")}
 /* portraits: <canvas data-pv="pid" data-sz> redrawn after each render */
 function appPaint(){for(const cv of appRoot.querySelectorAll("canvas[data-pv],canvas[data-body]")){const W=APP.W,d=APP.draft;let look,col,num;
-  if(cv.dataset.pv==="draft"||cv.dataset.body==="draft"){look=d.look;col=(d.club&&W?W.clubs[d.club].color:(APP.preClub||W_CLUBS[0]).color);num=d.num}else{const p=W.players[cv.dataset.pv||cv.dataset.body];if(!p)continue;look=p.look;col=W.clubs[p.club]?W.clubs[p.club].color:"#888";num=p.num}
+  if(cv.dataset.pv==="draft"||cv.dataset.body==="draft"){look=d.look;col="#ffd23f";num=d.num}else{const p=W.players[cv.dataset.pv||cv.dataset.body];if(!p)continue;look=p.look;col=W.clubs[p.club]?W.clubs[p.club].color:"#888";num=p.num}
   if(!cv.dataset.w){cv.dataset.w=cv.getAttribute("width");cv.dataset.h=cv.getAttribute("height")}const g=cv.getContext("2d"),dpr=Math.min(2,window.devicePixelRatio||1),w=+cv.dataset.w,h=+cv.dataset.h;if(!cv.dataset.sized){cv.width=w*dpr;cv.height=h*dpr;cv.style.width=w+"px";cv.style.height=h+"px";cv.dataset.sized=1}
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const kit=avKit(col,false);
   if(cv.dataset.pv){g.fillStyle="#184330";g.fillRect(0,0,w,h);avPortrait(g,w/2,h*.56,w*.9,look,kit)}
-  else{const t=performance.now()/1000;g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(w/2,h-14,30,8,0,0,7);g.fill();g.save();g.translate(w/2,h-14);const k=h/62;g.scale(k,k);avDraw(g,0,0,1,look,kit,{mv:APP.bodyRun?1:0,phase:t*9,num});g.restore()}}}
+  else{const t=performance.now()/1000;g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(w/2,h-14,h*.13,h*.035,0,0,7);g.fill();g.save();g.translate(w/2,h-14);const k=h/62;g.scale(k,k);avDraw(g,0,0,1,look,kit,{mv:APP.bodyRun?1:0,phase:t*9,num});g.restore()}}}
 let appRaf=0;function appAnim(){cancelAnimationFrame(appRaf);const loop=()=>{if(appRoot.hidden||!appRoot.querySelector("canvas[data-body]"))return;if(APP.bodyRun)appPaint();appRaf=requestAnimationFrame(loop)};appRaf=requestAnimationFrame(loop)}
 /* ---------- start ---------- */
-function appOpen(){if(CAR.match)return;APP.W=wLoad();if(!APP.W){let old=null;try{old=JSON.parse(localStorage.getItem("kk-career")||"null")}catch(e){}if(old&&old.v===1&&old.stats){APP.W=wFromOld(old,(Date.now()%1e9)|0);wSave(APP.W);APP.note="예전 선수를 새 리그로 옮겼어"}}
+function appOpen(){if(CAR.match)return;APP.W=wLoad();if(!APP.W){let old=null;try{old=JSON.parse(localStorage.getItem("kk-career")||"null")}catch(e){}if(old&&old.v===1&&old.stats){APP.W=wFromOld(old,(Date.now()%1e9)|0);wSave(APP.W);APP.note="예전 선수를 새 리그로 옮겼어"}else{let v2=null;try{v2=JSON.parse(localStorage.getItem("mfc-save-1")||"null")}catch(e){}if(v2&&v2.v===2&&v2.me&&v2.players){APP.W=wFromV2(v2,(Date.now()%1e9)|0);try{localStorage.removeItem("mfc-save-1")}catch(e){}wSave(APP.W);APP.note="세계가 넓어졌어 · 내 선수를 고국 리그의 실력에 맞는 클럽으로 옮겼어"}}}
   appShow();if(APP.W){appSetClub(wMyClub(APP.W));appHome()}else appStart()}
 function appStart(){appSetClub(null);appRoot.innerHTML=`<div class="page" style="max-width:720px;padding-top:12vh"><h1 style="font-size:40px">말랑 FC</h1><p class="sub">7대7 축구 커리어. 선수 한 명으로 시작해서 리그 끝까지.</p>
   <div class="stack"><button class="btn main" data-a="new-player" style="justify-self:start">선수로 시작</button>
@@ -170,49 +182,63 @@ const AP_SPOTS={fw:[50,16],am:[50,36],wg:[17,30],cm:[50,56],df:[50,80]};
 function appPitchPick(cur){return`<svg class="ppick" viewBox="0 0 100 100" role="group" aria-label="포지션"><rect x="2" y="2" width="96" height="96" rx="4" fill="var(--turf2)" stroke="var(--line2)"/><line x1="2" y1="50" x2="98" y2="50" stroke="var(--line2)"/><circle cx="50" cy="50" r="10" fill="none" stroke="var(--line2)"/><rect x="30" y="2" width="40" height="13" fill="none" stroke="var(--line2)"/><rect x="30" y="85" width="40" height="13" fill="none" stroke="var(--line2)"/>
   ${Object.entries(AP_SPOTS).map(([k,[x,y]])=>{const on=cur===k,pts=k==="wg"?[[x,y],[100-x,y]]:[[x,y]];return pts.map(([px,py])=>`<g data-pos="${k}" style="cursor:pointer"><circle cx="${px}" cy="${py}" r="${on?8:6.5}" fill="${on?AP_POSC[k]:"rgba(0,0,0,.25)"}" stroke="${AP_POSC[k]}" stroke-width="1.6"/><text x="${px}" y="${py+2.4}" text-anchor="middle" font-size="6.5" font-weight="700" fill="${on?"#0b1a12":AP_POSC[k]}" font-family="Oswald,sans-serif" pointer-events="none">${CPOS[k].ab}</text></g>`).join("")}).join("")}</svg>`}
 /* ---------- create a player ---------- */
-function appNewDraft(){const r=wRng((Date.now()%1e9)|0);APP.preClub=W_CLUBS[0];return{name:"",nat:"KR",pos:"cm",var:"metro",foot:"R",wf:2,bonus:{},look:avGen(r),num:8,club:null,clubIdx:0}}
+function appNewDraft(){const r=wRng((Date.now()%1e9)|0);return{name:"",nat:"KR",pos:"cm",var:"metro",foot:"R",wf:2,bonus:{},look:avGen(r),num:8}}
 function appCreate(){APP.draft=APP.draft||appNewDraft();APP.bodyRun=true;appRenderCreate();appAnim()}
 function appBase(pos,vr){let h=7;for(const ch of pos+vr)h=(h*31+ch.charCodeAt(0))|0;return cGen(pos,vr,W_ROOKIE,cRng(h>>>0))}
 function appStats(d){const b=appBase(d.pos,d.var),o={};for(const [k] of CSTATS)o[k]=b[k]+(d.bonus[k]||0);return o}
 function appRenderCreate(){const d=APP.draft,base=appBase(d.pos,d.var),st=appStats(d),used=Object.values(d.bonus).reduce((a,b)=>a+b,0)+(d.wf-2)*2,left=CAR_PTS-used,P=CPOS[d.pos];
-  appSetClub(W_CLUBS[d.clubIdx]);const L=d.look;
+  appSetClub(null);const L=d.look;
   const sw=(arr,k,lab)=>`<div class="row" style="margin:4px 0"><span class="muted" style="width:64px">${lab}</span><div class="seg sw">${arr.map((c,i)=>`<button aria-label="${lab} ${i+1}" class="${L[k]===i?"on":""}" style="background:${c}" data-lk="${k}" data-lv="${i}"></button>`).join("")}</div></div>`;
   const seg=(names,k,lab)=>`<div class="row" style="margin:4px 0"><span class="muted" style="width:64px">${lab}</span><div class="seg">${names.map((n,i)=>`<button class="${L[k]===i?"on":""}" data-lk="${k}" data-lv="${i}">${n}</button>`).join("")}</div></div>`;
   appRoot.innerHTML=`<div class="top"><div class="club">선수 만들기</div><div class="when"><button class="btn" data-a="back-start">취소</button></div></div>
-  <div class="page"><div class="create"><div class="preview panel" style="text-align:center"><canvas data-body="draft" width="200" height="230"></canvas>
+  <div class="page"><div class="create"><div class="preview panel" style="text-align:center"><canvas data-pv="draft" width="220" height="220" style="border-radius:14px"></canvas>
     <div style="font-size:20px;font-weight:700;margin-top:4px">${esc(d.name||"이름 없음")}</div><div class="muted">${P.n} · ${P.vars.find(v=>v.k===d.var).n} · <span class="num">${cOVR(st,d.pos)}</span></div>
-    <canvas data-pv="draft" width="120" height="120" style="border-radius:10px;margin-top:10px"></canvas></div>
+    <div class="look">${[["skin","피부",AV_SKIN.length,i=>`<i class="sw" style="background:${AV_SKIN[i]}"></i>`],["hair","헤어",AV_HAIR_N.length,i=>AV_HAIR_N[i]],["hairC","머리색",AV_HAIRC.length,i=>`<i class="sw" style="background:${AV_HAIRC[i]}"></i>`],["beard","수염",AV_BEARD_N.length,i=>AV_BEARD_N[i]],["build","체형",AV_BUILD_N.length,i=>AV_BUILD_N[i]],["boot","축구화",AV_BOOT.length,i=>`<i class="sw" style="background:${AV_BOOT[i]}"></i>`]].map(([k,n,len,lab])=>`<div class="lk"><span class="muted">${n}</span><button data-lcy="${k}" data-d="-1" data-n="${len}" aria-label="${n} 이전">◀</button><span class="lv">${lab(L[k]||0)}</span><button data-lcy="${k}" data-d="1" data-n="${len}" aria-label="${n} 다음">▶</button></div>`).join("")}
+    <div class="lk"><span class="muted">등번호</span><button data-ncy="-1" aria-label="등번호 이전">◀</button><span class="lv num">${d.num}</span><button data-ncy="1" aria-label="등번호 다음">▶</button></div></div>
+    <canvas data-body="draft" width="110" height="130" style="margin-top:4px"></canvas><div class="dim" style="font-size:12px">경기장에서 보이는 모습</div></div>
   <div>
-  <section><h2>국적 · 이름</h2><div class="natrow">${Object.entries(NM_NATS).map(([k,N])=>`<button class="nat ${d.nat===k?"on":""}" data-nat="${k}" title="${N.n}" aria-label="${N.n}">${N.f}</button>`).join("")}</div><div class="namerow"><input class="tx" maxlength="14" value="${esc(d.name)}" data-a="name" placeholder="이름"><button class="btn dice" data-a="rname" title="${NM_NATS[d.nat].n} 이름 뽑기" aria-label="이름 뽑기">🎲</button></div></section>
+  <section><h2>국적 · 이름</h2><div class="natrow">${Object.entries(NM_NATS).filter(([k,N])=>!N.hide).map(([k,N])=>`<button class="nat ${d.nat===k?"on":""}" data-nat="${k}" title="${N.n}" aria-label="${N.n}">${N.f}</button>`).join("")}</div><div class="namerow"><input class="tx" maxlength="14" value="${esc(d.name)}" data-a="name" placeholder="이름"><button class="btn dice" data-a="rname" title="${NM_NATS[d.nat].n} 이름 뽑기" aria-label="이름 뽑기">🎲</button></div></section>
   <section><h2>포지션</h2><div class="posrow">${appPitchPick(d.pos)}<div><div style="font-size:18px;font-weight:700">${appPosChip(d.pos)} ${P.n}</div><div class="muted" style="margin-top:4px">경기장에서 자리를 눌러 골라</div></div></div>
     <div class="opts" style="grid-template-columns:1fr 1fr;margin-top:8px">${P.vars.map(v=>`<button class="opt" data-var="${v.k}" style="${d.var===v.k?"border-color:var(--club)":""}"><span><span class="t">${v.n}</span><br><span class="q">${v.d}</span></span></button>`).join("")}</div></section>
   <section><h2>주발 · 약발</h2><div class="footpick">${["L","R"].map(f=>{const on=d.foot===f;return`<button class="foot ${on?"on":""}" data-foot="${f}" aria-label="${f==="L"?"왼발":"오른발"}을 주발로">${appBoot(on,f==="L",64)}<span class="fl">${f==="L"?"왼발":"오른발"}</span><span class="fs">${on?"주발":`<span class="stars">${[1,2,3,4,5].map(n=>`<i data-wfset="${n}" class="${n<=d.wf?"on":""}" role="button" aria-label="약발 ${n}">★</i>`).join("")}</span>`}</span></button>`}).join("")}</div>
     <div class="dim" style="font-size:13px;margin-top:6px">축구화를 눌러 주발을 정하고, 반대 발의 별로 약발 실력을 정해 · ★ 하나에 포인트 2</div></section>
-  <section><h2>외형</h2>${sw(AV_SKIN,"skin","피부")}${seg(AV_HAIR_N,"hair","헤어")}${sw(AV_HAIRC,"hairC","헤어 색")}${seg(AV_BEARD_N,"beard","수염")}${seg(AV_BUILD_N,"build","체형")}${sw(AV_BOOT,"boot","축구화")}
-    <div class="row" style="margin:4px 0"><span class="muted" style="width:64px">등번호</span><div class="seg">${[7,8,9,10,11,14,17,23].map(n=>`<button class="${d.num===n?"on":""}" data-num="${n}">${n}</button>`).join("")}</div></div></section>
+
   <section><h2>능력치</h2><div class="row" style="margin-bottom:8px"><span>보너스 <b class="num" style="font-size:18px">${left}</b> / ${CAR_PTS}</span><span class="pts">${Array.from({length:CAR_PTS},(_,i)=>`<i class="${i<left?"":"u"}"></i>`).join("")}</span><button class="btn" data-a="rand" style="padding:5px 10px;margin-left:auto">자동 분배</button></div>
     <div class="stats2">${CSTATS.map(([k,n])=>{const v=st[k],key=(CW[d.pos][k]||0)>=2||(CVAR[d.var][k]||0)>0;return`<div class="stat" style="grid-template-columns:82px 1fr 30px 58px"><span class="${key?"":"muted"}">${n}</span><div class="sbr"><i style="width:${v}%;background:${key?"var(--club)":"var(--chalk3)"}"></i></div><span class="v">${v}</span><span class="pm"><button data-m="${k}" ${d.bonus[k]?"":"disabled"} aria-label="${n} 빼기">−</button><button data-p="${k}" ${left>0&&(d.bonus[k]||0)<CAR_MAXB?"":"disabled"} aria-label="${n} 올리기">+</button></span></div>`}).join("")}</div>
     <div class="dim" style="font-size:13px;margin-top:6px">밝은 막대 = 이 포지션·역할의 핵심 능력치 · 능력치당 최대 +${CAR_MAXB}</div></section>
-  <section><h2>입단할 클럽</h2><p class="muted" style="margin:0 0 8px">강한 클럽일수록 주전 경쟁이 어렵다.</p><div class="opts" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${W_CLUBS.map((c,i)=>`<button class="opt" data-club="${i}" style="${d.clubIdx===i?"border-color:var(--club);background:var(--turf3)":""}">${appBadge(Object.assign({short:c.short},c),24)}<span><span class="t">${c.name}</span><br><span class="q">${c.rep>=60?"강팀 · 경쟁 어려움":c.rep>=50?"중위권 · 경쟁 보통":"약팀 · 바로 기회"}<br>${esc(c.shape)}${CSHAPES[c.shape].some(x=>x.pos===d.pos)?"":` · <span class="l">${CPOS[d.pos].ab} 자리 없음</span>`}</span></span></button>`).join("")}</div></section>
+
   <div class="row" style="padding-top:16px"><button class="btn main" data-a="debut" ${d.name.trim()?"":"disabled"}>이 선수로 시작</button>${d.name.trim()?"":`<span class="dim">이름을 정해줘</span>`}</div>
   </div></div></div>`;appPaint();const nm=appRoot.querySelector("[data-a=name]");if(APP.focusName){nm.focus();nm.setSelectionRange(nm.value.length,nm.value.length);APP.focusName=false}}
-function appDebut(){const d=APP.draft,seed=(Date.now()%1e9)|0,W=wNewWorld(seed),c=W.clubs["c"+d.clubIdx],r=wRng(seed^0x5a5a);
-  const p=wGenPlayer(r,W,c,d.pos,50,18);Object.assign(p,{name:d.name.trim(),nat:d.nat||"KR",var:d.var,foot:d.foot,wf:d.wf,st:appStats(d),look:d.look,num:0,morale:.75,pot:Math.max(78,cOVR(appStats(d),d.pos)+20+Math.floor(r()*8)),pers:Object.assign(p.pers,{prof:60,amb:70}),contract:{until:2,wage:6}});
-  c.squad.push(p.id);const taken=c.squad.map(id=>W.players[id]).find(q=>q.num===d.num&&q!==p);if(taken)taken.num=0;p.num=d.num;wNumbers(W,c);
-  W.me={pid:p.id,club:c.id,trust:.45,fame:.1,ups:[]};W.week=1;APP.W=W;wSave(W);APP.draft=null;APP.bodyRun=false;appSetClub(c);
-  sNews(W,`${c.short}, 18살 신인 ${p.name} 영입`,c.id);wSave(W);APP.tab="home";appHome()}
+/* the first contract: the world is made, the player exists, and clubs at his level in his own country make offers - a first-team place at a smaller club, or a big club's academy */
+function appDebut(){const d=APP.draft,seed=(Date.now()%1e9)|0,W=wNewWorld(seed),r=wRng(seed^0x5a5a);
+  const p=wGenPlayer(r,W,null,d.pos,50,18,d.nat||"KR");Object.assign(p,{name:d.name.trim(),nat:d.nat||"KR",var:d.var,foot:d.foot,wf:d.wf,st:appStats(d),look:d.look,num:d.num,morale:.75,pot:Math.max(78,cOVR(appStats(d),d.pos)+20+Math.floor(r()*8)),pers:Object.assign(p.pers,{prof:60,amb:70}),contract:{until:2,wage:6}});
+  W.me={pid:p.id,club:null,trust:.45,fame:.1,ups:[]};W.week=1;APP.W=W;APP.offers=sStartOffers(W,p);APP.bodyRun=false;appOffers()}
+function appFacStars(f){const n=Math.max(1,Math.round(1+(f||0)*4));return`<span title="훈련 시설 · 어린 선수 성장 속도" style="color:var(--club);letter-spacing:1px">${"★".repeat(n)}<span class="dim">${"★".repeat(5-n)}</span></span>`}
+function appOffers(){const W=APP.W,p=W.players[W.me.pid],ovr=wOvr(p);appSetClub(null);window.scrollTo(0,0);
+  appRoot.innerHTML=`<div class="top"><div class="club">입단 제안</div><div class="when"><button class="btn" data-a="back-create">선수 다시 만들기</button></div></div>
+  <div class="page" style="max-width:900px"><h1>${appFlag(p.nat)} ${esc(p.name)}에게 온 제안</h1><p class="sub">능력 <b class="num">${ovr}</b> · 18살 · ${esc(NM_NATS[p.nat].n)} 출신. 제안은 실력이 맞는 클럽에서만 와.</p>
+  <div class="stack">${APP.offers.map((o,i)=>{const c=W.clubs[o.cid],L=wLeague(W,c.league),N=NM_NATS[c.nat],gap=Math.round(ovr-c.lv);
+    return`<div class="panel offer"><div class="row" style="gap:14px;align-items:center">${appBadge(c,40)}<div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:700">${esc(c.name)}</div><div class="muted">${N.f} ${esc(L.name)} · ${esc(c.shape)}</div>
+      <div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap"><span class="pill ${o.kind==="academy"?"":"on"}">${o.kind==="academy"?"유소년 계약":"1군 계약"}</span><span class="muted">${o.kind==="academy"?"1군 데뷔는 실력이 올라야":gap>=-2?"주전 경쟁":"후보부터"}</span>${appFacStars(c.fac)}</div>
+      <div class="lvcmp" title="클럽 수준과 내 능력"><i style="left:${clamp((c.lv-45)/45*100,0,100)}%" class="c"></i><i style="left:${clamp((ovr-45)/45*100,0,100)}%" class="m"></i></div></div>
+      <button class="btn main" data-sign="${i}">입단</button></div></div>`}).join("")}</div>
+  <p class="dim" style="font-size:13px;margin-top:10px">노란 점은 나, 흰 점은 클럽 수준. 훈련 시설 ★이 많을수록 어린 선수가 빨리 성장해.</p></div>`}
+function appSign(i){const W=APP.W,o=APP.offers[i],c=W.clubs[o.cid],p=W.players[W.me.pid];
+  c.squad.push(p.id);p.club=c.id;p.academy=o.kind==="academy";const want=p.num;const taken=c.squad.map(id=>W.players[id]).find(q=>q.num===want&&q!==p);if(taken)taken.num=0;wNumbers(W,c);
+  W.me.club=c.id;W.me.trust=o.kind==="academy"?.3:.45;APP.draft=null;APP.offers=null;appSetClub(c);
+  sNews(W,`${c.short}, 18살 ${o.kind==="academy"?"유소년":"신인"} ${p.name} 영입`,c.id);wSave(W);APP.tab="home";appHome()}
 /* ---------- shell ---------- */
-function appTop(){const W=APP.W,c=wMyClub(W),T=wTable(W,"L1"),pos=T.findIndex(t=>t.id===c.id)+1;
+function appTop(){const W=APP.W,c=wMyClub(W),T=wTable(W,sMyLeague(W)),pos=T.findIndex(t=>t.id===c.id)+1;
   const tabs=[["home","홈"],["team","팀"],["league","리그"],["me","나"],["rec","기록"]];
   return`<div class="top"><div class="club">${appBadge(c)}<span>${esc(c.name)}</span></div><nav>${tabs.map(([k,n])=>`<button class="${APP.tab===k?"on":""}" data-tab="${k}">${n}</button>`).join("")}</nav><div class="when">시즌 ${W.season} · ${W.seasonOver?"시즌 종료":W.week+"주차"} · <span class="num">${pos}</span>위</div></div>`}
 function appRender(){const t=APP.tab;if(t==="home")appHome();else if(t==="team")appTeam();else if(t==="league")appLeague();else if(t==="me")appMe();else appRec()}
 /* ---------- home ---------- */
 function appHome(){APP.tab="home";const W=APP.W,me=W.players[W.me.pid],c=wMyClub(W);if(W.seasonOver)return appSeasonEnd();
-  const f=sMyFixture(W),T=wTable(W,"L1"),tr=id=>T.find(t=>t.id===id);let board="";
+  const f=sMyFixture(W),T=wTable(W,sMyLeague(W)),tr=id=>T.find(t=>t.id===id);let board="";
   if(f){const home=f.h===c.id,opp=W.clubs[home?f.a:f.h],L=sPickXI(W,c.id,{me:W.me}),inXI=L.slots.some(p=>p&&p.id===me.id),onB=L.bench.some(p=>p.id===me.id);
     const sel=me.inj>0?`<span class="pill hurt">부상</span> ${me.inj}주 결장`:inXI?`<span class="pill on">선발</span> ${appSlotName(L,me)}`:`<span class="pill off">${onB?"벤치":"명단 제외"}</span> ${esc(L.why[me.id]||"")}`;
     const side=(cl)=>{const t=tr(cl.id),pos=T.indexOf(t)+1;return`<div class="side">${appBadge(cl,46)}<b>${esc(cl.name)}</b><small>${pos}위 · ${t.pts}점</small><span class="form">${t.last.slice(-5).map(x=>`<i class="${x}">${{W:"승",D:"무",L:"패"}[x]}</i>`).join("")}</span></div>`};
-    board=`<div class="board"><div class="comp"><span>말랑 리그 ${W.week}라운드</span><span>${home?"홈":"원정"}</span></div><div class="vs">${side(home?c:opp)}<div class="mid">VS</div>${side(home?opp:c)}</div>
+    board=`<div class="board"><div class="comp"><span>${esc(wLeague(W,sMyLeague(W)).name)} ${W.week}라운드</span><span>${home?"홈":"원정"}</span></div><div class="vs">${side(home?c:opp)}<div class="mid">VS</div>${side(home?opp:c)}</div>
       <div class="foot"><div class="sel">${sel}</div><button class="btn main" data-a="play">${inXI?"경기 시작":onB?"벤치에서 경기 보기":"결과 보기"}</button></div></div>`}
   const cards=appWeekCards();
   const fitTxt=me.fit>.9?"쌩쌩함":me.fit>.7?"약간 피곤":"지침",morTxt=me.morale>.75?"자신감 넘침":me.morale>.55?"괜찮음":me.morale>.4?"가라앉음":"불만",trust=W.me.trust,trTxt=trust>.7?"핵심 자원으로 봄":trust>.5?"믿고 쓰는 편":trust>.35?"지켜보는 중":"썩 마음에 안 들어함";
@@ -234,12 +260,16 @@ function appTeam(){APP.tab="team";const W=APP.W,c=wMyClub(W),L=sPickXI(W,c.id,{m
   const ord={gk:0,df:1,cm:2,wg:3,am:4,fw:5},ps=c.squad.map(id=>W.players[id]).sort((a,b)=>ord[a.pos]-ord[b.pos]||wOvr(b)-wOvr(a));
   appRoot.innerHTML=appTop()+`<div class="page"><h1>${esc(c.name)}</h1><p class="sub">${esc(c.shape)} · ${CPHIL[c.phil]?CPHIL[c.phil].n||c.phil:c.phil} · 다음 경기 예상 명단</p><div class="panel" style="overflow:auto"><table><tr><th>#</th><th>이름</th><th>포지션</th><th>발</th><th class="n">나이</th><th class="n">능력</th><th>컨디션</th><th>다음 경기</th><th class="n">경기</th><th class="n">골</th><th class="n">평점</th></tr>
   ${ps.map(p=>`<tr class="${p.id===W.me.pid?"me":""}"><td class="num">${p.num}</td><td>${appFlag(p.nat)} <b>${esc(p.name)}</b>${p.id===W.me.pid?" <span class='dim'>(나)</span>":""} ${appMood(p)}</td><td>${appPosChip(p.pos)}</td><td>${appFeet(p.foot,p.wf,18)}</td><td class="n">${p.age}</td><td class="n">${wOvr(p)}</td><td><div class="meter" style="width:60px"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"var(--win)":p.fit>.6?"var(--draw)":"var(--loss)"}"></i></div></td><td>${p.inj>0?`<span class="l">부상 ${p.inj}주</span>`:xi.has(p.id)?"선발":bn.has(p.id)?"<span class='muted'>벤치</span>":"<span class='dim'>제외</span>"}</td><td class="n">${p.s.apps}</td><td class="n">${p.s.goals}</td><td class="n">${p.s.apps?(p.s.rsum/p.s.apps).toFixed(1):"-"}</td></tr>`).join("")}</table></div></div>`}
-function appLeague(){APP.tab="league";const W=APP.W,T=wTable(W,"L1"),ps=Object.values(W.players).filter(p=>p.club&&p.s.goals>0).sort((a,b)=>b.s.goals-a.s.goals||b.s.ast-a.s.ast).slice(0,10);
-  const wk=Math.max(1,W.week-1),res=W.fixtures.filter(f=>f.wk===wk),nxt=W.fixtures.filter(f=>f.wk===W.week);
+function appLeague(){APP.tab="league";const W=APP.W,lid=APP.lgSel&&wLeague(W,APP.lgSel)?APP.lgSel:sMyLeague(W),L=wLeague(W,lid),N=NM_NATS[L.nat],T=wTable(W,lid),inL=new Set(L.clubs);
+  const ps=Object.values(W.players).filter(p=>p.club&&inL.has(p.club)&&p.s.goals>0).sort((a,b)=>b.s.goals-a.s.goals||b.s.ast-a.s.ast).slice(0,10);
+  const wk=Math.max(1,W.week-1),res=W.fixtures.filter(f=>f.comp===lid&&f.wk===wk),nxt=W.fixtures.filter(f=>f.comp===lid&&f.wk===W.week);
   const fx=(arr)=>arr.map(f=>`<tr><td>${esc(W.clubs[f.h].name)}</td><td class="n" style="text-align:center">${f.g?`<b>${f.g[0]} : ${f.g[1]}</b>`:"vs"}</td><td>${esc(W.clubs[f.a].name)}</td></tr>`).join("");
-  appRoot.innerHTML=appTop()+`<div class="page"><h1>말랑 리그</h1><p class="sub">시즌 ${W.season} · 10팀 · 18라운드</p><div class="grid"><div class="panel">${appTable(T)}</div><div class="stack">
-  <div class="panel"><h2>${wk}라운드 결과</h2><table>${fx(res)}</table></div>${W.seasonOver?"":`<div class="panel"><h2>${W.week}라운드</h2><table>${fx(nxt)}</table></div>`}
-  <div class="panel"><h2>득점 순위</h2><table>${ps.map((p,i)=>`<tr class="${p.id===W.me.pid?"me":""}"><td class="num">${i+1}</td><td>${esc(p.name)}</td><td class="muted">${esc(W.clubs[p.club].short)}</td><td class="n">${p.s.goals}</td></tr>`).join("")||"<tr><td class='dim'>아직 골이 없어</td></tr>"}</table></div></div></div></div>`}
+  const sq=L.clubs.flatMap(id=>W.clubs[id].squad.map(i=>W.players[i])),lv=Math.round(avgArr(L.clubs.map(id=>W.clubs[id].lv))),fr=Math.round(sq.filter(p=>p.nat!==L.nat).length/sq.length*100);
+  const nats=Object.entries(NM_NATS).filter(([k,x])=>!x.hide).sort((a,b)=>wLeagueLv(b[0],1)-wLeagueLv(a[0],1));
+  appRoot.innerHTML=appTop()+`<div class="page"><div class="lgpick"><select data-a="lg-nat" aria-label="나라">${nats.map(([k,x])=>`<option value="${k}" ${k===L.nat?"selected":""}>${x.f} ${x.n}</option>`).join("")}</select><div class="seg">${Array.from({length:N.tiers},(_,t)=>`<button class="${L.tier===t+1?"on":""}" data-lg="${L.nat+(t+1)}">${t+1}부</button>`).join("")}</div>${lid!==sMyLeague(W)?`<button class="btn" data-lg="${sMyLeague(W)}">내 리그</button>`:""}</div>
+  <h1>${N.f} ${esc(L.name)}</h1><p class="sub">시즌 ${W.season} · 클럽 수준 <b class="num">${lv}</b> · 외국인 ${fr}% · 위 2팀 승격, 아래 2팀 강등</p><div class="grid"><div class="panel">${appTable(T)}</div><div class="stack">
+  ${W.week>1||W.seasonOver?`<div class="panel"><h2>${wk}라운드 결과</h2><table>${fx(res)}</table></div>`:""}${W.seasonOver?"":`<div class="panel"><h2>${W.week}라운드</h2><table>${fx(nxt)}</table></div>`}
+  <div class="panel"><h2>득점 순위</h2><table>${ps.map((p,i)=>`<tr class="${p.id===W.me.pid?"me":""}"><td class="num">${i+1}</td><td>${appFlag(p.nat)} ${esc(p.name)}</td><td class="muted">${esc(W.clubs[p.club].short)}</td><td class="n">${p.s.goals}</td></tr>`).join("")||"<tr><td class='dim'>아직 골이 없어</td></tr>"}</table></div></div></div></div>`}
 function appMe(){APP.tab="me";const W=APP.W,p=W.players[W.me.pid],c=wMyClub(W),avg=p.s.apps?(p.s.rsum/p.s.apps).toFixed(2):"-";
   appRoot.innerHTML=appTop()+`<div class="page"><div class="grid"><div class="stack"><div class="panel"><div class="row" style="gap:18px;align-items:center"><canvas data-pv="${p.id}" width="110" height="110" style="border-radius:12px"></canvas><div><h1>${appFlag(p.nat)} ${esc(p.name)}</h1><div class="row" style="gap:10px;margin:4px 0">${appPosChip(p.pos)}<span class="muted">${CPOS[p.pos].vars.find(v=>v.k===p.var).n}</span>${appFeet(p.foot,p.wf,24)}<span style="color:var(--club)">${"★".repeat(p.wf)}<span class="dim">${"★".repeat(5-p.wf)}</span></span><span class="num">#${p.num}</span></div><div class="muted">${p.age}살 · 계약 ${p.contract.until}시즌까지</div><div class="row" style="gap:8px;margin-top:6px"><span class="muted">자신감</span>${appConfBar(p.conf)}${appMood(p)}</div></div><div style="margin-left:auto;text-align:right"><div class="num" style="font-size:44px;line-height:1">${wOvr(p)}</div><small class="dim">능력</small></div></div></div>
   <div class="panel"><h2>능력치</h2><div class="stats2">${CSTATS.map(([k,n])=>{const v=p.st[k],key=(CW[p.pos][k]||0)>=2;return`<div class="stat"><span class="${key?"":"muted"}">${n}</span><div class="sbr"><i style="width:${v}%;background:${key?"var(--club)":"var(--chalk3)"}"></i></div><span class="v">${v}</span></div>`}).join("")}</div></div></div>
@@ -284,7 +314,7 @@ function appAfter(f,M,res){const W=APP.W,c=wMyClub(W),me=W.players[W.me.pid],hom
 function appResult(){const A=APP.after,W=APP.W,c=wMyClub(W),me=W.players[W.me.pid],r=A.res.rt&&A.res.rt[me.id],home=A.f.h===c.id;
   const hc=W.clubs[A.f.h],ac=W.clubs[A.f.a],sc=(A.f.sc||[]).map(x=>`<div class="${x.t===(home?0:1)?"":"muted"}">${x.min}′ ${esc(x.name)} <span class="dim">${esc((x.t===0?hc:ac).short)}</span></div>`).join("");
   const rate=r?r.r:null,rc=rate==null?"":rate>=7.5?"w":rate>=6.5?"":rate>=6?"d":"l";
-  appRoot.hidden=false;appRoot.innerHTML=appTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>말랑 리그 ${A.f.wk}라운드 · 경기 종료</span><span class="${A.out}">${{w:"승리",d:"무승부",l:"패배"}[A.out]}</span></div>
+  appRoot.hidden=false;appRoot.innerHTML=appTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>${esc((wLeague(W,A.f.comp)||{name:""}).name)} ${A.f.wk}라운드 · 경기 종료</span><span class="${A.out}">${{w:"승리",d:"무승부",l:"패배"}[A.out]}</span></div>
     <div class="vs"><div class="side">${appBadge(hc,46)}<b>${esc(hc.name)}</b></div><div class="mid score">${A.f.g[0]} : ${A.f.g[1]}</div><div class="side">${appBadge(ac,46)}<b>${esc(ac.name)}</b></div></div>
     ${sc?`<div class="foot" style="display:block;font-size:14px">${sc}</div>`:""}</div>
   <div class="grid" style="margin-top:16px"><div class="stack"><div class="panel"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">내 경기</h2><div class="muted">${r?[r.min+"분",r.goal?r.goal+"골":"",r.ast?r.ast+"도움":""].filter(Boolean).join(" · "):"출전 안 함"}</div></div><div class="num ${rc}" style="font-size:48px;line-height:1">${rate!=null?rate.toFixed(1):"-"}</div></div>
@@ -335,7 +365,7 @@ function appCardAnswer(i,j){const W=APP.W,cd=W.cards[i],o=cd.opts[j],me=W.player
   else msg="회피 · 기자가 다음에 또 물어볼 거야";
   W.quotes.push({pid:me.id,s:W.season,wk:W.week,text:o.text,kind:o.k});W.cards[i]={type:"info",k:cd.where,text:msg};wSave(W);appHome()}
 /* ---------- season end ---------- */
-function appSeasonEnd(){const W=APP.W,T=wTable(W,"L1"),c=wMyClub(W),me=W.players[W.me.pid],pos=T.findIndex(t=>t.id===c.id)+1,ps=Object.values(W.players).filter(p=>p.club);
+function appSeasonEnd(){const W=APP.W,T=wTable(W,sMyLeague(W)),c=wMyClub(W),me=W.players[W.me.pid],pos=T.findIndex(t=>t.id===c.id)+1,ps=Object.values(W.players).filter(p=>p.club);
   const top=ps.slice().sort((a,b)=>b.s.goals-a.s.goals)[0],mvp=ps.filter(p=>p.s.apps>=8).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0];
   appRoot.innerHTML=appTop()+`<div class="page" style="max-width:860px"><h1>시즌 ${W.season} 종료</h1><p class="sub">${esc(W.clubs[T[0].id].name)} 우승 · ${esc(c.short)} ${pos}위</p>
   <div class="grid"><div class="panel">${appTable(T)}</div><div class="stack"><div class="panel"><h2>시상</h2><div>득점왕 <b>${esc(top.name)}</b> <span class="muted">${esc(W.clubs[top.club].short)} · ${top.s.goals}골</span></div>${mvp?`<div>MVP <b>${esc(mvp.name)}</b> <span class="muted">${esc(W.clubs[mvp.club].short)} · 평점 ${(mvp.s.rsum/mvp.s.apps).toFixed(2)}</span></div>`:""}</div>
@@ -345,6 +375,9 @@ function appSeasonEnd(){const W=APP.W,T=wTable(W,"L1"),c=wMyClub(W),me=W.players
 appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[data-pos],button,[data-a]");if(!b)return;const d=APP.draft,a=b.dataset.a;
   if(b.dataset.tab){APP.tab=b.dataset.tab;appRender();window.scrollTo(0,0);appRoot.scrollTop=0;return}
   if(a==="new-player"){APP.draft=null;appCreate();return}
+  if(b.dataset.sign){appSign(+b.dataset.sign);return}
+  if(a==="back-create"){APP.W=null;APP.offers=null;appCreate();return}
+  if(b.dataset.lg){APP.lgSel=b.dataset.lg;appLeague();return}
   if(a==="back-start"){APP.bodyRun=false;APP.draft=null;APP.W?appHome():appStart();return}
   if(d){
     if(b.dataset.pos){d.pos=b.dataset.pos;d.var=CPOS[d.pos].vars[0].k;d.bonus={};return appRenderCreate()}
@@ -355,10 +388,11 @@ appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[dat
     if(b.dataset.foot){d.foot=b.dataset.foot;return appRenderCreate()}
     if(b.dataset.wf){d.wf=clamp(d.wf+ +b.dataset.wf,1,5);return appRenderCreate()}
     if(b.dataset.lk){d.look[b.dataset.lk]=+b.dataset.lv;return appRenderCreate()}
+    if(b.dataset.lcy){const k=b.dataset.lcy,n=+b.dataset.n;d.look[k]=((d.look[k]||0)+ +b.dataset.d+n)%n;return appRenderCreate()}
+    if(b.dataset.ncy){const N=[7,8,9,10,11,14,17,19,20,21,22,23,27,77,99];const i=N.indexOf(d.num);d.num=N[(Math.max(0,i)+ +b.dataset.ncy+N.length)%N.length];return appRenderCreate()}
     if(b.dataset.num){d.num=+b.dataset.num;return appRenderCreate()}
     if(b.dataset.p){d.bonus[b.dataset.p]=(d.bonus[b.dataset.p]||0)+1;return appRenderCreate()}
     if(b.dataset.m){d.bonus[b.dataset.m]--;if(!d.bonus[b.dataset.m])delete d.bonus[b.dataset.m];return appRenderCreate()}
-    if(b.dataset.club){d.clubIdx=+b.dataset.club;APP.preClub=W_CLUBS[d.clubIdx];return appRenderCreate()}
     if(a==="rand"){d.bonus={};const w=Object.assign({},CW[d.pos]);for(const k in CVAR[d.var])w[k]=(w[k]||0)+CVAR[d.var][k];const ks=Object.keys(w);let n=CAR_PTS-(d.wf-2)*2,g=0;while(n>0&&g++<500){let x=Math.random()*ks.reduce((s,k)=>s+w[k],0);for(const k of ks){x-=w[k];if(x<=0){if((d.bonus[k]||0)<CAR_MAXB){d.bonus[k]=(d.bonus[k]||0)+1;n--}break}}}return appRenderCreate()}
     if(a==="debut"&&d.name.trim()){appDebut();return}}
   if(a==="play"){appPlay();return}
@@ -368,9 +402,9 @@ appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[dat
   if(a==="next-week"){appNextWeek();return}
   if(a==="new-season"){sSeasonEnd(APP.W);wSave(APP.W);appHome();return}
   if(a==="export"){const blob=new Blob([wExport(APP.W)],{type:"application/json"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=`mallang-fc-s${APP.W.season}w${APP.W.week}.json`;l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
-  if(a==="reset"){if(confirm("지금 커리어를 지우고 새로 시작할까? (먼저 파일로 내보내 두면 나중에 불러올 수 있어)")){localStorage.removeItem(W_SAVE_KEY);APP.W=null;appStart()}return}});
+  if(a==="reset"){if(confirm("지금 커리어를 지우고 새로 시작할까? (먼저 파일로 내보내 두면 나중에 불러올 수 있어)")){wReset();APP.W=null;appStart()}return}});
 appRoot.addEventListener("input",e=>{if(e.target.dataset.a==="name"&&APP.draft){APP.draft.name=e.target.value.slice(0,14);APP.draft.autoName=false;APP.focusName=true;appRenderCreate()}});
-appRoot.addEventListener("change",e=>{if(e.target.dataset.a==="import"){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const W=JSON.parse(t);if(W&&W.v===2&&W.players&&W.clubs){APP.W=W;wSave(W);appSetClub(wMyClub(W));appHome()}else alert("말랑 FC 세이브 파일이 아니야")}catch(err){alert("파일을 읽지 못했어")}})}});
+appRoot.addEventListener("change",e=>{if(e.target.dataset.a==="lg-nat"){APP.lgSel=e.target.value+"1";appLeague();return}if(e.target.dataset.a==="import"){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const W=JSON.parse(t);if(W&&W.v===2&&W.players&&W.clubs){APP.W=W;wSave(W);appSetClub(wMyClub(W));appHome()}else alert("말랑 FC 세이브 파일이 아니야")}catch(err){alert("파일을 읽지 못했어")}})}});
 appRoot.addEventListener("keydown",e=>e.stopPropagation());
 /* the old career screens step aside: the app is the career now */
 window.carOpen=appOpen;window.carClose=function(){CAR.match=false;CM=null;carHud.hidden=true;carPause.hidden=true;appOpen()};

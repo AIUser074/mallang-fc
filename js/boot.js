@@ -8,4 +8,4 @@ window.carClose=function(){CAR.match=false;carOpen()};
 let fbLast=performance.now();
 function fbFrame(now){requestAnimationFrame(fbFrame);let dt=Math.min(.033,(now-fbLast)/1000);fbLast=now;try{update(dt,now)}catch(e){console.warn(e)}try{render(now/1000,now)}catch(e){console.warn(e)}}
 cv.tabIndex=0;requestAnimationFrame(fbFrame);
-carOpen();
+(typeof wBoot==="function"?wBoot():Promise.resolve()).then(()=>carOpen());

@@ -8,7 +8,7 @@ await pg.addInitScript(()=>{localStorage.clear()});
 await pg.goto(URL);await pg.waitForTimeout(1500);await pg.screenshot({path:`/tmp/fb_${mode}_1start.png`});
 await pg.click('[data-a=new-player]');await pg.waitForTimeout(300);await pg.fill('[data-a=name]','번개발');await pg.click('[data-pos=wg]');
 await pg.screenshot({path:`/tmp/fb_${mode}_2create.png`,fullPage:true});
-await pg.click('[data-a=debut]');await pg.waitForTimeout(500);await pg.screenshot({path:`/tmp/fb_${mode}_3home.png`,fullPage:true});
+await pg.click('[data-a=debut]');await pg.waitForSelector('[data-sign]');await pg.click('[data-sign] >> nth=-1');await pg.waitForTimeout(500);await pg.screenshot({path:`/tmp/fb_${mode}_3home.png`,fullPage:true});
 for(const t of ["team","league","me","rec","home"]){await pg.click(`nav [data-tab=${t}]`);await pg.waitForTimeout(150)}
 await pg.click('[data-a=play]');await pg.waitForTimeout(2500);await pg.screenshot({path:`/tmp/fb_${mode}_4match.png`});
 console.log(mode,await pg.evaluate(()=>{if(!CAR.match)return "빠른 시뮬(명단 제외)";let i=0;try{for(;i<30000&&CM&&CM.phase!=="end";i++)cmStep(1/60)}catch(e){return e.stack}return i+" "+(CM&&CM.phase)}));await pg.waitForTimeout(2800);

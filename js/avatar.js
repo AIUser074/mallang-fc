@@ -59,7 +59,10 @@ function avHead(g,look,turn,lw){const sk=AV_SKIN[look.skin||0],hc=AV_HAIRC[look.
     g.strokeStyle=avShade(sk,-.45);g.lineWidth=2;g.beginPath();g.moveTo(tx-5,1);g.quadraticCurveTo(tx,2.6,tx+5,1);g.stroke()}
   g.lineWidth=lw;avPHair(g,look.hair||0,hc,lw)}
 /* head-and-shoulders, front-on, for cards and lists. cx,cy = centre of the frame, s = frame size */
-function avPortrait(g,cx,cy,s,look,kit){look=look&&look.v===2?look:avNorm(look,1);const k=s/100,sk=AV_SKIN[look.skin||0],hc=AV_HAIRC[look.hairC||0],bw=[.9,1,1.1][look.build??1];
+/* the portrait is the in-game player himself, close up: the same head and shirt the match draws, so the face you pick is the face you see on the pitch */
+function avPortrait(g,cx,cy,s,look,kit){look=look&&look.v===2?look:avNorm(look,1);const H=48*(look.ht||1),k=s/(H*.72);
+  g.save();g.translate(cx,cy);g.scale(k,k);g.translate(0,H*.6);avDraw(g,0,0,1,look,kit,{mv:0,phase:0});g.restore()}
+function avPortraitOld(g,cx,cy,s,look,kit){look=look&&look.v===2?look:avNorm(look,1);const k=s/100,sk=AV_SKIN[look.skin||0],hc=AV_HAIRC[look.hairC||0],bw=[.9,1,1.1][look.build??1];
   g.save();g.translate(cx,cy);g.scale(k,k);g.lineJoin="round";g.lineCap="round";
   /* shoulders + shirt */
   g.fillStyle=kit.shirt;g.strokeStyle=AV_INK;g.lineWidth=2.4;g.beginPath();g.moveTo(-40*bw,50);g.quadraticCurveTo(-38*bw,22,-14,16);g.lineTo(14,16);g.quadraticCurveTo(38*bw,22,40*bw,50);g.closePath();g.fill();g.stroke();

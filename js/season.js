@@ -45,7 +45,8 @@ function sQuick(W,f,r){const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.str-B.str;c
   const sc=[];for(const [k,L,n] of [[0,A.L,g[0]],[1,B.L,g[1]]])for(let i=0;i<n;i++){const ps=L.slots.filter(Boolean),w=ps.map(p=>({fw:5,am:3.5,wg:3,cm:1.5,df:.6}[p.pos]||1)*(p.st.sho/60));let x=r()*w.reduce((a,b)=>a+b,0),pick=ps[0];for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0){pick=ps[j];break}}sc.push({t:k,pid:pick.id})}
   return{g,sc,lineups:[A.L,B.L]}}
 /* ---- the week ---- */
-function sMaxWeek(W){return Math.max(...W.fixtures.filter(f=>f.comp==="L1").map(f=>f.wk))}
+function sMaxWeek(W){let m=0;for(const f of W.fixtures)if(f.wk>m)m=f.wk;return m}
+function sMyLeague(W){const c=W.me&&wMyClub(W);return c?c.league:W.leagues[0].id}
 function sMyFixture(W){const c=wMyClub(W);return W.fixtures.find(f=>f.wk===W.week&&(f.h===c.id||f.a===c.id))||null}
 /* a finished match goes into the books: result, appearances, goals, ratings, form, fitness, morale, knocks */
 function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;const r=wRng((W.seed|0)+W.season*1000+f.wk*31+(f.h.charCodeAt(1)|0));
@@ -65,15 +66,15 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
   if(res.inj)for(const [pid,wk] of res.inj){const p=W.players[pid];if(p){p.inj=Math.max(p.inj||0,wk);sNews(W,`${p.name} 부상 · ${wk}주 결장`,p.club)}}}
 /* how much a man expects to play: 2 key man, 1 regular, 0 squad player (his rank at his position in the club) */
 function sExpectRole(W,p){const c=W.clubs[p.club];if(!c)return 0;const same=c.squad.map(id=>W.players[id]).filter(q=>q.pos===p.pos).sort((a,b)=>wOvr(b)-wOvr(a));const k=same.indexOf(p);const slots=sShape(c).filter(s=>s.pos===p.pos).length+(p.pos==="gk"?1:0);return k<Math.max(1,slots-1)?2:k<slots?1:0}
-function sNews(W,text,cid){W.news.unshift({s:W.season,wk:W.week,text,cid:cid||null});if(W.news.length>80)W.news.length=80}
-function sPlayOthers(W){const r=wRng((W.seed|0)+W.season*7919+W.week*131);for(const f of W.fixtures)if(f.wk===W.week&&!f.g){const my=wMyClub(W);if(f.h===my.id||f.a===my.id)continue;const q=sQuick(W,f,r);sApply(W,f,q)}}
+function sNews(W,text,cid){/* the news that reaches us: our league and our own club (the rest of the world is quiet unless it is about us) */const my=W.me&&wMyClub(W);if(cid&&my&&W.clubs[cid]&&W.clubs[cid].league!==my.league&&!(W.me&&W.players[W.me.pid]&&text.includes(W.players[W.me.pid].name)))return;W.news.unshift({s:W.season,wk:W.week,text,cid:cid||null});if(W.news.length>80)W.news.length=80}
+function sPlayOthers(W){const r=wRng((W.seed|0)+W.season*7919+W.week*131);for(const f of W.fixtures)if(f.wk===W.week&&!f.g){const my=W.me&&wMyClub(W);if(my&&(f.h===my.id||f.a===my.id))continue;const q=sQuick(W,f,r);sApply(W,f,q)}}
 /* growth, once a week, the same rule for everyone: age, playing time, character, distance to his ceiling */
 function sGrow(W){const r=wRng((W.seed|0)+W.season*104729+W.week*977);for(const p of Object.values(W.players)){if(!p.club)continue;
   const a=p.age,ovr=wOvr(p),k=a<=18?7:a<=21?5:a<=24?3:a<=28?1.2:a<=30?0:-(a-30)*1.1,gap=clamp((p.pot-ovr)/8,0,1),play=clamp(p.wkMin!=null?p.wkMin/90:0,0,1);
-  let d=k>0?k*gap*(.35+.65*play)*(.7+.6*p.pers.prof/100)/18:k/18;const fr=p.form.length?p.form[p.form.length-1]:6.5;if(p.wkMin>0&&fr>=7.5)d+=.12;
+  const cf=p.club&&W.clubs[p.club]?W.clubs[p.club].fac||0:.3;/* the club's training ground and coaches: a big club's academy brings a young player on faster */let d=k>0?k*gap*(.35+.65*play)*(.7+.6*p.pers.prof/100)*(.8+.4*cf)/18:k/18;const fr=p.form.length?p.form[p.form.length-1]:6.5;if(p.wkMin>0&&fr>=7.5)d+=.12;
   p.gx=p.gx||{};const w=p.pos==="gk"?{ctl:2,com:2,pac:1}:Object.assign({},CW[p.pos]);if(p.pos!=="gk"&&CVAR[p.var])for(const k2 in CVAR[p.var])w[k2]=(w[k2]||0)+CVAR[p.var][k2];
   if(d<0){/* decline: legs first */for(const k2 of ["pac","acc","sta"])w[k2]=(w[k2]||0)+3}
-  const tot=Object.values(w).reduce((x,y)=>x+y,0);for(const k2 in w){p.gx[k2]=(p.gx[k2]||0)+d*w[k2]/tot*6*(.6+r()*.8);while(p.gx[k2]>=1){p.gx[k2]--;if(p.st[k2]<99){p.st[k2]++;if(p.id===W.me.pid)(W.me.ups=W.me.ups||[]).push(k2)}}while(p.gx[k2]<=-1){p.gx[k2]++;if(p.st[k2]>20)p.st[k2]--}}
+  const tot=Object.values(w).reduce((x,y)=>x+y,0);for(const k2 in w){p.gx[k2]=(p.gx[k2]||0)+d*w[k2]/tot*6*(.6+r()*.8);while(p.gx[k2]>=1){p.gx[k2]--;if(p.st[k2]<99){p.st[k2]++;if(W.me&&p.id===W.me.pid)(W.me.ups=W.me.ups||[]).push(k2)}}while(p.gx[k2]<=-1){p.gx[k2]++;if(p.st[k2]>20)p.st[k2]--}}
   p.wkMin=0}}
 /* how much he puts in when he does play: a sulking man (sulk) gives what his professionalism makes him give */
 function sWill(p){return p.sulk?clamp(.45+(p.pers&&p.pers.prof||50)/100*.4,.45,.85):1}
@@ -84,14 +85,33 @@ function sSulk(W){for(const p of Object.values(W.players)){if(!(p.wkMin>0))p.con
 function sWeekEnd(W){sPlayOthers(W);sSulk(W);sGrow(W);for(const p of Object.values(W.players)){p.fit=clamp(p.fit+.42,0,1);if(p.inj>0)p.inj--;p.morale=clamp(p.morale+(.62-p.morale)*.05,0,1)}
   W.week++;if(W.week>sMaxWeek(W))W.seasonOver=true}
 /* season over: awards, everyone a year older, the old leave, the young arrive, a new fixture list */
-function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),T=wTable(W,"L1"),ps=Object.values(W.players).filter(p=>p.club);
-  const top=ps.slice().sort((a,b)=>b.s.goals-a.s.goals||b.s.ast-a.s.ast)[0],mvp=ps.filter(p=>p.s.apps>=8).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0],young=ps.filter(p=>p.age<=21&&p.s.apps>=6).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0];
-  const sum={season:W.season,champ:T[0].id,table:T.map(t=>({id:t.id,pts:t.pts,gf:t.gf,ga:t.ga})),top:top&&{pid:top.id,n:top.s.goals},mvp:mvp&&{pid:mvp.id,r:+(mvp.s.rsum/mvp.s.apps).toFixed(2)},young:young&&{pid:young.id}};
+function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),T=wTable(W,lid),L=wLeague(W,lid),mine=new Set(L.clubs),ps=Object.values(W.players).filter(p=>p.club),lp=ps.filter(p=>mine.has(p.club));
+  const top=lp.slice().sort((a,b)=>b.s.goals-a.s.goals||b.s.ast-a.s.ast)[0],mvp=lp.filter(p=>p.s.apps>=8).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0],young=lp.filter(p=>p.age<=21&&p.s.apps>=6).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0];
+  const sum={season:W.season,league:lid,champ:T[0].id,table:T.map(t=>({id:t.id,pts:t.pts,gf:t.gf,ga:t.ga})),top:top&&{pid:top.id,n:top.s.goals},mvp:mvp&&{pid:mvp.id,r:+(mvp.s.rsum/mvp.s.apps).toFixed(2)},young:young&&{pid:young.id},champs:{}};
+  for(const l of W.leagues)sum.champs[l.id]=wTable(W,l.id)[0].id;
   (W.history=W.history||[]).push(sum);
   for(const p of ps){if(p.s.apps)p.car.push({s:W.season,club:p.club,apps:p.s.apps,goals:p.s.goals,ast:p.s.ast,r:+(p.s.rsum/p.s.apps).toFixed(2)});p.s={apps:0,goals:0,ast:0,rsum:0,min:0};p.age++;p.form=[]}
-  /* retirements (never me) and youth intake: two a club, so squads hold their size */
-  for(const c of Object.values(W.clubs)){for(const id of c.squad.slice()){const p=W.players[id];if(p.id===W.me.pid)continue;if(p.age>=33&&r()<(p.age-32)*.28){c.squad.splice(c.squad.indexOf(id),1);p.club=null;p.retired=W.season;sNews(W,`${p.name}(${c.short}) 은퇴`,c.id)}}
+  /* retirements (never me) and youth intake, so squads hold their size. The academy's boys are mostly local, and how good they can become is their country's youth development plus the club's own facilities */
+  W.usedNames=new Set(ps.map(q=>q.name));
+  for(const c of Object.values(W.clubs)){for(const id of c.squad.slice()){const p=W.players[id];if(W.me&&p.id===W.me.pid)continue;if(p.age>=33&&r()<(p.age-32)*.28){c.squad.splice(c.squad.indexOf(id),1);p.club=null;p.retired=W.season;sNews(W,`${p.name}(${c.short}) 은퇴`,c.id)}}
     while(c.squad.length<16){const need=["gk","df","cm","wg","fw","df","cm","am"].find(pos=>c.squad.map(i=>W.players[i]).filter(q=>q.pos===pos).length<(pos==="gk"?2:pos==="df"?4:2))||wPick(r,["df","cm","wg","fw"]);
-      W.usedNames=new Set(Object.values(W.players).map(q=>q.name));const p=wGenPlayer(r,W,c,need,W_LV0+c.rep*.4-6,16+Math.floor(r()*2));delete W.usedNames;p.pot=Math.round(clamp(p.pot+r()*8,40,97));c.squad.push(p.id);sNews(W,`${c.short} 유스 ${p.name}(${p.age}) 1군 합류`,c.id)}
+      const nat=r()<.9?c.nat:wForeign(r,c.nat,c.lv-6);const p=wGenPlayer(r,W,c,need,c.lv-8,16+Math.floor(r()*2),nat);p.pot=Math.round(clamp(p.pot+r()*6+(c.fac||0)*6,40,97));c.squad.push(p.id);sNews(W,`${c.short} 유스 ${p.name}(${p.age}) 1군 합류`,c.id)}
     wNumbers(W,c)}
-  W.season++;W.week=1;W.seasonOver=false;W.fixtures=W.fixtures.filter(f=>f.comp!=="L1").concat(wSchedule(r,W.leagues[0].clubs,W.season));return sum}
+  delete W.usedNames;
+  /* promotion and relegation: the bottom two of each division swap with the top two below. A club's level drifts toward what its division pays */
+  const rank={};for(const l of W.leagues)wTable(W,l.id).forEach((x,i)=>rank[x.id]=i);
+  const moves=[];
+  for(const n in NM_NATS){const N=NM_NATS[n];for(let t=1;t<N.tiers;t++){const A=wLeague(W,n+t),B=wLeague(W,n+(t+1));if(!A||!B)continue;const down=A.clubs.slice().sort((a,b)=>rank[b]-rank[a]).slice(0,2),up=B.clubs.slice().sort((a,b)=>rank[a]-rank[b]).slice(0,2);moves.push([A,B,down,up])}}
+  for(const [A,B,down,up] of moves){A.clubs=A.clubs.filter(id=>!down.includes(id)).concat(up);B.clubs=B.clubs.filter(id=>!up.includes(id)).concat(down);
+    for(const id of up){W.clubs[id].league=A.id;sNews(W,`${W.clubs[id].name} ${A.name} 승격`,id)}for(const id of down){W.clubs[id].league=B.id;sNews(W,`${W.clubs[id].name} ${B.name} 강등`,id)}}
+  for(const l of W.leagues)for(const id of l.clubs){const c=W.clubs[id];c.lv=Math.round((c.lv*.85+(wLeagueLv(l.nat,l.tier)+(5-rank[id]))*.15)*10)/10;c.fac=clamp((c.lv-50)/28,0,1)}
+  W.season++;W.week=1;W.seasonOver=false;W.fixtures=[];for(const l of W.leagues)W.fixtures.push(...wSchedule(r,l.clubs,W.season,l.id));return sum}
+/* ---- the first contract: clubs in his own country at his level offer a first-team place; the biggest club there that would take him offers its academy. A country with no club near his level: the nearest ones in his region */
+function sStartOffers(W,p){const ovr=wOvr(p),home=NM_NATS[p.nat]&&!NM_NATS[p.nat].hide?p.nat:"KR",cl=Object.values(W.clubs),out=[];
+  const near=x=>{const d=ovr-x.lv;return d>=-6&&d<=4};
+  let first=cl.filter(c=>c.nat===home&&near(c));if(first.length<2)first=first.concat(cl.filter(c=>c.nat!==home&&near(c)&&wProx(c.nat,home)>=.5));
+  first.sort((a,b)=>b.lv-a.lv);const pick=[];if(first.length){pick.push(first[0]);if(first.length>2)pick.push(first[Math.floor(first.length/2)]);if(first.length>1)pick.push(first[first.length-1])}
+  for(const c of pick)out.push({cid:c.id,kind:"first"});
+  const big=cl.filter(c=>c.nat===home&&c.lv-ovr>8).sort((a,b)=>b.lv-a.lv)[0];if(big)out.unshift({cid:big.id,kind:"academy"});
+  if(!out.length){const c=cl.slice().sort((a,b)=>Math.abs(a.lv-ovr)-Math.abs(b.lv-ovr))[0];out.push({cid:c.id,kind:"first"})}
+  return out}
