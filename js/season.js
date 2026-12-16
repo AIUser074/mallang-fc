@@ -28,13 +28,13 @@ function sKitDist(a,b){const A=sRGB(a),B=sRGB(b);return Math.hypot(A[0]-B[0],A[1
 function sAwayKit(home,away){if(sKitDist(home,away)>=130)return away;for(const k of ["#f2f2f6","#1b1f2a","#2f6fdc","#7a3ff0"])if(sKitDist(home,k)>=130)return k;return away}
 function sTeamCfg(W,cid,L,meId){const c=W.clubs[cid],shape=sShape(c).map(s=>Object.assign({},s));let slots=L.slots.slice();
   if(meId){const j=slots.findIndex(p=>p&&p.id===meId);if(j>=0){const pos=shape[j].pos,i=shape.findIndex(s=>s.pos===pos);if(i!==j){[slots[i],slots[j]]=[slots[j],slots[i]]}}}
-  const mk=p=>({pid:p.id,var:p.var||(CPOS[p.pos]?CPOS[p.pos].vars[0].k:"metro"),st:sStatsToday(p),name:p.name,look:p.look,num:p.num,foot:p.foot,wf:p.wf});
+  const mk=p=>({pid:p.id,var:p.var||(CPOS[p.pos]?CPOS[p.pos].vars[0].k:"metro"),st:sStatsToday(p),name:p.name,look:p.look,num:p.num,foot:p.foot,wf:p.wf,conf:p.conf||0,will:sWill(p)});
   const lv=avgArr(slots.filter(Boolean).map(p=>cOVR(p.st,p.pos)));
   return {name:c.name,color:c.color,phil:c.phil,tac:c.tac||undefined,pi:c.pi||undefined,shape:sShape(c),lv,
     roster:{gk:Object.assign(mk(L.gk),{st:sStatsToday(L.gk)}),slots:slots.map((p,i)=>p?mk(p):null)},
     bench:L.bench.map(p=>Object.assign(mk(p),{pos:p.pos,me:p.id===meId})),slotsP:slots}}
 /* a tired or unhappy man plays below his numbers: fitness takes the engine's own stamina, morale shows as composure */
-function sStatsToday(p){const st=Object.assign({},p.st);const m=clamp(p.morale,0,1);st.com=Math.round(clamp(st.com+(m-.6)*10,20,99));return st}
+function sStatsToday(p){const st=Object.assign({},p.st);const m=clamp(p.morale,0,1);st.com=Math.round(clamp(st.com+(m-.6)*10+(p.conf||0)*6,20,99));return st}
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
 /* fitted on 450 engine matches between generated clubs (tools/jobs/qsfit.js, 2026-12-17): goals 1.29/match, draws 40% */
 const QS={a:-.364,b:.105,home:0};/* fitted on 450 engine matches at league level (lv 62~71): 1.56 goals a game, 32% draws */
@@ -55,10 +55,12 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
       if(played.has(pid)){const pr=res.rt&&res.rt[pid];const rating=pr?pr.r:clamp(6.4+(won(t)?.35:drew?0:-.3)+(r()-.5)*1.4,4,9.5);
         p.s.apps++;p.s.rsum+=rating;p.s.min+=pr&&pr.min!=null?pr.min:90;p.wkMin=(p.wkMin||0)+(pr&&pr.min!=null?pr.min:90);if(pr){p.s.goals+=pr.goal||0;p.s.ast+=pr.ast||0}p.form.push(+rating.toFixed(1));if(p.form.length>6)p.form.shift();
         p.fit=clamp(p.fit-(pr&&pr.sta!=null?(1-pr.sta)*.8:.32),.2,1);
-        p.morale=clamp(p.morale+(won(t)?.03:drew?0:-.03)+(rating-6.5)*.025,0,1);
+        p.morale=clamp(p.morale+(won(t)?.03:drew?0:-.03)+(rating-6.5)*.025,0,1);p.cfG=(p.cfG||0)+(pr&&pr.goal||0);p.cfR=rating;
         if(!pr&&r()<.012){p.inj=1+Math.floor(r()*4);sNews(W,`${p.name}(${W.clubs[cid].short}) 부상 · ${p.inj}주`,cid)}}
       else{/* not playing hurts a man who expects to */const exp=sExpectRole(W,p);p.morale=clamp(p.morale-(exp>=2?.04:exp===1?.015:0)+.005,0,1)}}
   });
+  /* confidence: last game's rating and goals on top of what was there; a run of good games builds it, a run of poor ones is a slump */
+  [f.h,f.a].forEach(cid=>{for(const pid of W.clubs[cid].squad){const p=W.players[pid];if(!p||p.cfR==null)continue;const g=(p.cfG||0)+f.sc.filter(x=>x.pid===pid).length;const base=p.s.apps>=4?(p.s.rsum-p.cfR)/(p.s.apps-1):6.45;/* measured against his own usual level, not a fixed mark */p.conf=clamp((p.conf||0)*.7+(p.cfR-base)*.22+g*.15,-1,1);p.cfR=null;p.cfG=0}});
   for(const x of f.sc){const p=W.players[x.pid];if(p)p.s.goals++;if(x.ast&&W.players[x.ast])W.players[x.ast].s.ast++}
   if(res.inj)for(const [pid,wk] of res.inj){const p=W.players[pid];if(p){p.inj=Math.max(p.inj||0,wk);sNews(W,`${p.name} 부상 · ${wk}주 결장`,p.club)}}}
 /* how much a man expects to play: 2 key man, 1 regular, 0 squad player (his rank at his position in the club) */
@@ -73,7 +75,13 @@ function sGrow(W){const r=wRng((W.seed|0)+W.season*104729+W.week*977);for(const 
   if(d<0){/* decline: legs first */for(const k2 of ["pac","acc","sta"])w[k2]=(w[k2]||0)+3}
   const tot=Object.values(w).reduce((x,y)=>x+y,0);for(const k2 in w){p.gx[k2]=(p.gx[k2]||0)+d*w[k2]/tot*6*(.6+r()*.8);while(p.gx[k2]>=1){p.gx[k2]--;if(p.st[k2]<99){p.st[k2]++;if(p.id===W.me.pid)(W.me.ups=W.me.ups||[]).push(k2)}}while(p.gx[k2]<=-1){p.gx[k2]++;if(p.st[k2]>20)p.st[k2]--}}
   p.wkMin=0}}
-function sWeekEnd(W){sPlayOthers(W);sGrow(W);for(const p of Object.values(W.players)){p.fit=clamp(p.fit+.42,0,1);if(p.inj>0)p.inj--;p.morale=clamp(p.morale+(.62-p.morale)*.05,0,1)}
+/* how much he puts in when he does play: a sulking man (sulk) gives what his professionalism makes him give */
+function sWill(p){return p.sulk?clamp(.45+(p.pers&&p.pers.prof||50)/100*.4,.45,.85):1}
+/* sulking: a man who expects to play, isn't, and is unhappy about it - unless he is professional enough to keep his head down. It ends when he is happy again */
+function sSulk(W){for(const p of Object.values(W.players)){if(!(p.wkMin>0))p.conf=(p.conf||0)*.85;/* a week out: the feeling fades */if(!p.club||p.id===(W.me&&W.me.pid))continue;const exp=sExpectRole(W,p),c=W.clubs[p.club];
+  if(!p.sulk&&p.morale<.36&&(exp>=2||exp>=1&&(p.pers&&p.pers.amb||50)>55)&&(p.wkMin||0)<30&&(p.pers&&p.pers.prof||50)<52){p.sulk=1;p.sulkWk=W.week;sNews(W,`${p.name}(${c.short}) 출전 시간 불만 · 훈련 태도 논란`,c.id)}
+  else if(p.sulk&&p.morale>.52){p.sulk=0;sNews(W,`${p.name}(${c.short}) 다시 웃음 되찾아`,c.id)}}}
+function sWeekEnd(W){sPlayOthers(W);sSulk(W);sGrow(W);for(const p of Object.values(W.players)){p.fit=clamp(p.fit+.42,0,1);if(p.inj>0)p.inj--;p.morale=clamp(p.morale+(.62-p.morale)*.05,0,1)}
   W.week++;if(W.week>sMaxWeek(W))W.seasonOver=true}
 /* season over: awards, everyone a year older, the old leave, the young arrive, a new fixture list */
 function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),T=wTable(W,"L1"),ps=Object.values(W.players).filter(p=>p.club);
