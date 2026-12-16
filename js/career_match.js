@@ -630,7 +630,10 @@ function cmMove(dt){const M=CM;
       const dvx=ix*sp-p.vx,dvy=iy*sp-p.vy,dl=Math.hypot(dvx,dvy);if(dl>.01){const cur=Math.hypot(p.vx,p.vy),along=cur>1?(dvx*p.vx+dvy*p.vy)/(cur*dl):1;
         // momentum: speed builds up quickly at first and tapers toward top speed (~1s to 90% at acc 99); braking/cutting back is quicker
         const bit=M.clock<(p.bite||0)&&(typeof CM_BRK==="undefined"||CM_BRK),tau=cTau(p)*(own?1.15:1)*(along<-.2?(bit?.95:.42):1),m=Math.min(dl,Math.max(dl*(1-Math.exp(-dt/tau)),(along<-.2?(bit?230:520):70)*dt));p.vx+=dvx/dl*m;p.vy+=dvy/dl*m}
-      const vv=Math.hypot(p.vx,p.vy),il=Math.hypot(ix,iy);if(vv>45)p.dir={x:p.vx/vv,y:p.vy/vv};else if(il>.15)p.dir={x:ix/il,y:iy/il}}
+      const vv=Math.hypot(p.vx,p.vy),il=Math.hypot(ix,iy);let nd=null;if(vv>45)nd={x:p.vx/vv,y:p.vy/vv};else if(il>.15)nd={x:ix/il,y:iy/il};
+      if((typeof CM_FACE==="undefined"||CM_FACE)&&!own&&!p.human&&!p.gk){/* off the ball a man jogging or shuffling keeps his eyes on the ball (side-steps, back-pedals); only at a real run does he face where he is going. And a body turns, it does not snap: about half a turn in 0.4 s */const Bl=M.ball,bd=Math.hypot(Bl.x-p.x,Bl.y-p.y);if(bd>30&&bd<1000&&vv<cmSpeed(p)*.72)nd={x:(Bl.x-p.x)/bd,y:(Bl.y-p.y)/bd};
+        if(nd){const a0=Math.atan2(p.dir.y,p.dir.x);let da=Math.atan2(nd.y,nd.x)-a0;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const mx=8*dt;if(Math.abs(da)>mx){const a1=a0+Math.sign(da)*mx;nd={x:Math.cos(a1),y:Math.sin(a1)}}}}
+      if(nd)p.dir=nd}
     {const sp=Math.hypot(p.vx,p.vy);p.dist+=sp*dt;if(own){p.carD=(p.carD||0)+sp*dt;p.carF=(p.carF||0)+Math.max(0,p.vx*cSg(p.t))*dt}if(sp>cmSpeed(p)*.85)p.sdist=(p.sdist||0)+sp*dt;if(sp>(p.vmax||0))p.vmax=sp}p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=clamp(p.x,CFD.X0-60,CFD.X1+60);p.y=clamp(p.y,CFD.Y0-50,CFD.Y1+50);
     if(M.phase==="restart"&&M.rs&&M.rs.type==="ko"&&!M.rs.ready||M.phase==="restart"&&M.rs&&M.rs.type==="ko"){if((p.x-CFD.MX)*cSg(p.t)>0&&p!==M.rs.taker)p.x=CFD.MX-cSg(p.t)*4}}
   // bodies don't overlap (that's what makes a screen work)
