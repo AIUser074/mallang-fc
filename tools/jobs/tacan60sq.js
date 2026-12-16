@@ -17,7 +17,7 @@ function perMatch(idx){const [a,c]=MP[Math.floor(idx/MATRIX_N)],i=idx%MATRIX_N,S
   // squads built for the way they play: same total ability, four key attributes +12 and four less useful ones -12 (keepers untouched)
   for(const p of m.ps){if(p.gk)continue;const pr=SQ[m.teams[p.t].name];if(!pr)continue;for(const k of pr[0])p.st[k]+=12;for(const k of pr[1])p.st[k]-=12;p.iq=null}m._tq=null;
   {let n=0;while(m.phase!=="end"&&n<40000){cmStep(1/60);n++}}
-  const tm=id=>Math.floor(id/10),S=[0,1].map(t=>({tac:m.teams[t].name,gf:m.score[t],ga:m.score[1-t],own:0,smp:0,pa:0,po:0,ta:0,tok:0,la:0,lok:0,ca:0,cok:0,sh:0,sot:0,xg:0,bc:0,
+  const tm=id=>(Math.floor(id/10)%10),S=[0,1].map(t=>({tac:m.teams[t].name,gf:m.score[t],ga:m.score[1-t],own:0,smp:0,pa:0,po:0,ta:0,tok:0,la:0,lok:0,ca:0,cok:0,sh:0,sot:0,xg:0,bc:0,
     lossD:0,lossM:0,lossA:0,winD:0,winM:0,winA:0,tkW:0,tkT:0,foul:0,card:0,turn:0,turnOk:0,skill:0,skillOk:0,
     gSrc:{set:0,fast:0,mid:0,slow:0},gWin:{D:0,M:0,A:0,set:0},gT:[0,0,0,0],xgT:[0,0,0,0],shDist:0,dist:0,sta:0,hiRecShot:0}));
   const L=m.log,u=(t,x)=>cU(t,x);let poss=-1;const lastWin=[{t:-99,z:"set"},{t:-99,z:"set"}];

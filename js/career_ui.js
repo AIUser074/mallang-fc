@@ -95,6 +95,9 @@ const carCol=v=>v>=75?"#2fbf62":v>=65?"#9ccc3a":v>=55?"#ffc02e":v>=45?"#ff9440":
 #carHud .cx{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);bottom:8px;font:14px Jua,sans-serif;background:rgba(18,13,34,.75);color:#fff;border:2px solid #000;border-radius:12px;padding:5px 12px;cursor:pointer;display:none}
 .touch #carHud .cx{display:block;top:14%;bottom:auto;left:max(12px,3%);transform:none}
 #carHud .pad{display:none}
+#carHud .ffb{pointer-events:auto;position:absolute;right:max(12px,3%);bottom:12px;font:15px Jua,sans-serif;background:rgba(18,13,34,.8);color:#fff;border:2px solid #000;border-radius:12px;padding:7px 14px;cursor:pointer}
+#carHud .ffb[hidden]{display:none}
+.touch #carHud.bench .pad{display:none}
 .touch #carHud .pad{display:block}
 #carHud .joy{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;position:absolute;left:0;bottom:0;width:45%;height:70%}
 #carHud .joy .ring{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(0,0,0,.18);display:none}
@@ -134,7 +137,7 @@ html.car-on .bar,html.car-on #log,html.car-on #chatForm,html.car-on #tpad,html.c
 /* ---------- DOM ---------- */
 const carRoot=document.createElement("div");carRoot.id="career";carRoot.hidden=true;document.body.appendChild(carRoot);
 const carHud=document.createElement("div");carHud.id="carHud";carHud.hidden=true;
-carHud.innerHTML=`<button class="cx" data-x>⏸ 일시정지</button><div class="pad"><div class="joy"><div class="ring"></div><div class="knob"></div></div>
+carHud.innerHTML=`<button class="cx" data-x>⏸ 일시정지</button><button class="ffb" data-ff hidden>⏩ 빨리감기</button><div class="pad"><div class="joy"><div class="ring"></div><div class="knob"></div></div>
 <div class="bt bD" data-k="KeyD">슛<small>D</small></div><div class="bt bS" data-k="KeyS">패스<small>S</small></div><div class="bt bW" data-k="KeyW">스루<small>W</small></div>
 <div class="bt bA" data-k="KeyA">띄우기<small>A</small></div><div class="bt bQ" data-k="KeyQ">제치기<small>Q</small></div><div class="bt bE" data-k="KeyE">질주<small>E</small></div></div>`;
 const carPause=document.createElement("div");carPause.id="carPause";carPause.hidden=true;
@@ -225,7 +228,7 @@ function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR
   cmNew({seed:(Math.random()*1e9)|0,rec:true,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,foot:S.foot||"R",wf:S.wf||3,stats:st99},teams:[{name:"말랑 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,shape:typeof CSHAPES!=="undefined"&&CSHAPES[op.shape]||undefined,tac:op.tac,pi:op.pi,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
   fx.length=0;for(const k in CK.hold)CK.hold[k]=0;CK.up=CK.down=CK.left=CK.right=CK.spr=false;CK.jx=CK.jy=CK.jm=0;
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
-  CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
+  CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR.ff=false;CAR.watching=false;carHud.classList.remove("bench");carHud.querySelector("[data-ff]").hidden=true;CAR_TOUCH=document.documentElement.classList.contains("touch");
   if(typeof sfx==="function")sfx("whistle",.7);try{cv.focus()}catch(e){}}
 /* watch a match with no player of mine (recording, checking scenes): the whole pitch in view */
 function carWatch(cfg,pad){CAR.watching=true;cmNew(cfg);CM.watch={pad:pad??160};CM.zoom=null;CAR.on=true;CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;carHud.hidden=false;document.documentElement.classList.add("car-on")}
@@ -254,11 +257,14 @@ function carClose(){CAR.on=false;CAR.match=false;CM=null;carRoot.hidden=true;car
 function carSetPause(on){CAR.paused=on;carPause.hidden=!on;for(const k in CK.hold)CK.hold[k]=0;CK.up=CK.down=CK.left=CK.right=CK.spr=false}
 carPause.addEventListener("click",e=>{if(e.target.closest("[data-r]"))carSetPause(false);else if(e.target.closest("[data-q]")){carSetPause(false);carClose();carOpen()}});
 carHud.querySelector("[data-x]").addEventListener("click",()=>carSetPause(true));
+carHud.querySelector("[data-ff]").addEventListener("click",()=>carFF(!CAR.ff));
 
 /* ---------- loop hooks ---------- */
 {const _u=update;update=function(dt,now){if(!CAR.match)return _u(dt,now);try{_u(dt,now)}catch(e){}if(!CAR.paused&&CM){/* fixed 60 Hz steps. A frame time within a hair of a whole (or half) step is snapped to it, and the accumulator starts a quarter step in:
   otherwise, with the remainder sitting right on the threshold, ordinary frame jitter alternates 0 and 2 steps a frame and the match judders */
-  const S=1/60,n=Math.round(dt/(S/2));let d=dt;if(n>=1&&Math.abs(dt-n*S/2)<.0015)d=n*S/2;CAR.acc=Math.min((CAR.acc??S/4)+d,.1);while(CAR.acc>=S-1e-9){cmStep(S);CAR.acc-=S}}}}
+  const S=1/60,n=Math.round(dt/(S/2));let d=dt;if(n>=1&&Math.abs(dt-n*S/2)<.0015)d=n*S/2;const off=!!(CM.meOff&&!CAR.watching);if(off&&!CM.watch){CM.watch={pad:160};carFF(true)}const mul=off&&CAR.ff?4:1;CAR.acc=Math.min((CAR.acc??S/4)+d*mul,.1*mul);while(CAR.acc>=S-1e-9){cmStep(S);CAR.acc-=S;if(!CM)break}}}}
+/* my man is off (subbed or sent off): watch the rest from the bench, fast-forward by default */
+function carFF(on){CAR.ff=on;const b=carHud.querySelector("[data-ff]");if(b){b.hidden=false;b.textContent=on?"▶ 1배속":"⏩ 빨리감기"}carHud.classList.add("bench")}
 {const _r=render;render=function(t,now){if(!CAR.match||!CM)return _r(t,now);ctx.setTransform(RS,0,0,RS,0,0);ctx.save();if(now<shakeUntil)ctx.translate((Math.random()-.5)*10,(Math.random()-.5)*10);cmRender(t);ctx.restore()}}
 
 /* ---------- keys ---------- */

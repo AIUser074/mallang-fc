@@ -13,7 +13,7 @@ function perMatch(idx){const [k,v]=VARS[Math.floor(idx/AB_N)],i=idx%AB_N,ta=N1()
     if(e.type==="restart"&&e.tm===a&&(e.rs==="ck"||e.rs==="fk"||e.rs==="ki")&&cU(a,e.x)>.62){r.sp++;spT.push(e.t)}}
   for(const t0 of spT)if(m.log.some(e=>e.type==="kick"&&e.k==="s"&&e.tm===a&&e.t>t0&&e.t<t0+7))r.spSh++;
   const gi=m.ps.findIndex(p=>p.t===a&&p.gk),I=[];m.ps.forEach((p,j)=>{if(p.t===a&&!p.gk)I.push(j)});let n=0,nd=0,na=0;
-  for(const row of m.smp){if(!row[5])continue;n++;const kx=row[6+2*gi];r.kd+=Math.abs(kx-cOX(a))/40;const ow=row[4]>=0?Math.floor(row[4]/10):-1;if(ow===a)r.kdA+=Math.abs(kx-cOX(a))/40,na++;
+  for(const row of m.smp){if(!row[5])continue;n++;const kx=row[6+2*gi];r.kd+=Math.abs(kx-cOX(a))/40;const ow=row[4]>=0?(Math.floor(row[4]/10)%10):-1;if(ow===a)r.kdA+=Math.abs(kx-cOX(a))/40,na++;
     const P=I.map(j=>[row[6+2*j],row[7+2*j]]);if(ow===o){nd++;let s=0,c=0;for(let x=0;x<P.length;x++)for(let y=x+1;y<P.length;y++){s+=Math.hypot(P[x][0]-P[y][0],P[x][1]-P[y][1])/40;c++}r.spr+=s/c}
     if(ow===a){const my=P.reduce((s,q)=>s+q[1],0)/P.length;r.wid+=Math.sqrt(P.reduce((s,q)=>s+(q[1]-my)**2,0)/P.length)/40}}
   r.kd/=Math.max(1,n);r.kdA/=Math.max(1,na);r.spr/=Math.max(1,nd);r.wid/=Math.max(1,na);r.shD=r.sh?r.shD/r.sh:0;r.spSh=r.sp?r.spSh/r.sp:0;return r}

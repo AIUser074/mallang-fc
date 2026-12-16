@@ -11,11 +11,11 @@ function perMatch(idx){const [k,v]=VARS[Math.floor(idx/AB_N)],i=idx%AB_N,ta=N1()
     if(e.type==="kick"&&e.tm===o&&e.k==="s"){r.osh++;r.oxg+=e.xg||0}
     if(e.type==="recov"&&e.tm===a){r.rc++;if(cU(a,e.x)>.5)r.rcH++}if(e.type==="tackle"&&e.tm===a)r.tk++;if(e.type==="foul"&&e.tm===a)r.fl++}
   const I=[];m.ps.forEach((p,j)=>{if(p.t===a&&!p.gk)I.push(j)});let own=0,tot=0,nd=0,na=0,bu=0,hi=0,lo=0,wid=0;
-  for(const row of m.smp){if(!row[5])continue;bu+=cU(a,row[1]);tot++;const ow=row[4]>=0?Math.floor(row[4]/10):-1;if(ow===a)own++;
+  for(const row of m.smp){if(!row[5])continue;bu+=cU(a,row[1]);tot++;const ow=row[4]>=0?(Math.floor(row[4]/10)%10):-1;if(ow===a)own++;
     const us=I.map(j=>cU(a,row[6+2*j])),ys=I.map(j=>row[7+2*j]);
     if(ow===o){nd++;lo+=Math.min(...us);hi+=us.reduce((s,x)=>s+x,0)/us.length}
     if(ow===a){na++;const my=ys.reduce((s,x)=>s+x,0)/ys.length;wid+=Math.sqrt(ys.reduce((s,y)=>s+(y-my)*(y-my),0)/ys.length)/40}}
-  const ownO=m.smp.filter(row=>row[5]&&row[4]>=0&&Math.floor(row[4]/10)===o).length;
+  const ownO=m.smp.filter(row=>row[5]&&row[4]>=0&&(Math.floor(row[4]/10)%10)===o).length;
   r.poss=own/Math.max(1,own+ownO);r.bu=bu/Math.max(1,tot);r.hi=hi/Math.max(1,nd);r.lo=lo/Math.max(1,nd);r.wid=wid/Math.max(1,na);r.cmp=r.np?r.ok/r.np:0;return r}
 const AB_M=[["pts","승점",0],["gf","득",2],["ga","실",2],["xg","xG",2],["oxg","상대xG",2],["sh","슛",1],["osh","상대슛",1],["poss","점유",2,1],["bu","공위치",2],["hi","수비시 팀높이",2],["lo","수비라인",2],["wid","공격 폭(m)",1],["g","짧은패스",0],["t","스루",1],["l","롱",1],["c","크로스",1],["cmp","패스성공",2,1],["rcH","상대진영 탈취",1],["rc","탈취",1],["tk","태클",1],["fl","파울",2]];
 function reduce(R){const st=(a,k)=>{const n=a.length,mu=a.reduce((s,x)=>s+x[k],0)/n,vr=a.reduce((s,x)=>s+(x[k]-mu)**2,0)/Math.max(1,n-1);return [mu,vr,n]};

@@ -15,7 +15,7 @@ function cmMatchStats(M){
     post:0,pkWon:0,pkTk:0,pkGoal:0,pkMiss:0,pkCon:0,boxT:0,ohPass:0,ftPass:0,recov:0,glc:0,lmt:0,disp:0,
     carry:Math.round((p.carD||0)/40),carryF:Math.round((p.carF||0)/40),
     dist:Math.round((p.dist||0)/40),sprint:Math.round((p.sdist||0)/40),top:+((p.vmax||0)/40*3.6).toFixed(1)}}
-  const inPlay=(p,t)=>!p.redT||p.redT>t;
+  const inPlay=(p,t)=>(!p.subIn||p.subIn<=t)&&(!p.redT||p.redT>t)&&(!p.offT||p.offT>t);
   const oppBox=(t,x,y)=>x!=null&&Math.abs(x-cGX(t))<CFD.BOXD&&Math.abs(y-CFD.GC)<CFD.BOXH,ft=(t,x)=>cU(t,x)>2/3;
   // xGOT: the same chance is worth more once it's struck toward the corner (from where it was aimed at the goal line)
   const xgot=(e,xg)=>{const gx=cGX(e.tm),a=e.ang??0,dx=gx-e.x;if(Math.abs(Math.cos(a))<.05)return xg;const yl=e.y+Math.tan(a)*dx,pl=clamp(Math.abs(yl-CFD.GC)/(CFD.GH/2),0,1);return clamp(xg*(.7+.9*pl*pl)+.04*pl,.02,.98)};
@@ -61,7 +61,7 @@ function cmMatchStats(M){
       case"offside":s.off++;break;
       case"miscontrol":loss(e.p,e);break}}
   // ratings
-  const out=[];const avgD=[0,1].map(t=>{const a=M.ps.filter(p=>p.t===t&&!p.gk);return a.reduce((x,p)=>x+S[p.id].dist,0)/Math.max(1,a.length)});
+  const out=[];/* time on the pitch: subs and the men they replaced are judged on their own minutes */const onT=p=>Math.max(1,(p.offT??p.redT??Math.max(CFD.DUR,M.clock))-(p.subIn||0)),avgD=[0,1].map(t=>{const a=M.ps.filter(p=>p.t===t&&!p.gk&&onT(p)>30);return a.reduce((x,p)=>x+S[p.id].dist/onT(p),0)/Math.max(1,a.length)});
   for(const p of M.ps){const s=S[p.id],g=CST_GROUP(p),gf=M.score[p.t],ga=M.score[1-p.t],res=gf>ga?1:gf<ga?-1:0;let r=5.75+(g==="FW"?-.45:g==="MF"?.1:0);
     for(let i=0;i<s.goal;i++)r+=1.0+(1-Math.min(.9,s.xg/Math.max(1,s.goal)))*.25;
     r+=s.ast*.7+(s.key-s.ast)*.12+s.xa*.4+s.bcc*.12;
@@ -74,7 +74,7 @@ function cmMatchStats(M){
     r+=s.fouled*.03-s.fouls*.06-s.yc*.25-s.rc*1.4-s.off*.04-s.errShot*.35-s.errGoal*.85-s.og*.8;
     if(g==="GK"){r+=.25+s.save*.2+s.boxSave*.08+(s.xgot-s.ga)*.7+s.pkSave*.8+s.claim*.05+s.sweep*.06+(s.ga===0?.5:0)}
     else if(g==="DF"){r+=.25-s.ga*.12;if(s.ga===0)r+=.3}else if(g==="MF"&&p.ab==="DM"){r-=s.ga*.07;if(s.ga===0)r+=.15}
-    r+=res*.2;if(!p.gk&&!p.red)r+=clamp((s.dist/Math.max(1,avgD[p.t])-1)*.6,-.15,.15);
+    r+=res*.2;if(!p.gk&&p.red!==1&&onT(p)>30)r+=clamp((s.dist/onT(p)/Math.max(1e-6,avgD[p.t])-1)*.6,-.15,.15);s.min=Math.round(Math.min(onT(p),CFD.DUR)/CFD.DUR*90);s.subIn=p.subIn?Math.round(p.subIn/CFD.DUR*90):null;s.subOff=p.off?Math.round(p.offT/CFD.DUR*90):null;
     // like the rating sites, the scale gets harder to climb near the top and softer to fall near the bottom
     if(r>7)r=7+(r-7)*.62;else if(r<6)r=6-(6-r)*.85;
     s.xg=+s.xg.toFixed(2);s.xa=+s.xa.toFixed(2);s.xgFaced=+s.xgFaced.toFixed(2);s.xgot=+s.xgot.toFixed(2);
@@ -86,7 +86,7 @@ function cmMatchStats(M){
 const CST_COL=r=>r>=9?"#1f6feb":r>=8?"#0f8a3a":r>=7?"#5aa02c":r>=6.5?"#b5a000":r>=6?"#d98a00":"#d33";
 const CST_ESC=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CST_ORDER={GK:0,DF:1,DM:2,CM:3,WG:4,AM:5,FW:6};
-function cstRows(list){return list.slice().sort((a,b)=>(CST_ORDER[a.ab]??3)-(CST_ORDER[b.ab]??3)||b.r-a.r).map(x=>`<button class="pr${x.me?" me":""}" data-pid="${x.id}"><span class="ab">${CST_ESC(x.ab)}</span><span class="nm">${CST_ESC(x.name)}${x.potm?' <i class="potm">MOTM</i>':""}</span><span class="ga">${x.s.goal?"⚽".repeat(Math.min(3,x.s.goal)):""}${x.s.ast?"👟".repeat(Math.min(3,x.s.ast)):""}${x.s.rc?"🟥":x.s.yc?"🟨":""}</span><b class="rt" style="background:${CST_COL(x.r)}">${x.r.toFixed(1)}</b></button>`).join("")}
+function cstRows(list){return list.slice().sort((a,b)=>(CST_ORDER[a.ab]??3)-(CST_ORDER[b.ab]??3)||b.r-a.r).map(x=>`<button class="pr${x.me?" me":""}" data-pid="${x.id}"><span class="ab">${CST_ESC(x.ab)}</span><span class="nm">${CST_ESC(x.name)}${x.potm?' <i class="potm">MOTM</i>':""}</span><span class="ga">${x.s.goal?"⚽".repeat(Math.min(3,x.s.goal)):""}${x.s.ast?"👟".repeat(Math.min(3,x.s.ast)):""}${x.s.rc?"🟥":x.s.yc?"🟨":""}${x.s.subIn!=null?`<i class="sb in">▲${x.s.subIn}'</i>`:""}${x.s.subOff!=null?`<i class="sb out">▼${x.s.subOff}'</i>`:""}</span><b class="rt" style="background:${CST_COL(x.r)}">${x.r.toFixed(1)}</b></button>`).join("")}
 function cstTable(list,teams){return`<div class="prt">${[0,1].map(t=>`<div class="prc"><div class="prh"><i style="background:${CST_ESC(teams[t].color)}"></i>${CST_ESC(teams[t].name)}</div>${cstRows(list.filter(x=>x.t===t))}</div>`).join("")}</div>`}
 function cstDetail(x){const s=x.s,pc=(a,b)=>b?Math.round(a/b*100)+"%":"-",row=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
   const sec=(h,rows)=>`<div class="dsec"><h4>${h}</h4>${rows.join("")}</div>`;
@@ -99,6 +99,7 @@ function cstDetail(x){const s=x.s,pc=(a,b)=>b?Math.round(a/b*100)+"%":"-",row=(k
   ${sec("활동량",[row("뛴 거리",s.dist+"m"),row("전력질주 거리",s.sprint+"m"),row("최고 속도",s.top+"km/h")])}</div></div>`}
 const CST_CSS=`.prt{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}.prc{min-width:0}.prh{font-weight:700;margin:4px 0 6px;display:flex;align-items:center;gap:6px}.prh i{width:12px;height:12px;border-radius:50%;border:2px solid #000;display:inline-block}
 .pr{display:grid;grid-template-columns:30px 1fr auto 40px;align-items:center;gap:6px;width:100%;padding:6px 8px;margin:0 0 4px;border:2px solid #2b1f4f22;border-radius:10px;background:#fff;font:inherit;cursor:pointer;text-align:left;color:#2b1f4f}
+.pr .sb{font-style:normal;font-size:10px;font-weight:800;margin-left:2px}.pr .sb.in{color:#0f8a3a}.pr .sb.out{color:#d33}
 .pr:hover{border-color:#2b1f4f66}.pr.me{border-color:#ffb800;background:#fff8e1}.pr.sel{outline:3px solid #6c4bd8}.pr .ab{font-size:11px;font-weight:800;opacity:.7}.pr .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.pr .ga{font-size:12px;white-space:nowrap}
 .rt{display:inline-block;min-width:36px;text-align:center;color:#fff;border-radius:7px;padding:2px 0;font-weight:800;font-size:14px}.rt.big{font-size:26px;min-width:64px;padding:6px 0;border-radius:12px}
 .potm{font-style:normal;font-size:10px;font-weight:800;background:#2b1f4f;color:#ffd23f;border-radius:5px;padding:1px 4px;vertical-align:1px}

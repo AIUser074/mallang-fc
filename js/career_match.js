@@ -127,7 +127,33 @@ const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Ma
   {const fr=cRng((o.seed||1)*7+13);for(const p of M.ps){const src=p===M.me&&o.me?o.me:null;p.foot=src&&src.foot?src.foot:p.foot||(fr()<.24?"L":"R");const r=fr();p.wf=src&&src.wf?src.wf:p.wf||(r<.04?1:r<.36?2:r<.8?3:r<.96?4:5)}
     /* a manager puts a wide forward on the side his foot suits his job: one who is there to shoot comes inside onto his strong foot (inverted), one who is there to cross stays on his strong side */
     if(typeof CM_FOOTSIDE==="undefined"||CM_FOOTSIDE)for(const p of M.ps){if(p===M.me||p.gk||(o.me&&p===M.me))continue;const lv=p.av!=null?p.av:p.bv;if(!(p.pos==="wg"||((p.pos==="fw"||p.pos==="am")&&Math.abs(lv||0)>.5))||!lv)continue;const Rl=cRole(p),s=Math.sign(lv),inv=Rl.shoot+(Rl.invert?1:0)>=Rl.cross,invF=cSg(p.t)*s<0?"R":"L";p.foot=inv?invF:(invF==="R"?"L":"R")}}
+  /* the bench: five more, no re-entry (o.teams[t].bench = [{pos,var,st,name}] to set them; benchN/subs to change the numbers) */
+  if(typeof CM_SUBS==="undefined"||CM_SUBS){const br=cRng((o.seed||1)*11+29);for(let t=0;t<2;t++){const T=M.teams[t],ot=o.teams[t],lv=ot.lv||52,N=ot.benchN??5,sp=[...new Set((ot.shape||CSHAPE).map(x=>x.pos))];T.bench=[];T.subsLeft=ot.subs??5;T.subsMade=0;
+    for(let j=0;j<N;j++){const RB=ot.bench&&ot.bench[j],pos=RB?RB.pos:sp[j%sp.length],vr=RB&&RB.var?RB.var:CPOS[pos].vars[Math.floor(br()*2)].k,r=br();T.bench.push({id:100+t*10+j,pos,var:vr,st:RB?Object.assign({},RB.st):ot.flat?cFlat(ot.flat):cGen(pos,vr,lv-3+(br()-.5)*6,br),name:RB&&RB.name?RB.name:names[(ni++)%names.length],look:cLook(br,ot.color),foot:br()<.24?"L":"R",wf:r<.04?1:r<.36?2:r<.8?3:r<.96?4:5})}
+    for(const b of T.bench)if(b.st.int==null)b.st.int=Math.round(b.st.tac*.6+(b.st.vis??b.st.tac)*.4)}}
   CM=M;cmKickoff(0);return M}
+/* how good he is in that role: the same weights the role is built from */
+function cPosOvr(st,pos){const w=CW[pos]||{};let a=0,n=0;for(const [k] of CSTATS){const x=1+(w[k]||0);a+=(st[k]??50)*x;n+=x}return a/n}
+/* knocks: a contact (or a flat-out effort on empty legs) can hurt him - more likely the more tired he is */
+function cmHurt(p,load){const M=CM;if(!(typeof CM_INJ==="undefined"||CM_INJ)||!p||p.gk||p.red||p.inj)return;if(M_r()<load*(1+3*cFat(p))){p.inj=1;p.injT=M.clock;cmLog("injury",{p:p.id,tm:p.t,sta:+p.sta.toFixed(2)});if(typeof popup==="function")popup(p.x,p.y-90,"부상!","#ff5a6e")}}
+/* the manager at a stoppage: a hurt man comes off; a tired one comes off when a fresh man from the bench is worth more over the time that is left (fatigue costs him pace, touch and reactions - about a third of his game when spent) */
+function cmSubs(){const M=CM;if(!(typeof CM_SUBS==="undefined"||CM_SUBS))return;const now=M.clock,D=CFD.DUR;
+  for(const T of M.teams){if(!T.bench||!T.bench.length||T.subsLeft<=0)continue;let made=0;
+    const on=M.ps.filter(q=>q.t===T.i&&!q.gk&&!q.red);const cand=[];
+    for(const p of on){let best=null,bg=-1;for(const b of T.bench){const ob=cPosOvr(b.st,p.pos);if(ob>bg){bg=ob;best=b}}if(!best)continue;
+      if(p.inj){cand.push({p,b:best,g:9});continue}
+      const pl=Math.max(20,now-(p.subIn||0)),rp=Math.max(.0005,((M.half===2&&!(p.subIn>D/2)?1.15:1)-p.sta)/pl),dr=st=>(1.4-cS(st.sta)*.65),rb=rp*dr(best.st)/dr(p.st),op=cPosOvr(p.st,p.pos);
+      if(cmSubPlan(p.sta,rp,rb,op,bg,now,D)===0)cand.push({p,b:best,g:bg-op*(1-.3*cFat(p))})}
+    cand.sort((a,c)=>c.g-a.g);for(const c of cand){if(T.subsLeft<=0||made>=2)break;if(!T.bench.includes(c.b))continue;cmSub(T,c.p,c.b,c.p.inj?"부상":"체력");made++}}}
+/* the manager's projection: both men keep tiring at the rate this one has (the fresh man by his own engine), a breather at half-time; a tired man plays at about a third less when spent. Returns when a change is worth most: 0 = now, >0 = later, -1 = not at all */
+function cmSubPlan(sta,rp,rb,op,ob,now,D){const st=5,f=s=>clamp((.7-s)/.7,0,1);let keep=0;const P=[];let s=sta;for(let t=now;t<D;t+=st){if(t<D/2&&t+st>=D/2)s=Math.min(1,s+.15);P.push(s);keep+=op*(1-.3*f(s));s=Math.max(0,s-rp*st)}
+  let bestV=keep*(typeof CM_SUBM==="undefined"?1.03:CM_SUBM),bestK=-1;for(let k=0;k<P.length;k+=2){let v=0;for(let i=0;i<k;i++)v+=op*(1-.3*f(P[i]));let sb=1;for(let i=k;i<P.length;i++){const t=now+i*st;if(t<D/2&&t+st>=D/2)sb=Math.min(1,sb+.15);v+=ob*(1-.3*f(sb));sb=Math.max(0,sb-rb*st)}if(v>bestV+1e-9){bestV=v;bestK=k}}return bestK}
+function cmSub(T,out,b,why){const M=CM,B=M.ball,t=T.i;T.bench.splice(T.bench.indexOf(b),1);T.subsLeft--;T.subsMade++;
+  const p={id:b.id,t,gk:false,pos:out.pos,ab:out.ab,var:b.var,slot:out.slot,bu:out.bu,bv:out.bv,au:out.au,av:out.av,x:CFD.MX-cSg(t)*50,y:CFD.Y1-4,vx:0,vy:0,dir:{x:0,y:-1},st:b.st,dist:0,sta:1,s:"ok",until:0,human:false,look:b.look,name:b.name,br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false,cr:out.cr,pth:out.pth,pi:Object.assign({},out.pi),foot:b.foot,wf:b.wf,subIn:M.clock};
+  M.ps.push(p);out.red=2;out.off=1;out.offT=M.clock;if(B.own===out)B.own=null;if(B.held===out)B.held=null;if(B.to===out)B.to=null;out.x=CFD.MX+(t?60:-60)*(1+out.id%3);out.y=CFD.WH+260;out.vx=out.vy=0;out.br={};
+  if(out===M.me){out.human=false;M.meOff=2}
+  cmLog("sub",{tm:t,out:out.id,in:p.id,why,sta:+out.sta.toFixed(2)});M.subNote={t:M.clock,text:"🔁 "+out.name+" → "+p.name+(why==="부상"?" (부상)":"")};return p}
+
 // where the loose ball really goes: same physics as cmBallStep (air drag, bounce, ground drag), cached per frame
 function cmBallPath(){const M=CM,B=M.ball;let cu=B.curl||0;const sk=B.sk;const K0=M.bpK;if(M.bp&&K0&&K0.c===M.clock&&K0.vx===B.vx&&K0.vy===B.vy&&K0.vz===B.vz&&K0.x===B.x&&K0.cu===(B.curl||0))return M.bp;const key={c:M.clock,vx:B.vx,vy:B.vy,vz:B.vz,x:B.x,cu:B.curl||0};const P=[];let x=B.x,y=B.y,z=B.z,vx=B.vx,vy=B.vy,vz=B.vz,bn=B.bnc,land=null;const dt=1/30;
   for(let i=0;i<=(CM_GRAVON?120:75);i++){/* 4 s ahead: a high ball now hangs up to ~3 s */const t=i*dt;if(i%2===0)P.push({t,x,y,z});const air=z>0;const sp1=Math.hypot(vx,vy),fr=(CM_FRICON&&!air)?(sp1>0?gDec(sp1,dt)/sp1:0):Math.pow(air?.8:sk&&sp1>350?.62:CFR,dt);vx*=fr;vy*=fr;if(cu){const a=cu*dt,c=Math.cos(a),s2=Math.sin(a),nx=vx*c-vy*s2;vy=vx*s2+vy*c;vx=nx;cu*=Math.pow(B.cdk||.2,dt)}x+=vx*dt;y+=vy*dt;
@@ -210,7 +236,7 @@ const cReach=(p,vq,va,t)=>{const tau=cTau(p),tt=Math.max(0,t-.08);return vq*tt-(
 const cLag=(o,T,s)=>{const d=cDist(o,T)||1,va=Math.max(0,(o.vx*(T.x-o.x)+o.vy*(T.y-o.y))/d),deep=cU(o.t,T.x)<.3?.5:1;return cTau(o)*.85*deep*(1-Math.min(va,s)/s)};
 // an opponent racing for a spot, modelled like our own runners: he first has to see it (reaction), then accelerate from
 // the speed he already has toward it. (before, defenders were assumed at top speed at once, which killed every through ball)
-const cReact=o=>o.gk?.22:.14+(1-cIQx(o,"d"))*.12;
+const cReact=o=>o.gk?.22:.14+(1-cIQx(o,"d"))*.12+((typeof CM_FATR==="undefined"||CM_FATR)?cFat(o)*.07:0);/* a tired man is slower to react */
 function cOppTime(o,T,pad){const d=Math.max(0,cDist(o,T)-pad);if(d<=0)return cReact(o)*.5;const vq=o.gk?380:cmSpeed(o)*1.2,dl=cDist(o,T)||1,va=Math.max(0,(o.vx*(T.x-o.x)+o.vy*(T.y-o.y))/dl);
   let lo=0,hi=4;for(let k=0;k<14;k++){const mid=(lo+hi)/2;if(cReach(o,vq,va,mid)>=d)hi=mid;else lo=mid}return cReact(o)+hi+cTurnT(o,T)}
 // body orientation: a man facing the ball has to turn before he can sprint for space behind him (a full about-turn ~0.25-0.4 s);
@@ -257,7 +283,7 @@ function cm1v1(p){const M=CM;if(!p||p.gk)return false;const t=p.t,sg=cSg(t),gx=c
   for(const q of M.ps){if(q.t===t||q.gk||q.red)continue;const d=cDist(q,p);if(d<50)return false;if((typeof CM_1V1==="undefined"||CM_1V1)?/* only a man further from goal than him is out of it: at the byline the defenders level with him are still between him and the goal */Math.hypot(gx-q.x,CFD.GC-q.y)>Math.sqrt(L2)+10:(q.x-p.x)*sg<-10)continue;const s2=clamp(((q.x-p.x)*vx+(q.y-p.y)*vy)/L2,0,1);if(Math.hypot(q.x-(p.x+vx*s2),q.y-(p.y+vy*s2))<150)return false}
   return true}
 // kick-off: everybody home in their half, the taker on the spot
-function cmKickoff(t){const M=CM,B=M.ball;Object.assign(B,{x:CFD.MX,y:CFD.GC,z:0,vx:0,vy:0,vz:0,own:null,held:null,to:null,plan:null,curl:0,sk:false,rk:false});M.kick=null;M.open=null;
+function cmKickoff(t){const M=CM,B=M.ball;if(M.clock>1)cmSubs();Object.assign(B,{x:CFD.MX,y:CFD.GC,z:0,vx:0,vy:0,vz:0,own:null,held:null,to:null,plan:null,curl:0,sk:false,rk:false});M.kick=null;M.open=null;
   for(const p of M.ps){p.vx=p.vy=0;p.s="ok";p.offs=false;if(p.gk){p.x=cOX(p.t)+cSg(p.t)*30;p.y=CFD.GC;p.kst=0;p.hold0=0;p.kuntil=0;p.ksv=null;continue}
     const u=Math.min(.44,p.bu*.55),pos={x:cX(p.t,u),y:CFD.GC+p.bv*CFD.HH*.75};p.x=pos.x;p.y=pos.y;p.dir={x:cSg(p.t),y:0}}
   const tk=cmField(t).find(p=>p.pos==="fw")||cmField(t)[0];tk.x=CFD.MX-cSg(t)*26;tk.y=CFD.GC;
@@ -266,14 +292,14 @@ function cmKickoff(t){const M=CM,B=M.ball;Object.assign(B,{x:CFD.MX,y:CFD.GC,z:0
 
 // ---------- restarts ----------
 const RS_NAME={ki:"킥인",ck:"코너킥",gk:"골킥",fk:"프리킥",pk:"페널티킥",ko:"킥오프"};
-function cmRestart(type,t,x,y,taker,instant){const M=CM,B=M.ball;M.dbl=null;M.phase="restart";Object.assign(B,{x,y,z:0,vx:0,vy:0,vz:0,own:null,held:null,plan:null,curl:0,sk:false,rk:false});for(const g of M.ps)if(g.gk){g.kst=0;g.hold0=0}
+function cmRestart(type,t,x,y,taker,instant){const M=CM,B=M.ball;M.dbl=null;M.phase="restart";cmSubs();if(taker&&taker.red)taker=null;Object.assign(B,{x,y,z:0,vx:0,vy:0,vz:0,own:null,held:null,plan:null,curl:0,sk:false,rk:false});for(const g of M.ps)if(g.gk){g.kst=0;g.hold0=0}
   if(!taker){if(type==="gk"&&!M.teams[t].gk.red)taker=M.teams[t].gk;else{const me=M.me&&!M.me.red&&M.me.t===t&&cDist(M.me,{x,y})<320?M.me:null;
     taker=me||cmField(t).slice().sort((a,c)=>cDist(a,{x,y})-cDist(c,{x,y}))[0];
     if(type==="pk"||type==="ck"||type==="fk"&&(typeof CM_FKW==="undefined"||CM_FKW)&&Math.hypot(cGX(t)-x,CFD.GC-y)<960&&Math.abs(y-CFD.GC)<Math.abs(cGX(t)-x)*.9){const best=cmField(t).slice().sort((a,c)=>(c.st.sho+c.st.com)-(a.st.sho+a.st.com))[0];taker=M.me&&!M.me.red&&M.me.t===t&&M.me===best?M.me:me||best}}}
   M.rs={type,t,x,y,taker,ready:false,t0:M.clock,readyT:0};if(M.open)cmResolve(type==="ki"||type==="gk"||type==="ck"?"out":"stop");cmLog("restart",{rs:type,tm:t,x:Math.round(x),y:Math.round(y)});for(const p of M.ps)p.offs=false;
   if(instant||type==="gk"){taker.x=x-cSg(t)*22*(type==="gk"?-1:1);taker.y=y}
   if(type==="pk"){for(const p of M.ps){if(p.gk||p===taker)continue;const bx=cGX(t)-cSg(t)*(CFD.BOXD+40);if((p.x-bx)*cSg(t)>0)p.x=bx-cSg(t)*(20+M_r()*60)}}
-  M.msg={text:RS_NAME[type],t:M.clock}}
+  M.msg={text:RS_NAME[type],t:M.clock};if(M.subNote&&M.clock-M.subNote.t<.05)M.msg.sub=M.subNote.text}
 function cmRestartTick(dt){const M=CM,rs=M.rs,B=M.ball,tk=rs.taker;
   // the taker walks to the ball (keeper: is already there)
   const back={x:rs.x-cSg(rs.t)*24,y:rs.y};if(rs.type==="ki")back.y=rs.y+(rs.y<CFD.GC?-22:22);if(rs.type==="ck")back.x=rs.x+(rs.x<CFD.MX?-18:18);
@@ -339,7 +365,7 @@ function cmAIRestart(p,rs){const t=p.t;
 const M_r=()=>CM.rnd(),cmNorm=v=>{const l=Math.hypot(v.x,v.y)||1;return{x:v.x/l,y:v.y/l}};
 
 // ---------- actions (shared by AI and me) ----------
-function cmSpeed(p){let v=(205+cS(p.st.pac)*50)*(.85+.15*Math.min(1,p.sta/.8));return v}
+function cmSpeed(p){let v=(205+cS(p.st.pac)*50)*(.85+.15*Math.min(1,p.sta/.8))*(p.inj?.7:1);return v}
 function cmRelease(p,vx,vy,vz,kind){const M=CM,B=M.ball;/* clearances and keeper kicks: struck as hard as before, launched at ~35° like a real hoof or punt (not the old flat 1 m arc) */if(CM_GRAVON&&kind==="x"&&vz>0){vz=Math.hypot(vx,vy)*.7}B.bnc=0;B.kickId=(B.kickId||0)+1;B.plan=null;B.curl=0;B.cdk=0;B.sk=kind==="s";B.own=null;B.last=p;B.lastT=p.t;B.vx=vx;B.vy=vy;B.vz=vz||0;B.z=Math.max(B.z,vz>0?1:0);B.rk=kind==="s";
   p.kLock=B.kickId;p.kLockT=M.clock+(kind==="x"?.28:.6);M.kick={by:p,kind,t:M.clock,x0:p.x,y0:p.y};if(M.rec){if(M.open)cmResolve("lost");const e=cmLog("kick",{k:kind,p:p.id,tm:p.t,x:Math.round(B.x),y:Math.round(B.y),v:Math.round(Math.hypot(vx,vy)),vz:Math.round(vz||0),rs:M.phase==="restart"?M.rs.type:null,to:B.to&&kind!=="s"?B.to.id:null});if(e&&kind==="s"){e.xg=cXG(p);e.hd=B.z>26?1:0;{const d=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y)/40;e.bc=e.xg>=.3||M._xgOne&&d<15&&!e.hd||M.phase==="restart"&&M.rs&&M.rs.type==="pk"?1:0}const K=M.teams[1-p.t].gk;e.kx=Math.round(K.x);e.ky=Math.round(K.y);e.kst=K.kst;e.ang=Math.round(Math.atan2(vy,vx)*100)/100}if(kind!=="x")M.open=e}
   if(M.phase==="restart"){const rt=M.rs.type;if(rt==="ko")M.koKick=M.clock;M.phase="play";M.rs=null;if(rt!=="ki"&&rt!=="ck"&&rt!=="gk"&&kind!=="s")cmMarkOffside(p)}
@@ -504,7 +530,7 @@ function cmTackleHit(p,pre){const M=CM,B=M.ball,o=B.own;
   if(dot<-.35&&!p.human&&M_r()<((typeof CM_DOG==="undefined"||CM_DOG)&&cmDogso(o,p)?.9+cIQx(p,"d")*.09:.55+cIQx(p,"d")*.43)){/* through on goal, a foul from behind is a red: he all but always pulls out */if(M.rec)M.log[M.log.length-1].res="whiff";return}// ended up behind him: a defender with any sense pulls out
   if(dot<-.35&&M_r()<.55){if(M.rec)M.log[M.log.length-1].res="foul";cmFoul(p,o,"뒤에서 태클");return}
   const sur=M.ps.filter(q=>q.t===p.t&&q!==p&&!q.gk&&!q.red&&cDist(q,o)<75).length*Math.max(.2,1.45-cS(o.st.ctl)*.6-cS(o.st.str)*.45),rd=p.rd&&p.rd.id===o.id&&M.clock<p.rd.until,ch=sur*.08+.3+(cS(p.st.tac)-cS(o.st.ctl))*.5+(far?.35:0)+(dot<-.35?-.2:0)+(dot>.4?.24*(1-pre)-.08*pre:0)+(rd?.45:0);
-  if(M.rec)M.log[M.log.length-1].res="pending";if(M_r()<ch){if(M.rec){const e=M.log[M.log.length-1];e.res="won";if(!M.ps.some(q=>q.t===p.t&&q!==p&&!q.gk&&!q.red&&(q.x-o.x)*cSg(o.t)>0))e.lm=1}p.br.won=M.clock;cmRelease(o,(p.x-o.x)*1.5+(M_r()-.5)*80,(p.y-o.y)*1.5+(M_r()-.5)*80,0,"x");B.last=p;B.lastT=p.t;o.clCd=M.clock+.6;if(p===M.me)M.stats.tkl++;if(o===M.me)M.stats.lost++;popup(p.x,p.y-80,rd?"읽었다!":"태클!",rd?"#ff8a80":"#fff");p.rd=null}
+  if(M.rec)M.log[M.log.length-1].res="pending";if(M_r()<ch){cmHurt(o,.006);if(M.rec){const e=M.log[M.log.length-1];e.res="won";if(!M.ps.some(q=>q.t===p.t&&q!==p&&!q.gk&&!q.red&&(q.x-o.x)*cSg(o.t)>0))e.lm=1}p.br.won=M.clock;cmRelease(o,(p.x-o.x)*1.5+(M_r()-.5)*80,(p.y-o.y)*1.5+(M_r()-.5)*80,0,"x");B.last=p;B.lastT=p.t;o.clCd=M.clock+.6;if(p===M.me)M.stats.tkl++;if(o===M.me)M.stats.lost++;popup(p.x,p.y-80,rd?"읽었다!":"태클!",rd?"#ff8a80":"#fff");p.rd=null}
   else{if(M.rec)M.log[M.log.length-1].res="lost";p.until=M.clock+cL3([.28,.34,.5],CM.teams[p.t].tac.press);p.s="slow"}}
 // one tackle button: close → a quick foot tackle, running at it from a bit further → slide in toward the ball
 function cmTackleAuto(p){const M=CM,B=M.ball,o=B.own;if(M.clock<p.tkCd||p.s!=="ok")return;const d=o&&o.t!==p.t?cDist(p,o):cDist(p,B);
@@ -527,7 +553,7 @@ function cmBook(by,cw){const M=CM;by.yc=(by.yc||0)+1;const card=by.yc>=2?"r2":"y
 function cmDogso(vic,by){const M=CM,t=vic.t,sg=cSg(t),gx=cGX(t),vx=gx-vic.x,vy=CFD.GC-vic.y,L2=vx*vx+vy*vy;if(L2>820*820||cU(t,vic.x)<.58)return false;if(vic.vx*sg<40&&!(M.ball.own===vic||cDist(M.ball,vic)<60))return false;
   for(const q of M.ps){if(q.t===t||q.gk||q===by||q.red)continue;if((q.x-vic.x)*sg<-20)continue;const s2=clamp(((q.x-vic.x)*vx+(q.y-vic.y)*vy)/L2,0,1);if(Math.hypot(q.x-(vic.x+vx*s2),q.y-(vic.y+vy*s2))<170)return false}return true}
 function cmSendOff(p){const M=CM,B=M.ball;p.red=1;p.redT=M.clock;if(B.own===p)B.own=null;if(B.held===p)B.held=null;p.x=CFD.MX+(p.t?60:-60)*(1+p.id%3);p.y=CFD.WH+260;p.vx=p.vy=0;p.br={};if(p===M.me){p.human=false;M.meOff=1}}
-function cmFoul(by,vic,why){const M=CM,t=vic.t,sg=cSg(t),inBox=Math.abs(vic.x-cGX(t))<CFD.BOXD&&Math.abs(vic.y-CFD.GC)<CFD.BOXH;why=why||"파울";
+function cmFoul(by,vic,why){cmHurt(vic,.03);const M=CM,t=vic.t,sg=cSg(t),inBox=Math.abs(vic.x-cGX(t))<CFD.BOXD&&Math.abs(vic.y-CFD.GC)<CFD.BOXH;why=why||"파울";
   // how bad was it? the referee reads the situation, not just the contact
   const sp=Math.hypot(vic.vx,vic.vy),fwd=vic.vx*sg>80,dogso=cmDogso(vic,by),hard=/뒤에서/.test(why)&&(sp>220||/슬라이딩/.test(why))&&M_r()<.7,prom=cU(t,vic.x)>.55&&fwd&&sp>200;
   let card=null,cw="";if(dogso){card=inBox?"y":"r";cw="명백한 득점 기회 저지"}else if(why==="전술적 파울"){card="y";cw="역습 저지"}else if(hard){card="y";cw="위험한 "+why}else if(/슬라이딩/.test(why)&&sp>230&&M_r()<.5){card="y";cw="무모한 슬라이딩"}else if(prom&&M_r()<.4){card="y";cw="유망한 공격 저지"}
@@ -610,10 +636,10 @@ function cmContact(dt){const M=CM,B=M.ball,o=B.own;cmDblTick();cmBaitTick(dt);cm
 function cmMove(dt){const M=CM;
   for(const p of M.ps){if(p.gk)continue;if(p.red){p.vx=p.vy=0;p.x=CFD.MX+(p.t?60:-60)*(1+p.id%3);p.y=CFD.WH+260;continue}
     if(p.s!=="ok"&&M.clock>p.until)p.s="ok";
-    const own=M.ball.own===p;let sp=cmSpeed(p)*(own?(.78+cS(p.st.dri)*.12):1)*(M.clock<(p.csT||0)?1-p.cs:1),spr=p.spr&&p.sta>.05&&p.s==="ok";
+    const own=M.ball.own===p;let sp=cmSpeed(p)*(own?(.78+cS(p.st.dri)*.12):1)*(M.clock<(p.csT||0)?1-p.cs:1),spr=p.spr&&p.sta>.05&&p.s==="ok"&&!p.inj;
     if((typeof CM_CRUISE==="undefined"||CM_CRUISE)&&!own){/* running without the ball: a sustainable run is well under top speed; flat out (same top speed as before) is the sprint */sp*=spr?1.3:.78}else if(spr)sp*=own?1.25:1.3;
     {const v0=205+cS(p.st.pac)*50,f=Math.hypot(p.vx,p.vy)/v0,acc=Math.hypot(p.vx-(p.pvx||0),p.vy-(p.pvy||0))/Math.max(dt,1e-3),ss=cS(p.st.sta);p.pvx=p.vx;p.pvy=p.vy;
-      const drain=((spr?.008:0)+.012*Math.pow(Math.max(0,f-.4),1.3)+.000004*Math.max(0,acc-250))*(1.4-ss*.65)*.65,/* most men can still run at the end; the fit ones still have more */rec=f<.4?(.01*(1-f/.4)+.002)*(.75+ss*.5):0;
+      const drain=((spr?.008:0)+.012*Math.pow(Math.max(0,f-.4),1.3)+.000004*Math.max(0,acc-250))*(1.4-ss*.65)*.65*((typeof CM_FATK==="undefined")?1.7:CM_FATK),/* most men can still run at the end; the fit ones still have more */rec=f<.4?(.01*(1-f/.4)+.002)*(.75+ss*.5):0;
       p.sta=clamp(p.sta+(rec-drain)*dt,0,1)}
     if(p.s==="slow")sp*=.5;
     if(p.s==="slide"){const k=Math.pow(.2,dt);p.vx*=k;p.vy*=k;if(M.clock>p.until){p.s="down";p.until=M.clock+.45}}

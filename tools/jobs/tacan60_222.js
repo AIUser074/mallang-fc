@@ -11,7 +11,7 @@ function mST(){const N1={tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,lin
 
 function perMatch(idx){const [a,c]=MP[Math.floor(idx/MATRIX_N)],i=idx%MATRIX_N,ST=mST(),mk=(k,col)=>({name:k,color:col,phil:"pulse",tac:ST[k].tac,shape:CSHAPES["2-2-2"],pi:ST[k].pi,lv:75,flat:75});
   const sw=i%2,A=mk(a,"#fff"),B=mk(c,"#000");const m=runMatch({seed:1200+i*17,rec:true,me:null,teams:sw?[B,A]:[A,B]});
-  const tm=id=>Math.floor(id/10),S=[0,1].map(t=>({tac:m.teams[t].name,gf:m.score[t],ga:m.score[1-t],own:0,smp:0,pa:0,po:0,ta:0,tok:0,la:0,lok:0,ca:0,cok:0,sh:0,sot:0,xg:0,bc:0,
+  const tm=id=>(Math.floor(id/10)%10),S=[0,1].map(t=>({tac:m.teams[t].name,gf:m.score[t],ga:m.score[1-t],own:0,smp:0,pa:0,po:0,ta:0,tok:0,la:0,lok:0,ca:0,cok:0,sh:0,sot:0,xg:0,bc:0,
     lossD:0,lossM:0,lossA:0,winD:0,winM:0,winA:0,tkW:0,tkT:0,foul:0,card:0,turn:0,turnOk:0,skill:0,skillOk:0,
     gSrc:{set:0,fast:0,mid:0,slow:0},gWin:{D:0,M:0,A:0,set:0},gT:[0,0,0,0],xgT:[0,0,0,0],shDist:0,dist:0,sta:0,hiRecShot:0}));
   const L=m.log,u=(t,x)=>cU(t,x);let poss=-1;const lastWin=[{t:-99,z:"set"},{t:-99,z:"set"}];

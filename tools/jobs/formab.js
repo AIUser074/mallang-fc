@@ -4,7 +4,7 @@ function perMatch(idx){const fi=Math.floor(idx/FB_N),i=idx%FB_N,A={name:"F",colo
   const m=runMatch({seed:1200+i*17,rec:true,me:null,teams:sw?[B,A]:[A,B]});const a=sw?1:0,o=1-a;const r={fi,pts:m.score[a]>m.score[o]?3:m.score[a]===m.score[o]?1:0,gf:m.score[a],ga:m.score[o],xg:0,oxg:0,sh:0,osh:0,own:0,tot:0,boxA:0,nA:0,behD:0,nD:0,rgH:0};
   for(const e of m.log){if(e.type==="kick"&&e.k==="s"){if(e.tm===a){r.sh++;r.xg+=e.xg||0}else{r.osh++;r.oxg+=e.xg||0}}if(e.type==="recov"&&e.tm===a&&cU(a,e.x)>.5)r.rgH++}
   const I=[];m.ps.forEach((p,j)=>{if(p.t===a&&!p.gk)I.push(j)});const gxO=cGX(a);
-  for(const row of m.smp){if(!row[5])continue;const ow=row[4]>=0?Math.floor(row[4]/10):-1;if(ow<0)continue;r.tot++;if(ow===a){r.own++;if(cU(a,row[1])>.6){r.nA++;r.boxA+=I.filter(j=>Math.abs(row[6+2*j]-gxO)<CFD.BOXD+60&&Math.abs(row[7+2*j]-CFD.GC)<CFD.BOXH).length}}
+  for(const row of m.smp){if(!row[5])continue;const ow=row[4]>=0?(Math.floor(row[4]/10)%10):-1;if(ow<0)continue;r.tot++;if(ow===a){r.own++;if(cU(a,row[1])>.6){r.nA++;r.boxA+=I.filter(j=>Math.abs(row[6+2*j]-gxO)<CFD.BOXD+60&&Math.abs(row[7+2*j]-CFD.GC)<CFD.BOXH).length}}
     else{if(cU(a,row[1])<.5){r.nD++;r.behD+=I.filter(j=>cU(a,row[6+2*j])<cU(a,row[1])).length}}}
   r.poss=r.own/Math.max(1,r.tot);r.boxA=r.nA?r.boxA/r.nA:0;r.behD=r.nD?r.behD/r.nD:0;return r}
 function reduce(R){return FN.map((f,fi)=>{const a=R.filter(r=>r.fi===fi),n=a.length;if(!n)return "";const m=k=>a.reduce((s,r)=>s+r[k],0)/n;
