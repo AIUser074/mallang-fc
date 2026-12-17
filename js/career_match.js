@@ -177,12 +177,14 @@ function cmLongArc(t,f,tg){if(!CM_GRAVON)return 0;const l=Math.hypot(tg.x-f.x,tg
 function cmLongEdge(t,q,tg,lob){const l=cDist(CM.ball,tg),T=cmArcT(l,lob||0),re=Math.max(0,cDist(q,tg)-20)/cmSpeed(q);let de=9;for(const o of CM.ps){if(o.t===t||o.red)continue;if(o.gk&&!(Math.abs(tg.x-cOX(o.t))<CFD.BOXD&&Math.abs(tg.y-CFD.GC)<CFD.BOXH))continue;de=Math.min(de,Math.max(0,cDist(o,tg)-30)/(o.gk?380:cmSpeed(o))+.25)}return Math.min(de,T+.4)-Math.max(re,T*.5)}
 // football brain = average of all attributes (all-99 -> near-perfect reading of the game)
 // stat scale: 30 = university bench, 99 = Messi/Ronaldo
-function cS(v){return clamp(((v??50)-30)/69,-.2,1)}
+/* the floor (CM_FLOOR): every man on the pitch is a professional, so below 60 the stats close up - a 45 is a weak pro, not a beginner. Same rule for skills and for judgement */
+function cFl(v){v=v??50;return (typeof CM_FLOOR==="undefined"||CM_FLOOR)&&v<60?60-(60-v)*.6:v}
+function cS(v){return clamp((cFl(v)-30)/69,-.2,1)}
 function cRamp(v,lo,hi){return clamp((v-lo)/(hi-lo),0,1)}
 // game reading split by domain, each from the stats that belong to it (0.3..0.99):
 // a = attacking reads (pass choice, vision, runs), c = on-ball choices (dribble/hold/shoot), d = defensive reads (line, runners, shifting), r = reaction
-function cIQx(p,k){const S=p.st,v=k==="a"?S.vis*.45+S.spa*.25+S.lpa*.1+S.com*.2:k==="c"?S.dri*.35+S.ctl*.35+S.com*.3:k==="d"?(S.int??S.tac)*.35+S.tac*.15+S.com*.2+S.vis*.15+S.hea*.15:S.com*.65+S.vis*.35;return clamp(v/100,.3,.99)}
-function cIQ(p){if(p.iq==null){let s=0,n=0;for(const [k] of CSTATS){s+=p.st[k]||50;n++}p.iq=clamp(s/n/100,.3,.99)}return p.iq}
+function cIQx(p,k){const S=p.st,v0=k==="a"?S.vis*.45+S.spa*.25+S.lpa*.1+S.com*.2:k==="c"?S.dri*.35+S.ctl*.35+S.com*.3:k==="d"?(S.int??S.tac)*.35+S.tac*.15+S.com*.2+S.vis*.15+S.hea*.15:S.com*.65+S.vis*.35,v=cFl(v0);return clamp(v/100,.3,.99)}
+function cIQ(p){if(p.iq==null){let s=0,n=0;for(const [k] of CSTATS){s+=p.st[k]||50;n++}p.iq=clamp(cFl(s/n)/100,.3,.99)}return p.iq}
 // is the human actually doing the job the bots would hand him? (bots must not wait on a player who isn't coming)
 function cmHumanOn(h,tg,rad){if(!h.human)return true;if(cDist(h,tg)<rad)return true;const sp=Math.hypot(h.vx,h.vy);if(sp<120)return false;return((tg.x-h.x)*h.vx+(tg.y-h.y)*h.vy)/(sp*(cDist(h,tg)||1))>.6}
 // the referee lets a live attack finish before blowing for half/full time (up to a few seconds)
