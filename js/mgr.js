@@ -2,7 +2,7 @@
    The same world, season, owners and engine as the player mode. I am a club's manager: I pick the shape, the eleven and the way
    we play, I buy and sell inside the owner's budget, I watch the match from the touchline and change it (instructions, substitutions),
    and the owner judges me on the table like any other manager. */
-const MG_TAC=[["press","압박",-1,3,["내려서","낮게","보통","높게","전방"]],["tempo","템포",0,2,["느리게","보통","빠르게"]],["line","라인",0,2,["깊게","보통","높게"]],
+const MG_TAC=[["press","압박",-1,3,["내려서","낮게","보통","높게","전방"]],["tempo","템포",0,2,["느리게","보통","빠르게"]],["line","라인",0,1,["낮게","중간"]],
   ["width","폭",0,2,["좁게","보통","넓게"]],["thru","스루",-1,3,["아주 적게","적게","보통","자주","아주 자주"]],["shoot","슈팅",-1,3,["아주 적게","적게","보통","자주","아주 자주"]]];
 const MG_POS=["all","gk","df","cm","wg","am","fw"];
 function mgOn(){return APP.W&&APP.W.mode==="manager"}
@@ -12,12 +12,12 @@ function mgWin(W){return !W.seasonOver&&(W.week<=2||(W.week>=10&&W.week<=11))}
 function mgPos(p){return p.pos==="gk"?"GK":CPOS[p.pos].ab}
 
 /* ---------- my eleven: what I set, checked against who is fit; anything missing filled the way any manager would ---------- */
-function mgrXI(W,cid){const c=W.clubs[cid],X=W.me&&W.me.xi;const base=sPickXI(W,cid,{noMgr:1});if(!X||X.shape!==c.shape)return base;
-  const ok=id=>{const p=W.players[id];return p&&p.club===cid&&!(p.inj>0)&&!p.susp};const sh=sShape(c),used=new Set();
+function mgrXI(W,cid){const c=W.clubs[cid];let X=W.me&&W.me.xi;const base=sPickXI(W,cid,{noMgr:1});if(!X||X.shape!==c.shape){if(!(W.me&&W.me.rot))return base;X={shape:c.shape,gk:base.gk&&base.gk.id,slots:base.slots.map(p=>p?p.id:null)}}
+  const rot=W.me.rot||0,ok0=id=>{const p=W.players[id];return p&&p.club===cid&&!(p.inj>0)&&!p.susp},ok=id=>ok0(id)&&!(rot&&W.players[id].fit<rot&&W.players[id].pos!=="gk");const sh=sShape(c),used=new Set();
   const gk=ok(X.gk)?W.players[X.gk]:base.gk;used.add(gk.id);const slots=sh.map((s,i)=>{const id=X.slots[i];if(id&&ok(id)&&!used.has(id)){used.add(id);return W.players[id]}return null});
   const pool=c.squad.map(id=>W.players[id]).filter(p=>ok(p.id)&&!used.has(p.id)&&p.pos!=="gk");
   slots.forEach((p,i)=>{if(p)return;let best=null,bv=-1e9;for(const q of pool){if(used.has(q.id))continue;const v=sSlotVal(q,sh[i].pos)*sCond(q);if(v>bv){bv=v;best=q}}if(best){used.add(best.id);slots[i]=best}});
-  const rest=c.squad.map(id=>W.players[id]).filter(p=>ok(p.id)&&!used.has(p.id));const bench=rest.filter(p=>p.pos!=="gk").sort((a,b)=>wOvr(b)-wOvr(a)).slice(0,4);const g2=rest.find(p=>p.pos==="gk");if(g2)bench.push(g2);else{const q=rest.find(p=>!bench.includes(p)&&p.pos!=="gk");if(q)bench.push(q)}
+  const rest=c.squad.map(id=>W.players[id]).filter(p=>ok0(p.id)&&!used.has(p.id));const bench=rest.filter(p=>p.pos!=="gk").sort((a,b)=>wOvr(b)-wOvr(a)).slice(0,4);const g2=rest.find(p=>p.pos==="gk");if(g2)bench.push(g2);else{const q=rest.find(p=>!bench.includes(p)&&p.pos!=="gk");if(q)bench.push(q)}
   const why={};for(const p of c.squad.map(id=>W.players[id]))if(!used.has(p.id)&&!bench.includes(p))why[p.id]=p.inj>0?`부상 · ${p.inj}주`:"명단 제외";
   return{gk,slots,bench,why}}
 
@@ -70,16 +70,47 @@ function mgrHome(){APP.tab="home";const W=APP.W;if(W.me.fired)return mgrFired();
    <div class="panel"><h2>리그 소식</h2><div class="news">${W.news.slice(0,6).map(n=>`<div><span class="dim">${n.s}시즌 ${n.wk}주</span> ${esc(n.text)}</div>`).join("")||`<div class="dim">—</div>`}</div></div></div>
    <div class="stack"><h2 style="margin:0">이번 주</h2>${cards||`<div class="card dim">—</div>`}<div class="panel"><h2>순위</h2>${appTable(T,6)}</div></div></div></div>`;APP.note=null;mgPaint()}
 
-/* ---------- tactics: shape, eleven, style ---------- */
-function mgrTac(){APP.tab="tac";const W=APP.W,c=mgClub(),L=sPickXI(W,c.id),sh=sShape(c),tac=mgTacNow(c),sel=APP.mslot;
-  const slot=(p,u,v,key,ab)=>`<button class="mslot ${sel===key?"on":""}" data-mslot="${key}" style="left:${u}%;top:${v}%">${p?`<canvas data-mpv="${p.id}" data-nobg="1" width="40" height="40"></canvas><b>${esc(typeof nmShort==="function"&&p.nat!=="KR"?nmShort(p.name):p.name)}</b><small>${ab} <span class="num">${Math.round(sSlotVal(p,key==="gk"?"gk":sh[+key].pos))}</span></small>`:`<b>?</b>`}</button>`;
-  const field=`<div class="mpitch">${slot(L.gk,6,50,"gk","GK")}${sh.map((s,i)=>slot(L.slots[i],6+s.u*88,50+s.v*42,String(i),s.ab||CPOS[s.pos].ab)).join("")}</div>`;
-  let pick="";if(sel!=null){const pos=sel==="gk"?"gk":sh[+sel].pos,cur=sel==="gk"?L.gk:L.slots[+sel];const cand=c.squad.map(id=>W.players[id]).filter(p=>(pos==="gk")===(p.pos==="gk")).sort((a,b)=>sSlotVal(b,pos)-sSlotVal(a,pos));
-    pick=`<div class="panel"><h2>${pos==="gk"?"GK":CPOS[pos].ab}</h2>${cand.map(p=>`<button class="mcand ${cur&&cur.id===p.id?"on":""}" data-mput="${p.id}" ${p.inj>0?"disabled":""}><canvas data-mpv="${p.id}" width="34" height="34" style="border-radius:6px"></canvas><span class="nm">${esc(p.name)}</span>${appPosChip(p.pos)}<span class="num">${Math.round(sSlotVal(p,pos))}</span><div class="meter" style="width:46px"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"var(--win)":p.fit>.6?"var(--draw)":"var(--loss)"}"></i></div>${p.inj>0?"🩹":appMood(p)}</button>`).join("")}</div>`}
-  appRoot.innerHTML=mgrTop()+`<div class="page"><div class="grid"><div class="stack"><div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(c.shape)}</h2><button class="btn" data-m="autoxi">🎲 자동</button></div>${field}</div>
-   <div class="panel"><h2>포메이션</h2><div class="trow">${W_SHAPES.map(s=>`<button class="tbtn" data-mshape="${esc(s)}" style="${s===c.shape?"border-color:var(--club)":""}">${appMiniShape(s,s===c.shape)}<small>${esc(s)}</small></button>`).join("")}</div></div></div>
-   <div class="stack">${pick}<div class="panel"><h2>스타일</h2><div class="trow">${["pulse","carousel","counter","pivo"].concat(Object.keys(CPHIL).filter(k=>!["pulse","carousel","counter","pivo"].includes(k))).filter((k,i,a)=>a.indexOf(k)===i).map(k=>`<button class="tbtn ${c.phil===k?"on":""}" data-mphil="${k}"><small>${esc(CPHIL[k].n||k)}</small></button>`).join("")}</div>
-   <div style="margin-top:12px">${MG_TAC.map(([k,n,lo,hi,lab])=>`<div class="mtac"><span>${n}</span><div class="seg">${lab.map((t,j)=>{const v=lo+j;return`<button class="${(tac[k]??1)===v?"on":""}" data-mtac="${k}" data-v="${v}">${t}</button>`}).join("")}</div></div>`).join("")}</div></div></div></div></div>`;mgPaint()}
+/* ---------- tactics: 라인업 · 배치 · 팀 지시 · 개인 지시 ---------- */
+const MG_TG=[["⚽","공격 시",["tempo","pas","chan","side","width","runs","thru","cross","crt","crp","shoot","combo","screen","pivot","overload","rotate","crea"]],
+  ["🛡️","수비 시",["press","line","mark","dbl","tkl","trap","fin","xdef","foul","rest"]],["🔄","전환",["trans","cpress","gkd"]],["🧤","키퍼·세트피스·운영",["gkplay","setp","state"]]];
+function mgTacVal(k,j){return CTAC_5[k]?j-1:j}
+function mgTC(c){const W=APP.W;W.me.tc=W.me.tc||{};const S=sShape(c);if(!W.me.tc[c.shape]||W.me.tc[c.shape].def.length!==S.length)W.me.tc[c.shape]={def:S.map(s=>({u:s.u,v:s.v})),atk:S.map(s=>({u:s.au??s.u,v:s.av??s.v}))};return W.me.tc[c.shape]}
+function mgSlotFit(p,pos){const v=sSlotVal(p,pos),o=wOvr(p);return v>=o-1?"g":v>=o-6?"y":"r"}
+function mgrTac(){APP.tab="tac";const W=APP.W,c=mgClub(),sub=APP.tsub||"line";
+  const tabs=[["line","🧩 라인업"],["board","📐 배치"],["team","🎛️ 팀 지시"],["pi","👤 개인 지시"]];
+  const head=`<div class="tsubs">${tabs.map(([k,n])=>`<button class="tbtn wide ${sub===k?"on":""}" data-tsub="${k}"><small style="font-size:14px">${n}</small></button>`).join("")}</div>`;
+  let body=sub==="board"?mgBoardHTML(W,c):sub==="team"?mgTeamHTML(W,c):sub==="pi"?mgPiHTML(W,c):mgLineHTML(W,c);
+  appRoot.innerHTML=mgrTop()+`<div class="page">${head}${body}</div>`;mgPaint();if(sub==="board")mgBoardWire(c)}
+function mgPitchSlots(W,c,L,opt){const sh=sShape(c),T=mgTC(c),sel=APP.mslot,pos=opt&&opt.atk?T.atk:T.def;
+  const slot=(p,u,v,key,ab)=>{const fit=p?(key==="gk"?"g":mgSlotFit(p,sh[+key].pos)):"r",piN=key!=="gk"&&W.me.pi&&W.me.pi[+key]?Object.values(W.me.pi[+key]).filter(x=>x).length:0;
+    return`<button class="mslot ${sel===key?"on":""}" data-mslot="${key}" style="left:${u}%;top:${v}%">${p?`<canvas data-mpv="${p.id}" data-nobg="1" width="40" height="40" class="f-${fit}"></canvas><i class="fitbar"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"#5fe08a":p.fit>.6?"#ffd23f":"#ff6b6b"}"></i></i><b>${esc(p.nat!=="KR"&&typeof nmShort==="function"?nmShort(p.name):p.name)}</b><small>${ab} <span class="num">${Math.round(key==="gk"?wOvr(p):sSlotVal(p,sh[+key].pos))}</span>${piN?` · 👤${piN}`:""}</small>`:`<b>?</b>`}</button>`};
+  return`<div class="mpitch">${slot(L.gk,5,50,"gk","GK")}${sh.map((s,i)=>slot(L.slots[i],5+pos[i].u*90,50+pos[i].v*42,String(i),s.ab||CPOS[s.pos].ab)).join("")}</div>`}
+function mgLineHTML(W,c){const L=sPickXI(W,c.id),sh=sShape(c),sel=APP.mslot;let pick="";
+  if(sel!=null){const pos=sel==="gk"?"gk":sh[+sel].pos,cur=sel==="gk"?L.gk:L.slots[+sel];const cand=c.squad.map(id=>W.players[id]).filter(p=>(pos==="gk")===(p.pos==="gk")).sort((a,b)=>sSlotVal(b,pos)*sCond(b)-sSlotVal(a,pos)*sCond(a));
+    pick=`<div class="panel"><h2>${pos==="gk"?"GK":CPOS[pos].ab}</h2>${cand.map(p=>`<button class="mcand ${cur&&cur.id===p.id?"on":""}" data-mput="${p.id}" ${p.inj>0?"disabled":""}><canvas data-mpv="${p.id}" width="34" height="34" style="border-radius:6px"></canvas><span class="nm">${esc(p.name)}</span>${appPosChip(p.pos)}<span class="fitdot f-${pos==="gk"?"g":mgSlotFit(p,pos)}"></span><span class="num">${Math.round(sSlotVal(p,pos))}</span><div class="meter" style="width:46px"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"var(--win)":p.fit>.6?"var(--draw)":"var(--loss)"}"></i></div>${p.inj>0?"🩹":appMood(p)}</button>`).join("")}</div>`}
+  const rt=W.me.rot??0;
+  return`<div class="grid"><div class="stack"><div class="panel"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0">${esc(c.shape)}</h2><div class="row" style="gap:6px"><button class="btn" data-m="autoxi">🎲 자동</button></div></div>${mgPitchSlots(W,c,L)}
+   <div class="bench">${L.bench.map(p=>`<span class="bch" data-pp="${p.id}"><canvas data-mpv="${p.id}" width="30" height="30" style="border-radius:6px"></canvas>${appPosChip(p.pos)}<span class="num">${wOvr(p)}</span></span>`).join("")}</div></div>
+   <div class="panel"><h2>포메이션</h2><div class="trow">${W_SHAPES.map(s=>`<button class="tbtn ${s===c.shape?"on":""}" data-mshape="${esc(s)}">${appMiniShape(s,s===c.shape)}<small>${esc(s)}</small></button>`).join("")}</div></div></div>
+   <div class="stack">${pick}<div class="panel"><h2>🔄 로테이션</h2><div class="mtac"><span>휴식</span><div class="seg">${[["끔",0],["😴 70%↓",.7],["😴 80%↓",.8],["😴 90%↓",.9]].map(([n,v])=>`<button class="${rt===v?"on":""}" data-mrot="${v}">${n}</button>`).join("")}</div></div>
+    <div class="rotlist">${c.squad.map(id=>W.players[id]).filter(p=>p.pos!=="gk").sort((a,b)=>a.fit-b.fit).slice(0,6).map(p=>`<div class="row" style="gap:8px;align-items:center" data-pp="${p.id}">${appPosChip(p.pos)}<span style="flex:1">${esc(p.name)}</span><div class="meter" style="width:70px"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"var(--win)":p.fit>.6?"var(--draw)":"var(--loss)"}"></i></div>${rt&&p.fit<rt?"😴":""}</div>`).join("")}</div></div>
+   <div class="panel"><h2>스타일</h2><div class="trow">${Object.keys(CPHIL).map(k=>`<button class="tbtn ${c.phil===k?"on":""}" data-mphil="${k}"><small>${esc(CPHIL[k].n||k)}</small></button>`).join("")}</div></div></div></div>`}
+/* the board: drag each man where he stands without the ball and with it */
+function mgBoardHTML(W,c){const mode=APP.bmode||"def";return`<div class="grid"><div class="panel"><div class="row" style="gap:8px;margin-bottom:8px"><button class="tbtn wide ${mode==="def"?"on":""}" data-bmode="def"><small>🛡️ 수비 시</small></button><button class="tbtn wide ${mode==="atk"?"on":""}" data-bmode="atk"><small>⚽ 공격 시</small></button><button class="btn" data-m="breset">↺</button></div>
+   <svg viewBox="0 0 340 220" class="tboard" id="tboard"></svg></div><div class="panel"><h2>${esc(c.shape)}</h2>${mgPitchSlots(W,c,sPickXI(W,c.id),{atk:mode==="atk"})}</div></div>`}
+function mgBoardWire(c){const W=APP.W,T=mgTC(c),sh=sShape(c),mode=APP.bmode||"def",sv=document.getElementById("tboard"),col=c.color;if(!sv)return;
+  const BX=u=>14+u*312,BY=v=>110+v*92,BU=x=>(x-14)/312,BV=y=>(y-110)/92;
+  const draw=()=>{const L=mode==="atk"?T.atk:T.def;let g=`<rect x="14" y="18" width="312" height="184" rx="6" fill="#2f7a3a" stroke="#fff9"/><line x1="170" y1="18" x2="170" y2="202" stroke="#fff6"/><circle cx="170" cy="110" r="22" fill="none" stroke="#fff6"/><rect x="14" y="70" width="40" height="80" fill="none" stroke="#fff6"/><rect x="286" y="70" width="40" height="80" fill="none" stroke="#fff6"/><text x="322" y="32" font-size="11" fill="#fff" text-anchor="end">→</text>`;
+    if(mode==="atk")T.def.forEach((d,i)=>{g+=`<circle cx="${BX(d.u)}" cy="${BY(d.v)}" r="8" fill="${col}" opacity=".3"/><line x1="${BX(d.u)}" y1="${BY(d.v)}" x2="${BX(T.atk[i].u)}" y2="${BY(T.atk[i].v)}" stroke="#fff" stroke-dasharray="3 3" opacity=".7"/>`});
+    L.forEach((d,i)=>{g+=`<g data-i="${i}" style="cursor:grab"><circle cx="${BX(d.u)}" cy="${BY(d.v)}" r="13" fill="${col}" stroke="#000" stroke-width="2"/><text x="${BX(d.u)}" y="${BY(d.v)+4}" font-size="10" font-weight="700" text-anchor="middle" fill="${appInk(col)}" pointer-events="none">${sh[i].ab||CPOS[sh[i].pos].ab}</text></g>`});sv.innerHTML=g};draw();let drag=null;
+  sv.onpointerdown=e=>{const gE=e.target.closest("g[data-i]");if(!gE)return;drag=+gE.dataset.i;sv.setPointerCapture(e.pointerId);e.preventDefault()};
+  sv.onpointermove=e=>{if(drag==null)return;const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*340,y=(e.clientY-r.top)/r.height*220,d=(mode==="atk"?T.atk:T.def)[drag];d.u=Math.round(clamp(BU(x),.06,mode==="atk"?.92:.85)*100)/100;d.v=Math.round(clamp(BV(y),-.92,.92)*100)/100;draw()};
+  sv.onpointerup=sv.onpointercancel=()=>{if(drag!=null){drag=null;wSave(W);mgrTac()}}}
+function mgTeamHTML(W,c){const tac=mgTacNow(c);return`<div class="panel" style="margin-bottom:12px"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><b>스타일</b>${Object.keys(CPHIL).map(k=>`<button class="tbtn ${c.phil===k?"on":""}" data-mphil="${k}"><small>${esc(CPHIL[k].n||k)}</small></button>`).join("")}</div></div>
+  <div class="tgrid">${MG_TG.map(([ico,n,keys])=>`<div class="panel"><h2>${ico} ${n}</h2>${keys.filter(k=>CTAC_KEYS[k]).map(k=>{const [kn,opts]=CTAC_KEYS[k],cur=tac[k]??(CTAC_5[k]?1:0),changed=c.tac&&c.tac[k]!=null;return`<div class="mtac2"><span class="${changed?"chg":""}">${kn}</span><div class="seg">${opts.map((t,j)=>`<button class="${cur===mgTacVal(k,j)?"on":""}" data-mtac="${k}" data-v="${mgTacVal(k,j)}">${t}</button>`).join("")}</div></div>`}).join("")}</div>`).join("")}</div>`}
+function mgPiHTML(W,c){const L=sPickXI(W,c.id),sel=APP.mslot!=null&&APP.mslot!=="gk"?+APP.mslot:null,sh=sShape(c);W.me.pi=W.me.pi||[];
+  const ed=sel!=null?`<div class="panel"><h2>${sh[sel].ab||CPOS[sh[sel].pos].ab} · ${L.slots[sel]?esc(L.slots[sel].name):""}</h2>${Object.entries(CPI_KEYS).map(([k,[n,opts]])=>{const cur=(W.me.pi[sel]||{})[k]||0;return`<div class="mtac2"><span class="${cur?"chg":""}">${n}</span><div class="seg">${opts.map((t,j)=>`<button class="${cur===j?"on":""}" data-mpi="${k}" data-v="${j}">${t}</button>`).join("")}</div></div>`}).join("")}<button class="btn" data-m="piclr" style="margin-top:8px">↺</button></div>`:`<div class="panel dim">👆</div>`;
+  return`<div class="grid"><div class="panel">${mgPitchSlots(W,c,L)}</div><div class="stack">${ed}</div></div>`}
 function mgSetXI(fn){const W=APP.W,c=mgClub(),L=sPickXI(W,c.id);const X={shape:c.shape,gk:L.gk&&L.gk.id,slots:L.slots.map(p=>p?p.id:null)};fn(X);W.me.xi=X;wSave(W)}
 
 /* ---------- squad ---------- */
@@ -168,10 +199,12 @@ appRoot.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
   if(d.m==="play")return mgrPlay(false);if(d.m==="quick")return mgrPlay(true);if(d.m==="next")return mgrNextWeek();if(d.m==="press"){const A=APP.after,f=A.f,c=mgClub(),h=f.h===c.id,gf=h?f.g[0]:f.g[1],ga=h?f.g[1]:f.g[0];A.pressed=1;return mgrPress(gf>ga?"w":gf<ga?"l":"d")}
   if(d.m==="newseason"){sSeasonEnd(W);W.me.offers=null;W.me.xi=null;W.cards=(W.cbCards||[]).map(x=>({type:"info",k:`${x.ico} ${x.k}`,text:x.text}));W.cbCards=[];wSave(W);return mgrHome()}
   if(d.mmove){const c=mgClub();if(c){c.mgr=cbNewMgr(wRng(W.season*7),W,c);sNews(W,`${W.me.name} 감독, ${W.clubs[d.mmove].name}(으)로`,c.id)}W.me.offers=null;return mgrTake(d.mmove)}
+  if(d.tsub){APP.tsub=d.tsub;APP.mslot=null;return mgrTac()}if(d.bmode){APP.bmode=d.bmode;return mgrTac()}if(d.m==="breset"){const c=mgClub();delete W.me.tc[c.shape];wSave(W);return mgrTac()}
+  if(d.mrot!=null){W.me.rot=+d.mrot;wSave(W);return mgrTac()}if(d.mpi){const i=+APP.mslot;W.me.pi=W.me.pi||[];W.me.pi[i]=Object.assign({},W.me.pi[i]||{},{[d.mpi]:+d.v});wSave(W);return mgrTac()}if(d.m==="piclr"){W.me.pi[+APP.mslot]={};wSave(W);return mgrTac()}
   if(d.mslot!=null){APP.mslot=APP.mslot===d.mslot?null:d.mslot;return mgrTac()}
   if(d.mput){const id=d.mput,k=APP.mslot;mgSetXI(X=>{const i=k==="gk"?-1:+k;const prevGk=X.gk;if(i<0){X.gk=id;return}const j=X.slots.indexOf(id),cur=X.slots[i];X.slots[i]=id;if(j>=0&&j!==i)X.slots[j]=cur});APP.mslot=null;return mgrTac()}
   if(d.m==="autoxi"){W.me.xi=null;APP.mslot=null;wSave(W);return mgrTac()}
-  if(d.mshape){const c=mgClub();c.shape=d.mshape;c.mgr.shapes=[d.mshape,c.mgr.shapes[0]===d.mshape?c.mgr.shapes[1]:c.mgr.shapes[0]];W.me.xi=null;APP.mslot=null;wSave(W);return mgrTac()}
+  if(d.mshape){const c=mgClub();c.shape=d.mshape;c.mgr.shapes=[d.mshape,c.mgr.shapes[0]===d.mshape?c.mgr.shapes[1]:c.mgr.shapes[0]];W.me.xi=null;W.me.pi=[];APP.mslot=null;wSave(W);return mgrTac()}
   if(d.mphil){const c=mgClub();c.phil=d.mphil;c.mgr.phil=d.mphil;c.tac={};c.pi=null;wSave(W);return mgrTac()}
   if(d.mtac){const c=mgClub();c.tac=Object.assign({},c.tac||{},{[d.mtac]:+d.v});wSave(W);return mgrTac()}
   if(d.mpos){APP.mpos=d.mpos;return mgrMarket()}if(d.mbuy)return mgrBidScene(d.mbuy);if(d.msell)return mgrSell(d.msell);
@@ -238,3 +271,17 @@ function mgrPress(out){const W=APP.W,c=mgClub();scShow({bg:"press",L:{name:"기�
     {tone:"선수 칭찬",t:"선수들이 다 했습니다",go:()=>{for(const id of c.squad)W.players[id].morale=clamp(W.players[id].morale+.03,0,1);return{who:"L",text:"선수단 분위기가 좋아 보이네요.",chips:["😊 선수단 사기 ↑"],next:null}}},
     {tone:"책임",t:out==="l"?"제 책임입니다":"아직 갈 길이 멉니다",go:()=>{c.own.mood=clamp(c.own.mood+.03,0,1);return{who:"L",text:"냉정하시네요.",chips:["🏛️ 구단주 신뢰 ↑"],next:null}}},
     {tone:"쓴소리",t:"몇몇은 정신 차려야 합니다",go:()=>{for(const id of c.squad){const p=W.players[id];p.morale=clamp(p.morale+(p.pers&&p.pers.prof>60?.02:-.04),0,1)}return{who:"L",text:"선수들 반응이 궁금하네요.",chips:["💪 프로 선수 ↑","😠 나머지 ↓"],next:null}}}]}})}
+
+/* my club's match setup: my board positions, my player instructions */
+{const _tc=sTeamCfg;sTeamCfg=function(W,cid,L,meId){const o=_tc(W,cid,L,meId),c=W.clubs[cid];if(c&&c.mgr&&c.mgr.me&&W.me){if(W.me.tc&&W.me.tc[c.shape]){const T=W.me.tc[c.shape];o.shape=sShape(c).map((s2,i)=>Object.assign({},s2,T.def[i]||{}));o.shapeA=T.atk.map(a=>({u:a.u,v:a.v}))}o.pi=(W.me.pi||[]).map(x=>Object.assign({},x||{}))}return o}}
+(function(){const st=document.createElement("style");st.textContent=`
+#mfc .tbtn.wide{flex-direction:row;padding:8px 14px}
+#mfc .mslot canvas.f-g{box-shadow:0 0 0 2px #5fe08a}#mfc .mslot canvas.f-y{box-shadow:0 0 0 2px #ffd23f}#mfc .mslot canvas.f-r{box-shadow:0 0 0 2px #ff6b6b}#mfc .mslot.on canvas{box-shadow:0 0 0 4px #fff}
+#mfc .mslot .fitbar{display:block;width:34px;height:4px;border-radius:2px;background:#0006;overflow:hidden;margin-top:1px}#mfc .mslot .fitbar i{display:block;height:100%}
+#mfc .fitdot{width:10px;height:10px;border-radius:50%}#mfc .fitdot.f-g{background:#5fe08a}#mfc .fitdot.f-y{background:#ffd23f}#mfc .fitdot.f-r{background:#ff6b6b}
+#mfc .bench{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#mfc .bch{display:flex;align-items:center;gap:4px;background:var(--turf3);border-radius:8px;padding:3px 8px 3px 3px}
+#mfc .rotlist{display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:13px}
+#mfc .tsubs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px;max-width:560px}#mfc .tsubs .tbtn{justify-content:center;padding:8px 4px}@media(max-width:600px){#mfc .tsubs small{font-size:12px!important}}
+#mfc .tboard{width:100%;touch-action:none;user-select:none}
+#mfc .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+#mfc .mtac2{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;margin:7px 0;font-size:13px}#mfc .mtac2 .chg{color:#ffd23f}`;document.head.appendChild(st)})();
