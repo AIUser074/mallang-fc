@@ -83,7 +83,7 @@ function mgrTac(){APP.tab="tac";const W=APP.W,c=mgClub(),sub=APP.tsub||"line";
   appRoot.innerHTML=mgrTop()+`<div class="page">${head}${body}</div>`;mgPaint();if(sub==="board")mgBoardWire(c)}
 function mgPitchSlots(W,c,L,opt){const sh=sShape(c),T=mgTC(c),sel=APP.mslot,pos=opt&&opt.atk?T.atk:T.def;
   const slot=(p,u,v,key,ab)=>{const fit=p?(key==="gk"?"g":mgSlotFit(p,sh[+key].pos)):"r",piN=key!=="gk"&&W.me.pi&&W.me.pi[+key]?Object.values(W.me.pi[+key]).filter(x=>x).length:0;
-    return`<button class="mslot ${sel===key?"on":""}" data-mslot="${key}" style="left:${u}%;top:${v}%">${p?`<canvas data-mpv="${p.id}" data-nobg="1" width="40" height="40" class="f-${fit}"></canvas><i class="fitbar"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"#5fe08a":p.fit>.6?"#ffd23f":"#ff6b6b"}"></i></i><b>${esc(p.nat!=="KR"&&typeof nmShort==="function"?nmShort(p.name):p.name)}</b><small>${ab} <span class="num">${Math.round(key==="gk"?wOvr(p):sSlotVal(p,sh[+key].pos))}</span>${piN?` · 👤${piN}`:""}</small>`:`<b>?</b>`}</button>`};
+    return`<button class="mslot ${sel===key?"on":""}" data-mslot="${key}" style="left:${u}%;top:${v}%">${p?`<span class="face ${APP.popSlot===key?"pop":""}"><i class="ring r-${fit}"></i><canvas data-mpv="${p.id}" data-nobg="1" width="48" height="48"></canvas></span><i class="fitbar"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"#5fe08a":p.fit>.6?"#ffd23f":"#ff6b6b"}"></i></i><b>${esc(p.nat!=="KR"&&typeof nmShort==="function"?nmShort(p.name):p.name)}</b><small>${ab} <span class="num">${Math.round(key==="gk"?wOvr(p):sSlotVal(p,sh[+key].pos))}</span>${piN?` · 👤${piN}`:""}</small>`:`<b>?</b>`}</button>`};
   const at=opt&&opt.atk,ghost=T.def.map((d,i)=>`<i class="mghost" style="left:${5+d.u*90}%;top:${50+d.v*42}%;${at?"":"opacity:0"}"></i>`).join("")+`<svg class="mgline" viewBox="0 0 100 100" preserveAspectRatio="none" style="${at?"":"opacity:0"}">${T.def.map((d,i)=>`<line x1="${5+d.u*90}" y1="${50+d.v*42}" x2="${5+T.atk[i].u*90}" y2="${50+T.atk[i].v*42}"/>`).join("")}</svg>`;
   return`<div class="mpitch ${at?"atk":"def"}"><i class="mhalf"></i><i class="mcirc"></i>${ghost}${slot(L.gk,5,50,"gk","GK")}${sh.map((s,i)=>slot(L.slots[i],5+pos[i].u*90,50+pos[i].v*42,String(i),s.ab||CPOS[s.pos].ab)).join("")}</div>`}
 function mgLineHTML(W,c){const L=sPickXI(W,c.id),sh=sShape(c),sel=APP.mslot;let pick="";
@@ -203,7 +203,7 @@ appRoot.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
   if(d.tsub){APP.tsub=d.tsub;APP.mslot=null;return mgrTac()}if(d.bmode){APP.bmode=d.bmode;return mgrTac()}if(d.m==="breset"){const c=mgClub();delete W.me.tc[c.shape];wSave(W);return mgrTac()}
   if(d.mrot!=null){W.me.rot=+d.mrot;wSave(W);return mgrTac()}if(d.mpi){const i=+APP.mslot;W.me.pi=W.me.pi||[];W.me.pi[i]=Object.assign({},W.me.pi[i]||{},{[d.mpi]:+d.v});wSave(W);return mgrTac()}if(d.m==="piclr"){W.me.pi[+APP.mslot]={};wSave(W);return mgrTac()}
   if(d.mslot!=null){APP.mslot=APP.mslot===d.mslot?null:d.mslot;return mgrTac()}
-  if(d.mput){mgPut(APP.mslot,d.mput);return mgrTac()}
+  if(d.mput){mgPut(APP.mslot,d.mput);APP.popSlot=APP.mslot;setTimeout(()=>{APP.popSlot=null},600);return mgrTac()}
   if(d.m==="autoxi"){W.me.xi=null;APP.mslot=null;wSave(W);return mgrTac()}
   if(d.mshape){const c=mgClub();c.shape=d.mshape;c.mgr.shapes=[d.mshape,c.mgr.shapes[0]===d.mshape?c.mgr.shapes[1]:c.mgr.shapes[0]];W.me.xi=null;W.me.pi=[];APP.mslot=null;wSave(W);return mgrTac()}
   if(d.mphil){const c=mgClub();c.phil=d.mphil;c.mgr.phil=d.mphil;c.tac={};c.pi=null;wSave(W);return mgrTac()}
@@ -328,10 +328,10 @@ function mgPitchDrag(){const W=APP.W,c=mgClub();if(!c)return;const T=mgTC(c);let
       el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up)})});
   document.querySelectorAll("#mfc .bch[data-bid]").forEach(ch=>{let b=null,gh=null;
     ch.addEventListener("pointerdown",e=>{b={x:e.clientX,y:e.clientY,mv:0};ch.setPointerCapture(e.pointerId)});
-    ch.addEventListener("pointermove",e=>{if(!b)return;if(!b.mv&&Math.hypot(e.clientX-b.x,e.clientY-b.y)<7)return;if(!b.mv){b.mv=1;gh=ch.cloneNode(true);gh.className="bghost";document.body.appendChild(gh);const cv=ch.querySelector("canvas"),cv2=gh.querySelector("canvas");if(cv&&cv2)cv2.getContext("2d").drawImage(cv,0,0)}gh.style.left=e.clientX+"px";gh.style.top=e.clientY+"px";
+    ch.addEventListener("pointermove",e=>{if(!b)return;if(!b.mv&&Math.hypot(e.clientX-b.x,e.clientY-b.y)<7)return;if(!b.mv){b.mv=1;document.body.classList.add("mgdrag");const sel=getSelection&&getSelection();if(sel)sel.removeAllRanges();gh=document.createElement("div");gh.className="bghost";const cv=document.createElement("canvas"),dpr=Math.min(2,devicePixelRatio||1),p=W.players[ch.dataset.bid];cv.width=cv.height=64*dpr;cv.style.width=cv.style.height="64px";const g=cv.getContext("2d");g.scale(dpr,dpr);avPortrait(g,32,33,58,p.look,avKit(c.color,false));gh.appendChild(cv);document.body.appendChild(gh)}gh.style.left=e.clientX+"px";gh.style.top=e.clientY+"px";
       document.querySelectorAll("#mfc .mslot.hov").forEach(x=>x.classList.remove("hov"));gh.style.display="none";const t=document.elementFromPoint(e.clientX,e.clientY);gh.style.display="";const sl=t&&t.closest&&t.closest(".mslot");if(sl)sl.classList.add("hov")});
-    const up=()=>{if(!b)return;const was=b.mv;b=null;if(gh){gh.remove();gh=null}const sl=document.querySelector("#mfc .mslot.hov");if(!was){if(typeof pfOpen==="function")pfOpen("p",ch.dataset.bid);return}swallow();if(sl){const p=W.players[ch.dataset.bid],k=sl.dataset.mslot;if((k==="gk")===(p.pos==="gk")){mgPut(k,p.id);wSave(W)}}mgrTac()};
-    ch.addEventListener("pointerup",up);ch.addEventListener("pointercancel",up)})}
+    const up=()=>{if(!b)return;const was=b.mv;b=null;if(gh){gh.remove();gh=null}const sl=document.querySelector("#mfc .mslot.hov");if(!was){if(typeof pfOpen==="function")pfOpen("p",ch.dataset.bid);return}swallow();if(sl){const p=W.players[ch.dataset.bid],k=sl.dataset.mslot;if((k==="gk")===(p.pos==="gk")){mgPut(k,p.id);wSave(W);APP.popSlot=k;setTimeout(()=>{APP.popSlot=null},600)}}document.body.classList.remove("mgdrag");mgrTac()};
+    ch.addEventListener("pointerup",up);ch.addEventListener("pointercancel",()=>{document.body.classList.remove("mgdrag");up()})})}
 /* the team board: six big dials and a live picture of what they do */
 const MG_TIP={press:"압박 높이",line:"수비 라인",width:"폭",tempo:"템포",pas:"빌드업",chan:"공격 방향"},MG_TIPV={tempo:["느리게","보통","빠르게"]};
 const MG_BASIC=[["press","🔥",["최저","낮게","중간","높게","최고"]],["line","📏",["깊게","보통"]],["width","↔️",["좁게","보통","넓게"]],["tempo","⏱️",["🐢","🚶","🐇"]],["pas","⚽",["짧게","섞어","길게"]],["chan","🎯",["중앙","골고루","측면"]]];
@@ -393,3 +393,17 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 #mfc [data-tip]:hover::before{content:"";position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);border:5px solid transparent;border-top-color:#111c;border-bottom:0;pointer-events:none;z-index:50}
 @keyframes mgtip{from{opacity:0;transform:translate(-50%,3px)}}
 @media(hover:none){#mfc [data-tip]:hover::after,#mfc [data-tip]:hover::before{display:none}}`;document.head.appendChild(st)}
+
+{const st=document.createElement("style");st.textContent=`
+#mfc .mslot canvas,#mfc .mslot canvas.f-g,#mfc .mslot canvas.f-y,#mfc .mslot canvas.f-r,#mfc .mslot.on canvas,#mfc .mslot.hov canvas{border-radius:0!important;background:none!important;box-shadow:none!important}
+#mfc .mslot .face{position:relative;display:block;width:48px;height:48px;transition:transform .2s}
+#mfc .mslot .face canvas{position:relative;z-index:1;display:block}
+#mfc .mslot .ring{position:absolute;left:50%;bottom:1px;width:40px;height:13px;transform:translateX(-50%);border-radius:50%;border:3px solid #5fe08a;background:#0004;transition:border-color .2s,box-shadow .2s}
+#mfc .mslot .ring.r-y{border-color:#ffd23f}#mfc .mslot .ring.r-r{border-color:#ff6b6b}
+#mfc .mslot.on .ring{border-color:#fff;box-shadow:0 0 10px 3px #fff9}#mfc .mslot.on .face{transform:scale(1.12)}
+#mfc .mslot.hov .ring{border-color:#ffd23f;box-shadow:0 0 12px 4px #ffd23fcc}#mfc .mslot.hov .face{transform:scale(1.15)}
+#mfc .mslot .face.pop{animation:mgpop .5s cubic-bezier(.3,1.6,.5,1)}@keyframes mgpop{0%{transform:scale(.3) translateY(-14px);opacity:0}100%{transform:none;opacity:1}}
+.bghost{position:fixed;z-index:99;pointer-events:none;transform:translate(-50%,-115%) scale(1);background:none!important;box-shadow:none!important;padding:0!important;filter:drop-shadow(0 10px 8px #0009);animation:mglift .15s ease-out}
+@keyframes mglift{from{transform:translate(-50%,-80%) scale(.7)}}
+body.mgdrag [data-tip]::after,body.mgdrag [data-tip]::before{display:none!important}body.mgdrag,body.mgdrag *{user-select:none!important;-webkit-user-select:none!important}
+#mfc .bch,#mfc .mslot{user-select:none;-webkit-user-select:none}`;document.head.appendChild(st)}
