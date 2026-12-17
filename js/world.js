@@ -62,7 +62,7 @@ function wNewWorld(seed,opt){opt=opt||{};const r=wRng(seed),W={v:3,seed,season:1
         W_SQUAD.forEach((pos,j)=>{const age=17+Math.floor(r()*16),pn=r()<dom?n:wForeign(r,n,lv);const p=wGenPlayer(r,W,c,pos,lv+(j<9?2:-2)+(r()-.5)*6,age,pn);c.squad.push(p.id)});
         wNumbers(W,c)}
       W.fixtures.push(...wSchedule(r,L.clubs,1,lid))}}
-  delete W.usedNames;return W}
+  if(typeof cbInit==="function")cbInit(W);delete W.usedNames;return W}
 function wLeague(W,lid){return W.leagues.find(l=>l.id===lid)}
 function wClubLeague(W,c){return wLeague(W,c.league)}
 function wNumbers(W,c){const used=new Set();const ps=c.squad.map(id=>W.players[id]);for(const p of ps)if(p.num)used.add(p.num);

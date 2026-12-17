@@ -68,6 +68,15 @@ const APP={W:null,tab:"home",draft:null,last:null};
 #mfc .opt .t{font-weight:700;white-space:nowrap}
 #mfc .opt .q{color:var(--chalk2)}
 #mfc .meter{height:6px;border-radius:3px;background:var(--turf3);overflow:hidden}#mfc .meter i{display:block;height:100%;background:var(--chalk2)}
+#mfc .cbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 14px}
+#mfc .cb{display:flex;flex-direction:column;gap:8px}#mfc .cb p{font-size:12.5px}
+#mfc .cbh{display:flex;gap:10px;align-items:center}#mfc .cbi{font-size:24px;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:var(--turf3)}
+#mfc .cb .k{font-size:11.5px;color:var(--chalk2)}
+#mfc .cb .chip{align-self:flex-start;font-size:12px;padding:3px 9px;border-radius:999px;background:var(--turf3)}#mfc .cb .lchip{background:#5b1d1d;color:#ffb4b4}
+#mfc .cbrow{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;font-size:12.5px}#mfc .cbrow .big{font-family:Oswald,sans-serif;font-size:20px}
+#mfc .meter.fin{display:flex}#mfc .meter.fin i{display:block}
+#mfc .mshw{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+#mfc .mshape rect{fill:#2f7a3a;stroke:#ffffff55}#mfc .mshape line{stroke:#ffffff44}#mfc .mshape circle{fill:#ffffffaa}#mfc .mshape circle.gk{fill:#ffffff66}#mfc .mshape{opacity:.45}#mfc .mshape.on{opacity:1}#mfc .mshape circle{fill:#fff}#mfc .mshape.on rect{stroke:#fff;stroke-width:1.5}
 #mfc table{width:100%;border-collapse:collapse;font-size:14px}
 #mfc th{font-weight:500;color:var(--chalk3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:12px}
 #mfc td{padding:7px 8px;border-bottom:1px solid var(--line)}
@@ -162,6 +171,7 @@ function appPaint(){for(const cv of appRoot.querySelectorAll("canvas[data-pv],ca
 let appRaf=0;function appAnim(){cancelAnimationFrame(appRaf);const loop=()=>{if(appRoot.hidden||!appRoot.querySelector("canvas[data-body]"))return;if(APP.bodyRun)appPaint();appRaf=requestAnimationFrame(loop)};appRaf=requestAnimationFrame(loop)}
 /* ---------- start ---------- */
 function appOpen(){if(CAR.match)return;APP.W=wLoad();if(!APP.W){let old=null;try{old=JSON.parse(localStorage.getItem("kk-career")||"null")}catch(e){}if(old&&old.v===1&&old.stats){APP.W=wFromOld(old,(Date.now()%1e9)|0);wSave(APP.W);APP.note="예전 선수를 새 리그로 옮겼어"}else{let v2=null;try{v2=JSON.parse(localStorage.getItem("mfc-save-1")||"null")}catch(e){}if(v2&&v2.v===2&&v2.me&&v2.players){APP.W=wFromV2(v2,(Date.now()%1e9)|0);try{localStorage.removeItem("mfc-save-1")}catch(e){}wSave(APP.W);APP.note="세계가 넓어졌어 · 내 선수를 고국 리그의 실력에 맞는 클럽으로 옮겼어"}}}
+  if(APP.W&&typeof cbInit==="function"&&cbInit(APP.W))wSave(APP.W);
   appShow();if(APP.W){appSetClub(wMyClub(APP.W));appHome()}else appStart()}
 function appStart(){appSetClub(null);appRoot.innerHTML=`<div class="page" style="max-width:720px;padding-top:12vh"><h1 style="font-size:40px">말랑 FC</h1><p class="sub">7대7 축구 커리어. 선수 한 명으로 시작해서 리그 끝까지.</p>
   <div class="stack"><button class="btn main" data-a="new-player" style="justify-self:start">선수로 시작</button>
@@ -260,9 +270,31 @@ function appWeekCards(){const W=APP.W;W.cards=W.cards||[];return W.cards.slice(0
 function appCardHTML(cd,i){if(cd.type==="iv")return`<div class="card"><div class="k">${esc(cd.who)} · ${esc(cd.where)}</div><p>“${esc(cd.q)}”</p><div class="opts">${cd.opts.map((o,j)=>`<button class="opt" data-iv="${i}" data-o="${j}"><span class="t">${esc(o.tone)}</span><span class="q">${esc(o.text)}</span></button>`).join("")}</div></div>`;
   if(cd.type==="info")return`<div class="card"><div class="k">${esc(cd.k)}</div><p style="margin:0">${esc(cd.text)}</p></div>`;return""}
 /* ---------- tabs ---------- */
+/* the club's situation in three cards: who owns it and what he wants, who picks the team and how, and the money */
+function appMiniShape(sh,on){const S=sShape({shape:sh});return`<svg viewBox="0 0 60 40" width="60" height="40" class="mshape${on?" on":""}"><rect x="1" y="1" width="58" height="38" rx="3"/><line x1="30" y1="1" x2="30" y2="39"/><circle cx="4" cy="20" r="2.4" class="gk"/>${S.map(s=>`<circle cx="${(2+s.u*56).toFixed(1)}" cy="${(20+s.v*16).toFixed(1)}" r="2.6"/>`).join("")}</svg>`}
+function appClubHTML(W,c){if(!c.own||!c.mgr)return"";const O=CB_OWN[c.own.type],m=c.mgr,T=wTable(W,c.league),rank=T.findIndex(x=>x.id===c.id)+1,played=T[rank-1]&&T[rank-1].p,F=c.finLast,L=wLeague(W,c.league);
+  const sec=clamp(c.own.mood,0,1),secC=sec>.5?"var(--win)":sec>.3?"var(--draw)":"var(--loss)",gap=played?rank-c.own.target:0;
+  const tv=cbTV(L),gate=cbGate(c),wages=cbWages(W,c),bal=tv+gate-wages,mx=Math.max(tv+gate,wages,1);
+  const bar=(v,col)=>`<i style="width:${Math.round(v/mx*100)}%;background:${col}"></i>`;
+  return`<div class="cbgrid">
+  <div class="panel cb"><div class="cbh"><span class="cbi">${O.ico}</span><div><div class="k">구단주</div><b>${esc(c.own.name)}</b> ${appFlag(NM_NATS[c.own.nat]?c.own.nat:c.nat)}</div></div>
+    <div class="chip">${O.n}</div><p class="dim">${O.desc}</p>
+    <div class="cbrow"><span>목표</span><b class="big">${c.own.target}위</b><span class="dim">${played?`지금 ${rank}위 ${gap>0?`<span class="l">(${gap}계단 아래)</span>`:gap<0?`<span class="w">(목표 위)</span>`:""}`:"시즌 전"}</span></div>
+    <div class="cbrow"><span>인내심</span><div class="meter"><i style="width:${Math.round(c.own.pat*100)}%"></i></div></div></div>
+  <div class="panel cb"><div class="cbh">${typeof avPortrait==="function"?"":""}<span class="cbi">🧢</span><div><div class="k">감독</div><b>${esc(m.name)}</b> ${appFlag(m.nat)} <span class="dim">${m.age}살 · ${W.season-m.since+1}시즌째</span></div></div>
+    <div class="row" style="gap:8px;align-items:center">${m.shapes.map(sh=>`<div class="mshw">${appMiniShape(sh,sh===c.shape)}<span class="${sh===c.shape?"":"dim"}">${esc(sh)}</span></div>`).join("")}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${cbMgrTraits(m).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
+    <div class="cbrow"><span>지도력</span><div class="meter"><i style="width:${Math.round(clamp((m.q-35)/60,0,1)*100)}%"></i></div></div>
+    <div class="cbrow"><span>입지</span><div class="meter"><i style="width:${Math.round(sec*100)}%;background:${secC}"></i></div><span class="dim">${sec>.5?"탄탄":sec>.3?"흔들림":"경질 위기"}</span></div></div>
+  <div class="panel cb"><div class="cbh"><span class="cbi">🏦</span><div><div class="k">재정</div><b class="${c.cash<0?"l":""}">${c.cash<0?"-":""}${sMoney(Math.abs(c.cash))}</b> <span class="dim">잔고</span></div></div>
+    ${c.cash<0?`<div class="chip lchip">적자 · 선수 판매 압박</div>`:`<div class="chip">이적 예산 ${sMoney(c.budget||0)}</div>`}
+    <div class="cbrow"><span>수입</span><div class="meter fin">${bar(tv,"#3b82f6")}${bar(gate,"#22c55e")}</div><span class="dim">${sMoney(tv+gate)}</span></div>
+    <div class="cbrow"><span>연봉</span><div class="meter fin">${bar(wages,"#ef4444")}</div><span class="dim">${sMoney(wages)}</span></div>
+    <p class="dim" style="margin:4px 0 0">중계 ${sMoney(tv)} · 관중 ${sMoney(gate)} · 시즌 ${bal>=0?"흑자":"적자"} 예상 ${bal<0?"-":""}${sMoney(Math.abs(bal))}${F?` · 지난 시즌 이적 +${sMoney(F.inF)} / -${sMoney(F.outF)}`:""}</p>
+    <div class="cbrow"><span>팬</span><div class="meter"><i style="width:${Math.round((c.fans||0)*100)}%;background:#f59e0b"></i></div></div></div></div>`}
 function appTeam(){APP.tab="team";const W=APP.W,c=wMyClub(W),L=sPickXI(W,c.id,{me:W.me}),xi=new Set([L.gk,...L.slots].filter(Boolean).map(p=>p.id)),bn=new Set(L.bench.map(p=>p.id));
   const ord={gk:0,df:1,cm:2,wg:3,am:4,fw:5},ps=c.squad.map(id=>W.players[id]).sort((a,b)=>ord[a.pos]-ord[b.pos]||wOvr(b)-wOvr(a));
-  appRoot.innerHTML=appTop()+`<div class="page"><h1>${esc(c.name)}</h1><p class="sub">${esc(c.shape)} · ${CPHIL[c.phil]?CPHIL[c.phil].n||c.phil:c.phil} · 다음 경기 예상 명단</p><div class="panel" style="overflow:auto"><table><tr><th>#</th><th>이름</th><th>포지션</th><th>발</th><th class="n">나이</th><th class="n">능력</th><th>컨디션</th><th>다음 경기</th><th class="n">경기</th><th class="n">골</th><th class="n">평점</th></tr>
+  appRoot.innerHTML=appTop()+`<div class="page"><h1>${esc(c.name)}</h1><p class="sub">${esc(c.shape)} · ${CPHIL[c.phil]?CPHIL[c.phil].n||c.phil:c.phil} · 다음 경기 예상 명단</p>${appClubHTML(W,c)}<div class="panel" style="overflow:auto"><table><tr><th>#</th><th>이름</th><th>포지션</th><th>발</th><th class="n">나이</th><th class="n">능력</th><th>컨디션</th><th>다음 경기</th><th class="n">경기</th><th class="n">골</th><th class="n">평점</th></tr>
   ${ps.map(p=>`<tr class="${p.id===W.me.pid?"me":""}"><td class="num">${p.num}</td><td>${appFlag(p.nat)} <b>${esc(p.name)}</b>${p.id===W.me.pid?" <span class='dim'>(나)</span>":""} ${appMood(p)}</td><td>${appPosChip(p.pos)}</td><td>${appFeet(p.foot,p.wf,18)}</td><td class="n">${p.age}</td><td class="n">${wOvr(p)}</td><td><div class="meter" style="width:60px"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"var(--win)":p.fit>.6?"var(--draw)":"var(--loss)"}"></i></div></td><td>${p.inj>0?`<span class="l">부상 ${p.inj}주</span>`:xi.has(p.id)?"선발":bn.has(p.id)?"<span class='muted'>벤치</span>":"<span class='dim'>제외</span>"}</td><td class="n">${p.s.apps}</td><td class="n">${p.s.goals}</td><td class="n">${p.s.apps?(p.s.rsum/p.s.apps).toFixed(1):"-"}</td></tr>`).join("")}</table></div></div>`}
 function appLeague(){APP.tab="league";const W=APP.W,lid=APP.lgSel&&wLeague(W,APP.lgSel)?APP.lgSel:sMyLeague(W),L=wLeague(W,lid),N=NM_NATS[L.nat],T=wTable(W,lid),inL=new Set(L.clubs);
   const ps=Object.values(W.players).filter(p=>p.club&&inL.has(p.club)&&p.s.goals>0).sort((a,b)=>b.s.goals-a.s.goals||b.s.ast-a.s.ast).slice(0,10);
@@ -362,6 +394,7 @@ function appMakeCards(W){const me=W.players[W.me.pid],c=wMyClub(W),cards=[];W.ca
   /* transfer offers from the window: the agent brings them, I decide */
   for(const o2 of (W.pendOffers||[])){const b=W.clubs[o2.cid];if(!b)continue;const L=wLeague(W,b.league),N=NM_NATS[b.nat],ad=sAdaptStart(me,b);cards.push({type:"iv",who:"에이전트",where:"이적 제안",q:`${N.f} ${b.name}(${L.name}, 클럽 수준 ${Math.round(b.lv)})에서 제안이 왔어. 이적료 ${sMoney(o2.fee)}.${ad<1?ad>0?" 말이 통하는 나라라 적응은 금방일 거야.":" 말도 문화도 낯선 곳이라 처음 몇 달은 고생할 거야.":""}`,opts:[{tone:"수락",text:`${b.short}(으)로 간다`,k:"tr_yes",cid:b.id,fee:o2.fee},{tone:"거절",text:"지금 팀에서 더 증명할래",k:"tr_no",cid:b.id}]})}
   W.pendOffers=null;
+  for(const x of (W.cbCards||[]))cards.push({type:"info",k:`${x.ico} ${x.k}`,text:x.text});W.cbCards=[];
   if(me.inj>0)cards.push({type:"info",k:"의무팀",text:`부상 회복 중 · ${me.inj}주 더 쉬어야 해`});
   else if(f){const L=sPickXI(W,c.id,{me:W.me}),inXI=L.slots.some(p=>p&&p.id===me.id);if(!inXI)cards.push({type:"info",k:"감독 메모",text:`이번 주 선발 제외 · ${L.why[me.id]||""}`});
     const oppId=f.h===c.id?f.a:f.h,opp=W.clubs[oppId],q=(W.quotes||[]).filter(x=>x.vs===oppId&&x.s===W.season&&!x.done&&(x.kind==="taunt"||x.kind==="promise")).pop();
