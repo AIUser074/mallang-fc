@@ -46,7 +46,7 @@ function sQuick(W,f,r){const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.str-B.str;c
   /* the rest of the box score, so the stat tables mean something: who made it, who shot, who won it back, who saved it */
   const st={},S=id=>st[id]||(st[id]={sh:0,kp:0,tk:0,it:0,sv:0,dr:0}),pick=(ps,w)=>{let x=r()*w.reduce((a,b)=>a+b,0);for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0)return ps[j]}return ps[ps.length-1]};
   const shots=[0,0];[[0,A.L],[1,B.L]].forEach(([k,L])=>{const ps=L.slots.filter(Boolean);if(!ps.length)return;const n=g[k]+sPois(r,4.2+.06*(k?-d:d));shots[k]=n;
-    const wSh=ps.map(p=>({fw:5,am:3.5,wg:3,cm:1.5,dm:.8,df:.6}[p.pos]||1)*(p.st.sho/60)),wKp=ps.map(p=>({am:4,wg:3.5,cm:3,fw:2,dm:2,df:1}[p.pos]||1)*((p.st.vis+p.st.spa)/120));
+    const wSh=ps.map(p=>({fw:5,am:3.5,wg:3,cm:1.5,dm:.8,df:.6}[p.pos]||1)*(p.st.sho/60)),wKp=ps.map(p=>({am:4.5,wg:4,cm:2.5,fw:2.2,dm:1.5,df:.9}[p.pos]||1)*Math.pow((p.st.vis+p.st.spa+(p.st.cro||p.st.lpa||60))/180,4));
     for(const x of sc)if(x.t===k&&r()<.72){let a=pick(ps,wKp);if(a.id===x.pid)a=pick(ps,wKp);if(a.id!==x.pid){x.ast=a.id}}
     for(let i=0;i<n-g[k];i++){S(pick(ps,wSh).id).sh++;if(r()<.7)S(pick(ps,wKp).id).kp++}
     for(const x of sc)if(x.t===k){S(x.pid).sh++;if(x.ast)S(x.ast).kp++}
@@ -64,7 +64,7 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
   [f.h,f.a].forEach((cid,t)=>{const L=res.lineups[t],xi=new Set([L.gk,...L.slots.filter(Boolean)].map(p=>p.id)),played=res.played&&res.played[t]||xi;
     for(const pid of W.clubs[cid].squad){const p=W.players[pid];if(!p)continue;
       if(played.has(pid)){const pr=res.rt&&res.rt[pid],q=pr||(res.st&&res.st[pid])||{},gl=pr?(pr.goal||0):(res.sc||[]).filter(x=>x.pid===pid).length,as=pr?(pr.ast||0):(res.sc||[]).filter(x=>x.ast===pid).length,conc=res.g[1-t];
-        const rating=pr?pr.r:clamp(6.3+(won(t)?.3:drew?0:-.3)+(r()-.5)*.9+gl*.75+as*.45+(q.kp||0)*.15+((q.tk||0)+(q.it||0))*.07+(q.dr||0)*.06+(q.sv||0)*.14+(p.pos==="gk"||p.pos==="df"?(conc===0?.35:-.12*conc):0),4,10);
+        const rating=pr?pr.r:clamp(6.3+(won(t)?.3:drew?0:-.3)+(r()-.5)*.9+gl*.75+as*.45+(q.kp||0)*.15+((q.tk||0)+(q.it||0))*.07+(q.dr||0)*.06+(q.sv||0)*.2+(p.pos==="gk"||p.pos==="df"?(conc===0?.35:-.12*conc):0),4,10);
         p.s.kp=(p.s.kp||0)+(q.kp||0);p.s.sh=(p.s.sh||0)+(q.sh||0);p.s.tk=(p.s.tk||0)+(q.tk||0);p.s.it=(p.s.it||0)+(q.it||0);p.s.sv=(p.s.sv||0)+(q.sv||0);p.s.dr=(p.s.dr||0)+(q.dr||0);if(conc===0&&(p.pos==="gk"||p.pos==="df"))p.s.cs=(p.s.cs||0)+1;
         if(!f.pomR||rating>f.pomR){f.pomR=rating;f.pom=pid}
         p.s.apps++;p.s.rsum+=rating;p.s.min+=pr&&pr.min!=null?pr.min:90;p.wkMin=(p.wkMin||0)+(pr&&pr.min!=null?pr.min:90);if(pr){p.s.goals+=pr.goal||0;p.s.ast+=pr.ast||0}p.form.push(+rating.toFixed(1));if(p.form.length>6)p.form.shift();
