@@ -61,7 +61,7 @@ function cbSack(W,c,why){const r=wRng((W.seed|0)+W.season*733+W.week*97+(parseIn
   const from=c.shape;cbPickShape(W,c);if(c.shape===from&&nm.shapes[0]!==from)c.shape=nm.shapes[0];
   (c.mgrHist=c.mgrHist||[]).push({name:old.name,from:old.since,to:W.season,why});if(c.mgrHist.length>6)c.mgrHist.shift();
   sNews(W,`${c.name}, ${old.name} 감독 경질 (${why}) · 후임 ${nm.name}`,c.id);
-  if(W.me&&W.me.club===c.id){W.me.trust=.45;(W.cbCards=W.cbCards||[]).push({k:"감독 교체",ico:"🔄",text:`${old.name} 감독 경질 (${why}). 새 감독 ${nm.name}(${NM_NATS[nm.nat]?NM_NATS[nm.nat].f:""}, ${nm.age}살) 부임 · 선호 ${nm.shapes[0]} / ${nm.shapes[1]} · ${cbMgrTraits(nm).join(" · ")}. 주전 경쟁은 처음부터 다시.`});sChron(W,`감독 교체: ${old.name} → ${nm.name}`,"🔄")}}
+  if(W.me&&W.me.club===c.id){W.me.trust=.45;(W.cbCards=W.cbCards||[]).push({k:"감독 교체",ico:"🔄",text:`${old.name} ➜ ${nm.name} ${NM_NATS[nm.nat]?NM_NATS[nm.nat].f:""} · ${nm.shapes[0]} / ${nm.shapes[1]}`});sChron(W,`감독 교체: ${old.name} → ${nm.name}`,"🔄")}}
 
 function cbMgrTraits(m){const t=[];if(m.youth>=.7)t.push("유망주 기용");else if(m.youth<=.25)t.push("베테랑 선호");if(m.form>=.7)t.push("폼 중시");else if(m.form<=.25)t.push("이름값 중시");t.push(CPHIL[m.phil]?CPHIL[m.phil].n:m.phil);return t}
 
@@ -72,7 +72,7 @@ function cbFormK(c){const m=c&&c.mgr;return m?.4+1.6*m.form:1.2}
 function cbCoach(c){const m=c&&c.mgr;return m?.9+.2*clamp((m.q-40)/50,0,1):1}
 
 /* a week: each manager settles his shape for the coming game; from the sixth week the owners start counting */
-function cbWeek(W){for(const c of Object.values(W.clubs)){const from=cbPickShape(W,c);if(from&&W.me&&W.me.club===c.id){const why=c.shape===c.mgr.shapes[0]?"주전이 돌아와 원래 포메이션으로":"부상·컨디션 공백에 맞춰";(W.cbCards=W.cbCards||[]).push({k:"포메이션",ico:"📋",text:`${c.mgr.name} 감독, ${why} ${from} → ${c.shape}`})}}
+function cbWeek(W){for(const c of Object.values(W.clubs)){const from=cbPickShape(W,c);if(from&&W.me&&W.me.club===c.id){(W.cbCards=W.cbCards||[]).push({k:"포메이션",ico:"📋",text:`${from} ➜ ${c.shape}`})}}
   if(W.week>=6)for(const L of W.leagues)cbOwnerWeek(W,L,wTable(W,L.id))}
 
 /* the books at the end of a season: TV, gate, prize money and the owner's money in; wages out (fees were counted when they were paid).
@@ -89,7 +89,7 @@ function cbSeasonEnd(W){const out={};for(const L of W.leagues){const T=wTable(W,
   return out}
 /* a new season: targets from the new pecking order, the window's money, each manager's shape */
 function cbSeasonStart(W){for(const L of W.leagues)cbTargets(W,L);for(const c of Object.values(W.clubs)){c.budget=cbBudget(c);cbPickShape(W,c)}
-  if(W.me){const c=wMyClub(W);if(c&&c.own)(W.cbCards=W.cbCards||[]).push({k:"구단주",ico:CB_OWN[c.own.type].ico,text:`${c.own.name} 구단주: 이번 시즌 목표는 ${c.own.target}위 이내. ${c.cash<0?"적자라 팔아야 할 선수가 있다.":`이적 예산 ${sMoney(c.budget)}.`}`})}}
+  if(W.me){const c=wMyClub(W);if(c&&c.own)(W.cbCards=W.cbCards||[]).push({k:"구단주",ico:CB_OWN[c.own.type].ico,text:`🎯 ${c.own.target}위 이내 · ${c.cash<0?"🔻 적자":`💰 ${sMoney(c.budget)}`}`})}}
 
 /* what a selling club asks: a fund sells anyone at his value, others want more for a man who starts; a club in the red takes what it can get */
 function cbAsk(W,from,p,isStarter){const v=sValue(p);if(!from||!from.own)return v;if(cbCrisis(from))return Math.round(v*.85);return Math.round(v*(isStarter?CB_OWN[from.own.type].sell:1))}
