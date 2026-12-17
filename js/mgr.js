@@ -530,3 +530,56 @@ function mgPanel(open){let P=document.getElementById("mgpanel");if(!open){if(P)P
 @media(min-width:701px){#mgpanel .mgtabs button span{display:inline}}`;document.head.appendChild(st)}
 /* a shout and possession reset with each new match */
 {const _np=typeof mgrPlay==="function"?mgrPlay:null;if(_np)mgrPlay=function(){APP.mgTab="sub";APP.mout=null;return _np.apply(this,arguments)}}
+
+/* ===== v99: squad as cards, grouped by line, sortable ===== */
+function mgrSquad(){APP.tab="squad";const W=APP.W,c=mgClub(),L=sPickXI(W,c.id),xi=new Set([L.gk,...L.slots].filter(Boolean).map(p=>p.id)),bn=new Set(L.bench.map(p=>p.id)),ord={gk:0,df:1,cm:2,wg:3,am:4,fw:5},win=mgWin(W),srt=APP.sqSort||"pos";
+  const key={pos:(a,b)=>ord[a.pos]-ord[b.pos]||wOvr(b)-wOvr(a),ovr:(a,b)=>wOvr(b)-wOvr(a),age:(a,b)=>a.age-b.age,fit:(a,b)=>a.fit-b.fit,val:(a,b)=>sValue(b)-sValue(a),rt:(a,b)=>(b.s.apps?b.s.rsum/b.s.apps:0)-(a.s.apps?a.s.rsum/a.s.apps:0)}[srt];
+  const ps=c.squad.map(id=>W.players[id]).filter(Boolean).sort(key);
+  const grp=srt==="pos"?[["🧤",["gk"]],["🛡️",["df"]],["⚙️",["cm","am"]],["⚡",["wg","fw"]]].map(([i,k])=>[i,ps.filter(p=>k.includes(p.pos))]):[["",ps]];
+  const card=p=>{const pot=clamp(Math.round((p.pot-wOvr(p))/4),0,5),o=wOvr(p),st=p.inj>0?["inj","🩹"+p.inj]:xi.has(p.id)?["xi",""]:bn.has(p.id)?["bn",""]:["out",""],rt=p.s.apps?(p.s.rsum/p.s.apps).toFixed(1):"–";
+    return`<div class="sqc st-${st[0]}" data-pp="${p.id}"><div class="sqtop"><canvas data-mpv="${p.id}" width="46" height="46"></canvas><div class="sqn"><b>${appFlag(p.nat)} ${esc(p.name)}</b><span>${appPosChip(p.pos)} <i class="age">${p.age}</i> ${appMood(p)} ${st[1]}</span></div><span class="sqo num" style="color:${appStatCol(o)}">${o}</span></div>
+     <div class="sqmid"><span class="pot">${"★".repeat(pot)}<span class="dim">${"★".repeat(5-pot)}</span></span><span class="sqrt" data-tip="평점">⭐${rt}</span><span class="sqga" data-tip="골·도움">⚽${p.s.goals} 🅰️${p.s.ast}</span></div>
+     <div class="sqbar" data-tip="체력"><i style="width:${Math.round(p.fit*100)}%;background:${mgFitCol(p.fit)}"></i></div>
+     <div class="sqbot"><span data-tip="연봉">💵${sMoney(p.contract&&p.contract.wage||cbSal(p))}</span><span data-tip="몸값">🏷️${sMoney(sValue(p))}</span>${win?`<button class="btn sm" data-msell="${p.id}">💸</button>`:""}</div></div>`};
+  const sorts=[["pos","🧩","포지션"],["ovr","💪","능력"],["rt","⭐","평점"],["age","🎂","나이"],["fit","🔋","체력"],["val","🏷️","몸값"]];
+  appRoot.innerHTML=mgrTop()+`<div class="page"><div class="sqsorts">${sorts.map(([k,i,t])=>`<button class="${srt===k?"on":""}" data-sqs="${k}" data-tip="${t}">${i}<span>${t}</span></button>`).join("")}<span class="sqleg"><i class="d xi"></i>선발 <i class="d bn"></i>벤치</span></div>
+   ${grp.filter(g=>g[1].length).map(([i,arr])=>`${i?`<div class="sqh">${i}<span>${arr.length}</span></div>`:""}<div class="sqgrid">${arr.map(card).join("")}</div>`).join("")}</div>`;mgPaint()}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#mfc [data-sqs]");if(!t)return;e.stopPropagation();APP.sqSort=t.dataset.sqs;mgrSquad()},true);
+{const st=document.createElement("style");st.textContent=`
+#mfc .sqsorts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}#mfc .sqsorts button{display:flex;gap:5px;align-items:center;font:inherit;font-size:13px;border:0;border-radius:20px;padding:7px 12px;background:#0004;color:#fff;cursor:pointer}#mfc .sqsorts button.on{background:#ffd23f;color:#1a1a1a}
+#mfc .sqleg{margin-left:auto;font-size:12px;opacity:.75;display:flex;gap:6px;align-items:center}#mfc .sqleg .d{display:inline-block;width:9px;height:9px;border-radius:50%}#mfc .d.xi{background:#5fe08a}#mfc .d.bn{background:#ffd23f}
+#mfc .sqh{display:flex;align-items:center;gap:8px;font-size:20px;margin:14px 2px 6px}#mfc .sqh span{font-size:12px;opacity:.6}
+#mfc .sqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+#mfc .sqc{background:#ffffff0d;border:1px solid #ffffff14;border-left:4px solid #ffffff22;border-radius:12px;padding:8px 10px;cursor:pointer;transition:transform .15s,background .15s;min-width:0}#mfc .sqc:hover{transform:translateY(-2px);background:#ffffff16}
+#mfc .sqc.st-xi{border-left-color:#5fe08a}#mfc .sqc.st-bn{border-left-color:#ffd23f}#mfc .sqc.st-inj{border-left-color:#ff6b6b;opacity:.8}#mfc .sqc.st-out{opacity:.75}
+#mfc .sqtop{display:flex;align-items:center;gap:8px}#mfc .sqtop canvas{border-radius:8px;flex:none}#mfc .sqn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}#mfc .sqn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}#mfc .sqn span{display:flex;align-items:center;gap:6px;font-size:12px}#mfc .sqn .age{font-style:normal;opacity:.7}#mfc .sqn b>*{display:inline-block!important;vertical-align:-2px;margin:0 3px 0 0}
+#mfc .sqo{font-size:26px;flex:none}
+#mfc .sqmid{display:flex;align-items:center;gap:10px;font-size:12px;margin:6px 0 4px}#mfc .sqmid .pot{color:#ffd23f;letter-spacing:-1px}#mfc .sqmid .sqga{margin-left:auto}
+#mfc .sqbar{height:5px;border-radius:3px;background:#0005;overflow:hidden}#mfc .sqbar i{display:block;height:100%}
+#mfc .sqbot{display:flex;gap:10px;align-items:center;font-size:12px;margin-top:6px;opacity:.85}#mfc .sqbot .btn.sm{margin-left:auto;padding:2px 10px}
+@media(max-width:640px){#mfc .sqsorts button span{display:none}#mfc .sqgrid{grid-template-columns:1fr}}`;document.head.appendChild(st)}
+
+/* ===== v99: market — scouting all season, shortlist, window clock ===== */
+function mgMarketCand(W,c,fp,win){const cand=[];for(const p of Object.values(W.players)){if(!p.club||p.club===c.id||(fp!=="all"&&p.pos!==fp))continue;if(W.me.pid===p.id)continue;const conf=sScoutConf(W,c,p);if(conf<.12)continue;const per=sPerceived(W,c,p);if(per<c.lv-10)continue;const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),cost=fee+cbSal(p)*.5,bud=Math.max(1,c.budget||0);if(cost>bud*2.5)continue;cand.push({p,per,ok:cost<=bud})}cand.sort((a,b)=>(b.ok-a.ok)||b.per-a.per);return cand.slice(0,40)}
+function mgrMarket(){APP.tab="market";const W=APP.W,c=mgClub(),win=mgWin(W),fp=APP.mpos||"all",view=APP.mview||"find";W.me.short=W.me.short||[];const sq=W.me.scoutQ||[];
+  const weeks=18,track=Array.from({length:weeks},(_,i)=>{const w=i+1,open=w<=2||w===10||w===11;return`<i class="${open?"op":""} ${w===W.week?"now":""}" data-tip="${w}주"></i>`}).join("");
+  const nextOpen=W.week<10?10-W.week:weeks+1-W.week;
+  let list=view==="short"?W.me.short.map(id=>W.players[id]).filter(p=>p&&p.club&&p.club!==c.id).map(p=>({p,per:sPerceived(W,c,p)})):mgMarketCand(W,c,fp,win);
+  const card=({p,per})=>{const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),wage=cbSal(p),can=fee+wage*.5<=(c.budget||0),known=W.known&&W.known[p.id],inQ=sq.includes(p.id),fav=W.me.short.includes(p.id),r=pfRange(W,p,"ovr",wOvr(p)),mid=(r[0]+r[1])/2;
+    return`<div class="mkc ${can?"":"poor"}" data-pp="${p.id}"><div class="sqtop"><canvas data-mpv="${p.id}" width="46" height="46"></canvas><div class="sqn"><b>${appFlag(p.nat)} ${esc(p.name)}</b><span>${appPosChip(p.pos)} <i class="age">${p.age}</i> <span class="from">${appBadge(from,14)} ${esc(from.short)}</span></span></div><span class="sqo num" style="color:${appStatCol(mid)}">${known?wOvr(p):pfRangeTxt(r)}</span></div>
+     <div class="sqbot"><span data-tip="이적료">🏷️${sMoney(fee)}</span><span data-tip="연봉">💵${sMoney(wage)}</span><span class="acts"><button class="ib ${fav?"on":""}" data-mfav="${p.id}" data-tip="관심">⭐</button>${known?`<span class="kn" data-tip="스카우트 완료">✔</span>`:`<button class="ib ${inQ?"on":""}" data-mscout="${p.id}" data-tip="스카우트" ${!inQ&&sq.length>=3?"disabled":""}>🔍</button>`}${win&&can?`<button class="ib main" data-mbuy="${p.id}" data-tip="영입 제안">💬</button>`:""}</span></div></div>`};
+  appRoot.innerHTML=mgrTop()+`<div class="page">${APP.note?`<div class="card" style="margin-bottom:12px">${esc(APP.note)}</div>`:""}
+   <div class="mkhead"><span class="pill ${win?"on":"off"}">${win?"🟢":"🔒"}</span><div class="wtrack">${track}</div><span class="dim">${win?"":`⏳${nextOpen}주`}</span><span class="mkb">💰 ${sMoney(c.budget||0)}</span><span class="mksq" data-tip="이번 주 스카우트">🔍 ${sq.length}/3</span></div>
+   <div class="sqsorts"><button class="${view==="find"?"on":""}" data-mview="find">🔎<span>찾기</span></button><button class="${view==="short"?"on":""}" data-mview="short">⭐<span>관심 ${W.me.short.length}</span></button>${view==="find"?MG_POS.map(k=>`<button class="${fp===k?"on":""}" data-mpos="${k}">${k==="all"?"전체":k==="gk"?"GK":CPOS[k].ab}</button>`).join(""):""}</div>
+   <div class="sqgrid">${list.map(card).join("")||`<div class="dim" style="padding:24px;font-size:30px;text-align:center">⭐</div>`}</div></div>`;APP.note=null;mgPaint()}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#mfc [data-mfav],#mfc [data-mscout],#mfc [data-mview]");if(!t||!APP.W)return;e.stopPropagation();e.preventDefault();const W=APP.W,d=t.dataset;
+  if(d.mview){APP.mview=d.mview;return mgrMarket()}
+  if(d.mfav){W.me.short=W.me.short||[];const i=W.me.short.indexOf(d.mfav);if(i>=0)W.me.short.splice(i,1);else W.me.short.push(d.mfav);wSave(W);return mgrMarket()}
+  if(d.mscout){W.me.scoutQ=W.me.scoutQ||[];const id=d.mscout,i=W.me.scoutQ.indexOf(id);if(i>=0)W.me.scoutQ.splice(i,1);else if(W.me.scoutQ.length<3)W.me.scoutQ.push(id);wSave(W);return mgrMarket()}},true);
+{const st=document.createElement("style");st.textContent=`
+#mfc .mkhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}#mfc .mkb{margin-left:auto}
+#mfc .wtrack{display:flex;gap:3px}#mfc .wtrack i{width:12px;height:16px;border-radius:3px;background:#ffffff1a;position:relative}#mfc .wtrack i.op{background:#5fe08a88}#mfc .wtrack i.now{outline:2px solid #ffd23f;outline-offset:1px}
+#mfc .mkc{background:#ffffff0d;border:1px solid #ffffff14;border-radius:12px;padding:8px 10px;cursor:pointer;min-width:0;transition:transform .15s}#mfc .mkc:hover{transform:translateY(-2px)}#mfc .mkc.poor{opacity:.6}
+#mfc .mkc .from{display:inline-flex;align-items:center;gap:3px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+#mfc .mkc .acts{margin-left:auto;display:flex;gap:5px;align-items:center}#mfc .ib{font:inherit;font-size:15px;border:0;border-radius:9px;width:34px;height:30px;background:#0005;cursor:pointer;filter:grayscale(1);opacity:.7}#mfc .ib.on{filter:none;opacity:1;background:#ffd23f44}#mfc .ib.main{filter:none;opacity:1;background:#ffd23f}#mfc .ib:disabled{opacity:.25}#mfc .kn{color:#5fe08a;font-weight:700;padding:0 6px}
+@media(max-width:640px){#mfc .wtrack i{width:8px}}`;document.head.appendChild(st)}

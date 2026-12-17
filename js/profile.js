@@ -38,7 +38,7 @@ function pfClub(W,c){if(!c)return pfHead();const L=wLeague(W,c.league),T=wTable(
    ${res?`<div class="row" style="gap:14px;flex-wrap:wrap;margin:10px 0">${res}</div>`:""}
    <table><tr><th></th><th>이름</th><th></th><th class="n">나이</th><th class="n">능력</th></tr>${ps.map(p=>`<tr data-pp="${p.id}" class="lnkrow"><td>${appFlag(p.nat)}</td><td><b>${esc(p.name)}</b></td><td>${appPosChip(p.pos)}</td><td class="n">${p.age}</td><td class="n num">${pfRangeTxt(pfRange(W,p,"ovr",wOvr(p)))}</td></tr>`).join("")}</table>`}
 /* names and crests anywhere in the app open these pages */
-document.addEventListener("click",e=>{if(!APP.W)return;const b=e.target.closest("#mfc [data-pp],#mfc [data-pc]");if(!b||b.closest("#pf"))return;if(b.closest("[data-mput],[data-mbuy],[data-msell],[data-mbid]"))return;e.preventDefault();e.stopPropagation();APP.pf=[];pfOpen(b.dataset.pp?"p":"c",b.dataset.pp||b.dataset.pc)},true);
+document.addEventListener("click",e=>{if(!APP.W)return;const b=e.target.closest("#mfc [data-pp],#mfc [data-pc]");if(!b||b.closest("#pf"))return;if(e.target.closest("[data-mput],[data-mbuy],[data-msell],[data-mbid],[data-mscout],[data-mfav],[data-mview],button"))return;e.preventDefault();e.stopPropagation();APP.pf=[];pfOpen(b.dataset.pp?"p":"c",b.dataset.pp||b.dataset.pc)},true);
 (function(){const st=document.createElement("style");st.textContent=`
 #pf{position:fixed;inset:0;z-index:70;background:#000a;display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:24px 12px;font-family:"IBM Plex Sans KR",sans-serif;color:#f4eefc}#pf[hidden]{display:none}
 #pf .pf-card{width:min(860px,100%);background:#10261a;border:1px solid #ffffff22;border-radius:16px;padding:16px}
