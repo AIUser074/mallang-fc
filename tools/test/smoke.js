@@ -13,7 +13,7 @@ for(const t of ["team","league","me","rec","home"]){await pg.click(`nav [data-ta
 await pg.click('[data-a=play]');await pg.waitForTimeout(2500);await pg.screenshot({path:`/tmp/fb_${mode}_4match.png`});
 console.log(mode,await pg.evaluate(()=>{if(!CAR.match)return "빠른 시뮬(명단 제외)";let i=0;try{for(;i<30000&&CM&&CM.phase!=="end";i++)cmStep(1/60)}catch(e){return e.stack}return i+" "+(CM&&CM.phase)}));await pg.waitForTimeout(2800);
 await pg.screenshot({path:`/tmp/fb_${mode}_5result.png`,fullPage:true});
-const a=await pg.$('[data-ans]');if(a){await a.click();await pg.waitForTimeout(200)}
+const a=await pg.$('[data-talk=iv]');if(a){await a.click();await pg.waitForTimeout(300);await pg.click('#scene [data-sco="0"]');await pg.waitForTimeout(200);await pg.screenshot({path:'/tmp/iv_'+mode+'.png'}).catch(()=>{});await pg.click('#scene [data-sco]');await pg.waitForTimeout(200)}
 await pg.click('[data-a=next-week]');await pg.waitForTimeout(400);
 console.log(mode,await pg.evaluate(()=>{const W=wLoad();return JSON.stringify({week:W.week,games:(W.games||[]).length})}));
 await ctx.close()}

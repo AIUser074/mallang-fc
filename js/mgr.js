@@ -54,14 +54,14 @@ function mgrTake(cid){const W=APP.W,c=W.clubs[cid],old=c.mgr;const alt=W_SHAPES.
 function mgrTop(){const W=APP.W,c=mgClub(),T=wTable(W,c.league),pos=T.findIndex(t=>t.id===c.id)+1;const tabs=[["home","홈"],["tac","전술"],["squad","선수단"],["market","이적"],["league","리그"],["rec","기록"]];
   return`<div class="top"><div class="club">${appBadge(c)}<span>${esc(c.name)}</span></div><nav>${tabs.map(([k,n])=>`<button class="${APP.tab===k?"on":""}" data-tab="${k}">${n}${k==="market"&&mgWin(W)?" 🟢":""}</button>`).join("")}</nav><div class="when">시즌 ${W.season} · ${W.seasonOver?"시즌 종료":W.week+"주차"} · <span class="num">${pos}</span>위</div></div>`}
 function mgrRender(){const t=APP.tab;if(t==="tac")mgrTac();else if(t==="squad")mgrSquad();else if(t==="market")mgrMarket();else if(t==="league")appLeague();else if(t==="rec")mgrRec();else mgrHome()}
-function mgrHome(){APP.tab="home";const W=APP.W;if(W.me.fired)return mgrFired();const c=mgClub();if(W.seasonOver)return mgrSeasonEnd();
+function mgrHome(){APP.tab="home";const W=APP.W;if(W.me.fired)return mgrFired();const c=mgClub();if(W.seasonOver)return mgrSeasonEnd();if(!APP.noTalk&&W.week<=1&&mgrOwnerTalk())return;
   const f=sMyFixture(W),T=wTable(W,c.league),tr=id=>T.find(t=>t.id===id),rank=T.findIndex(t=>t.id===c.id)+1;let board="";
   if(f){const home=f.h===c.id,opp=W.clubs[home?f.a:f.h];const side=cl=>{const t=tr(cl.id),pos=T.indexOf(t)+1;return`<div class="side">${appBadge(cl,46)}<b>${esc(cl.name)}</b><small>${pos}위 · ${t.pts}점</small><span class="form">${t.last.slice(-5).map(x=>`<i class="${x}">${{W:"승",D:"무",L:"패"}[x]}</i>`).join("")}</span></div>`};
     board=`<div class="board"><div class="comp"><span>${esc(wLeague(W,c.league).name)} ${W.week}라운드</span><span>${home?"홈":"원정"} · ${esc(opp.shape)}</span></div><div class="vs">${side(home?c:opp)}<div class="mid">VS</div>${side(home?opp:c)}</div>
      <div class="foot"><div class="sel">${appMiniShape(c.shape,true)}</div><div class="row" style="gap:8px"><button class="btn" data-m="quick">⏩</button><button class="btn main" data-m="play">▶ 경기</button></div></div></div>`}
   const sec=clamp(c.own.mood,0,1),secC=sec>.5?"var(--win)":sec>.3?"var(--draw)":"var(--loss)",O=CB_OWN[c.own.type];
   const bids=(W.mgrBids||[]).filter(b=>W.players[b.pid]&&W.players[b.pid].club===c.id&&W.clubs[b.cid]);
-  const cards=[...bids.map((b,i)=>{const p=W.players[b.pid],bc=W.clubs[b.cid];return`<div class="card"><div class="row" style="gap:10px;align-items:center"><canvas data-mpv="${p.id}" width="44" height="44" style="border-radius:8px"></canvas><div style="flex:1;min-width:0"><b>${esc(p.name)}</b> ${appPosChip(p.pos)} <span class="num">${wOvr(p)}</span><div class="muted">${appBadge(bc,16)} ${esc(bc.name)} · 💰 ${sMoney(b.fee)}</div></div><button class="btn main" data-mbid="${i}" data-ok="1">✔</button><button class="btn" data-mbid="${i}" data-ok="0">✖</button></div></div>`}),
+  const cards=[...bids.map((b,i)=>{const p=W.players[b.pid],bc=W.clubs[b.cid];return`<div class="card"><div class="row" style="gap:10px;align-items:center"><canvas data-mpv="${p.id}" width="44" height="44" style="border-radius:8px"></canvas><div style="flex:1;min-width:0"><b data-pp="${p.id}">${esc(p.name)}</b> ${appPosChip(p.pos)} <span class="num">${wOvr(p)}</span><div class="muted">${appBadge(bc,16)} ${esc(bc.name)} · 💰 ${sMoney(b.fee)}</div></div><button class="btn main" data-mbid="${i}" data-ok="t">💬</button></div></div>`}),
     ...(W.cards||[]).filter(x=>x.type==="info").map(x=>`<div class="card"><div class="k">${esc(x.k)}</div><p style="margin:0">${esc(x.text)}</p></div>`)].join("");
   appRoot.innerHTML=mgrTop()+`<div class="page"><div class="grid"><div class="stack">${board}
    <div class="panel"><div class="row" style="gap:14px;align-items:center"><canvas data-mpv="me" width="64" height="64" style="border-radius:10px"></canvas><div style="flex:1"><b style="font-size:17px">${esc(W.me.name)}</b> <span class="muted">감독</span>
@@ -86,14 +86,14 @@ function mgSetXI(fn){const W=APP.W,c=mgClub(),L=sPickXI(W,c.id);const X={shape:c
 function mgrSquad(){APP.tab="squad";const W=APP.W,c=mgClub(),L=sPickXI(W,c.id),xi=new Set([L.gk,...L.slots].filter(Boolean).map(p=>p.id)),bn=new Set(L.bench.map(p=>p.id)),ord={gk:0,df:1,cm:2,wg:3,am:4,fw:5};
   const ps=c.squad.map(id=>W.players[id]).sort((a,b)=>ord[a.pos]-ord[b.pos]||wOvr(b)-wOvr(a)),win=mgWin(W);
   appRoot.innerHTML=mgrTop()+`<div class="page"><div class="panel" style="overflow:auto"><table><tr><th></th><th>이름</th><th></th><th class="n">나이</th><th class="n">능력</th><th>잠재</th><th>컨디션</th><th></th><th class="n">연봉</th><th class="n">몸값</th><th></th></tr>
-   ${ps.map(p=>{const pot=clamp(Math.round((p.pot-wOvr(p))/4),0,5);return`<tr><td><canvas data-mpv="${p.id}" width="32" height="32" style="border-radius:6px"></canvas></td><td>${appFlag(p.nat)} <b>${esc(p.name)}</b> ${appMood(p)}</td><td>${appPosChip(p.pos)}</td><td class="n">${p.age}</td><td class="n num">${wOvr(p)}</td><td style="color:var(--club)">${"★".repeat(pot)}<span class="dim">${"★".repeat(5-pot)}</span></td>
+   ${ps.map(p=>{const pot=clamp(Math.round((p.pot-wOvr(p))/4),0,5);return`<tr><td><canvas data-mpv="${p.id}" width="32" height="32" style="border-radius:6px"></canvas></td><td data-pp="${p.id}">${appFlag(p.nat)} <b>${esc(p.name)}</b> ${appMood(p)}</td><td>${appPosChip(p.pos)}</td><td class="n">${p.age}</td><td class="n num">${wOvr(p)}</td><td style="color:var(--club)">${"★".repeat(pot)}<span class="dim">${"★".repeat(5-pot)}</span></td>
     <td><div class="meter" style="width:56px"><i style="width:${Math.round(p.fit*100)}%;background:${p.fit>.8?"var(--win)":p.fit>.6?"var(--draw)":"var(--loss)"}"></i></div></td><td>${p.inj>0?"🩹"+p.inj:xi.has(p.id)?"🟢":bn.has(p.id)?"🟡":"⚪"}</td><td class="n">${sMoney(p.contract&&p.contract.wage||cbSal(p))}</td><td class="n">${sMoney(sValue(p))}</td><td>${win?`<button class="btn" data-msell="${p.id}">💸</button>`:""}</td></tr>`}).join("")}</table></div></div>`;mgPaint()}
 
 /* ---------- market: open in the windows (first two weeks, weeks 10-11) ---------- */
 function mgrMarket(){APP.tab="market";const W=APP.W,c=mgClub(),win=mgWin(W),fp=APP.mpos||"all";
   let rows="";if(win){const t0=performance.now();const cand=[];for(const p of Object.values(W.players)){if(!p.club||p.club===c.id||(fp!=="all"&&p.pos!==fp))continue;if(W.me.pid===p.id)continue;const conf=sScoutConf(W,c,p);if(conf<.12)continue;const per=sPerceived(W,c,p);if(per<c.lv-10)continue;const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2);if(fee+cbSal(p)*.5>(c.budget||0))continue;cand.push({p,per,conf})}
     cand.sort((a,b)=>b.per-a.per);const top=cand.slice(0,40);
-    rows=top.map(({p,per,conf})=>{const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),wage=cbSal(p),can=fee+wage*.5<=(c.budget||0);return`<tr class="${can?"":"dimrow"}"><td><canvas data-mpv="${p.id}" width="32" height="32" style="border-radius:6px"></canvas></td><td>${appFlag(p.nat)} <b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${appBadge(from,14)} ${esc(from.short)}</div></td><td>${appPosChip(p.pos)}</td><td class="n">${p.age}</td><td class="n num">${Math.round(per)}${conf<.5?"<span class='dim'>?</span>":""}</td><td class="n">${sMoney(fee)}</td><td class="n">${sMoney(wage)}</td><td>${can?`<button class="btn main" data-mbuy="${p.id}">✍️</button>`:""}</td></tr>`}).join("")}
+    rows=top.map(({p,per,conf})=>{const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),wage=cbSal(p),can=fee+wage*.5<=(c.budget||0);return`<tr class="${can?"":"dimrow"}"><td><canvas data-mpv="${p.id}" width="32" height="32" style="border-radius:6px"></canvas></td><td data-pp="${p.id}">${appFlag(p.nat)} <b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${appBadge(from,14)} ${esc(from.short)}</div></td><td>${appPosChip(p.pos)}</td><td class="n">${p.age}</td><td class="n num">${pfRangeTxt(pfRange(W,p,"ovr",wOvr(p)))}</td><td class="n">${sMoney(fee)}</td><td class="n">${sMoney(wage)}</td><td>${can?`<button class="btn main" data-mbuy="${p.id}">💬</button>`:""}</td></tr>`}).join("")}
   appRoot.innerHTML=mgrTop()+`<div class="page">${APP.note?`<div class="card" style="margin-bottom:12px">${esc(APP.note)}</div>`:""}<div class="row" style="gap:16px;align-items:center;margin-bottom:12px"><span class="pill ${win?"on":"off"}">${win?"이적 시장 열림":"이적 시장 닫힘"}</span><span>💰 ${sMoney(c.budget||0)}</span><span class="dim">${win?"":`다음: ${W.week<10?"10주차":"다음 시즌"}`}</span></div>
    ${win?`<div class="trow" style="margin-bottom:10px">${MG_POS.map(k=>`<button class="tbtn sm ${fp===k?"on":""}" data-mpos="${k}"><small>${k==="all"?"전체":k==="gk"?"GK":CPOS[k].ab}</small></button>`).join("")}</div><div class="panel" style="overflow:auto"><table><tr><th></th><th>이름</th><th></th><th class="n">나이</th><th class="n">능력</th><th class="n">이적료</th><th class="n">연봉</th><th></th></tr>${rows}</table></div>`:""}</div>`;APP.note=null;mgPaint()}
 function mgrBuy(pid){const W=APP.W,c=mgClub(),p=W.players[pid],from=W.clubs[p.club];if(!p||!from)return;const fee=cbAsk(W,from,p,sExpectRole(W,p)===2);if(fee+cbSal(p)*.5>(c.budget||0)){APP.note="💰 부족";return mgrMarket()}
@@ -137,9 +137,9 @@ function mgrResult(){const A=APP.after,W=APP.W,c=mgClub(),f=A.f,home=f.h===c.id,
   const sc=(f.sc||[]).map(x=>`<div class="${x.t===(home?0:1)?"":"muted"}">${x.min}′ ${esc(x.name)}</div>`).join("");
   appRoot.hidden=false;appRoot.innerHTML=mgrTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>${esc(wLeague(W,f.comp).name)} ${f.wk}라운드</span><span class="${out}">${{w:"승리",d:"무승부",l:"패배"}[out]}</span></div>
    <div class="vs"><div class="side">${appBadge(hc,46)}<b>${esc(hc.name)}</b></div><div class="mid score">${f.g[0]} : ${f.g[1]}</div><div class="side">${appBadge(ac,46)}<b>${esc(ac.name)}</b></div></div>${sc?`<div class="foot" style="display:block;font-size:14px">${sc}</div>`:""}</div>${appHLHTML(A.M)}
-   <div class="row" style="margin:14px 0"><button class="btn main" data-m="next">다음 주 ▶</button></div>
+   <div class="row" style="margin:14px 0;gap:8px">${A.pressed?"":`<button class="btn" data-m="press">🎤 기자회견</button>`}<button class="btn main" data-m="next">다음 주 ▶</button></div>
    ${A.M&&A.M.pstats&&typeof cstTable==="function"?`<div class="panel" style="overflow:auto"><h2>선수 평점</h2>${cstTable(A.M.pstats,A.M.teams)}</div>`:""}</div>`;if(A.M&&A.M.pstats&&typeof cstEnsureCSS==="function")cstEnsureCSS()}
-function mgrNextWeek(){const W=APP.W;sWeekEnd(W);APP.after=null;APP.live=null;W.cards=(W.cbCards||[]).map(x=>({type:"info",k:`${x.ico} ${x.k}`,text:x.text}));W.cbCards=[];
+function mgrNextWeek(){const W=APP.W;sWeekEnd(W);const sr=(W.me.scoutQ||[]).splice(0);W.known=W.known||{};for(const id of sr){if(!W.players[id])continue;W.known[id]=1;(W.cbCards=W.cbCards||[]).push({ico:"🔍",k:"스카우트 보고",text:W.players[id].name})}APP.after=null;APP.live=null;W.cards=(W.cbCards||[]).map(x=>({type:"info",k:`${x.ico} ${x.k}`,text:x.text}));W.cbCards=[];
   W.mgrBids=(W.mgrBids||[]).filter(b=>W.players[b.pid]&&W.clubs[b.cid]);if(W.me.fired){APP.mjobs=mgrJobs(W,W.me.nat,Math.max(0,(W.me.rep||0)-10),W.me.fired.cid);wSave(W);return mgrFired()}
   wSave(W);appSetClub(mgClub());APP.tab="home";mgrHome()}
 function mgrFired(){const W=APP.W;if(!APP.mjobs)APP.mjobs=mgrJobs(W,W.me.nat,Math.max(0,(W.me.rep||0)-10),W.me.fired.cid);mgrJobsScreen()}
@@ -165,7 +165,7 @@ function mgrRec(){APP.tab="rec";const W=APP.W;const H=(W.me.hist||[]).slice().re
 appRoot.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,W=APP.W;
   if(d.m==="newmgr"){APP.md=null;return mgrCreate()}if(d.m==="mrname"){APP.md.name=nmGen(Math.random,APP.md.nat);return mgrCreate()}if(d.m==="mface"){APP.md.look=avGen(Math.random);return mgrCreate()}if(d.mnat){APP.md.nat=d.mnat;APP.md.name=nmGen(Math.random,d.mnat);return mgrCreate()}if(d.m==="mstart")return mgrDebut();
   if(d.mjob)return mgrTake(d.mjob);if(!mgOn())return;
-  if(d.m==="play")return mgrPlay(false);if(d.m==="quick")return mgrPlay(true);if(d.m==="next")return mgrNextWeek();
+  if(d.m==="play")return mgrPlay(false);if(d.m==="quick")return mgrPlay(true);if(d.m==="next")return mgrNextWeek();if(d.m==="press"){const A=APP.after,f=A.f,c=mgClub(),h=f.h===c.id,gf=h?f.g[0]:f.g[1],ga=h?f.g[1]:f.g[0];A.pressed=1;return mgrPress(gf>ga?"w":gf<ga?"l":"d")}
   if(d.m==="newseason"){sSeasonEnd(W);W.me.offers=null;W.me.xi=null;W.cards=(W.cbCards||[]).map(x=>({type:"info",k:`${x.ico} ${x.k}`,text:x.text}));W.cbCards=[];wSave(W);return mgrHome()}
   if(d.mmove){const c=mgClub();if(c){c.mgr=cbNewMgr(wRng(W.season*7),W,c);sNews(W,`${W.me.name} 감독, ${W.clubs[d.mmove].name}(으)로`,c.id)}W.me.offers=null;return mgrTake(d.mmove)}
   if(d.mslot!=null){APP.mslot=APP.mslot===d.mslot?null:d.mslot;return mgrTac()}
@@ -174,7 +174,8 @@ appRoot.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
   if(d.mshape){const c=mgClub();c.shape=d.mshape;c.mgr.shapes=[d.mshape,c.mgr.shapes[0]===d.mshape?c.mgr.shapes[1]:c.mgr.shapes[0]];W.me.xi=null;APP.mslot=null;wSave(W);return mgrTac()}
   if(d.mphil){const c=mgClub();c.phil=d.mphil;c.mgr.phil=d.mphil;c.tac={};c.pi=null;wSave(W);return mgrTac()}
   if(d.mtac){const c=mgClub();c.tac=Object.assign({},c.tac||{},{[d.mtac]:+d.v});wSave(W);return mgrTac()}
-  if(d.mpos){APP.mpos=d.mpos;return mgrMarket()}if(d.mbuy)return mgrBuy(d.mbuy);if(d.msell)return mgrSell(d.msell);
+  if(d.mpos){APP.mpos=d.mpos;return mgrMarket()}if(d.mbuy)return mgrBidScene(d.mbuy);if(d.msell)return mgrSell(d.msell);
+  if(d.mbid!=null&&d.ok==="t")return mgrBidTalk(+d.mbid);
   if(d.mbid!=null){const bid=(W.mgrBids||[])[+d.mbid];if(bid){if(d.ok==="1"){const p=W.players[bid.pid];sMove(W,p,W.clubs[bid.cid],bid.fee,wRng(W.week*41));const c=mgClub();c.budget=cbBudget(c);W.me.xi=null}W.mgrBids.splice(+d.mbid,1);wSave(W)}return mgrHome()}});
 appRoot.addEventListener("input",e=>{if(e.target.dataset.m==="mname"&&APP.md)APP.md.name=e.target.value.slice(0,14)});
 (function(){const st=document.createElement("style");st.textContent=`
@@ -195,3 +196,45 @@ appRoot.addEventListener("input",e=>{if(e.target.dataset.m==="mname"&&APP.md)APP
 #mgpanel .mgrow.on{border-color:#ffd23f;background:#3a3420}#mgpanel .mgrow.q{opacity:.5}#mgpanel .mgrow.pk{border-color:#5fe08a88}#mgpanel .mgrow:disabled{opacity:.35;cursor:default}
 #mgpanel .mgqq{margin-top:8px;font-size:13px;color:#ffd23f}#mgpanel .mgt{margin-top:12px;border-top:1px solid #ffffff22;padding-top:8px}#mgpanel .mtac{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;margin:6px 0;font-size:13px}
 @media (max-width:640px){#mfc .mpitch{height:260px}#mfc .mslot b{font-size:10px}#mgpanel .mgc{grid-template-columns:1fr}}`;document.head.appendChild(st)})();
+
+/* ---------- 이적 절차: 스카우트 → 구단과 이적료 협상 → 선수 대리인과 개인 조건 → 메디컬 ---------- */
+function mgDir(c){return{name:`${c.short} 단장`,sub:esc(c.name),look:scLook(c.id+"dir"),col:c.color}}
+function mgMe(){const W=APP.W,c=mgClub();return{name:W.me.name,sub:"감독",look:W.me.look,col:c?c.color:"#ffd23f"}}
+function mgAgent(p){return{name:"에이전트",sub:esc(p.name),look:scLook(p.id+"ag"),col:"#3a3a48"}}
+function pfAction(a,id){const W=APP.W;if(a==="scout"){W.me.scoutQ=W.me.scoutQ||[];if(!W.me.scoutQ.includes(id)&&W.me.scoutQ.length<3)W.me.scoutQ.push(id);wSave(W);return pfRender()}if(a==="bid"){pfClose();return mgrBidScene(id)}}
+function mgrBidScene(pid){const W=APP.W,c=mgClub(),p=W.players[pid],from=W.clubs[p.club];if(!p||!from||!mgWin(W))return;const nb=W.me.noBid||{};if(nb[pid]===W.season*100+(W.week<=2?1:10)){APP.note=`✖ ${p.name}: 협상 결렬`;return mgrMarket()}
+  const role=sExpectRole(W,p),key=role===2&&from.squad.map(id=>W.players[id]).filter(q=>q.pos!=="gk").sort((a,b)=>wOvr(b)-wOvr(a)).indexOf(p)<2,A=Math.round(cbAsk(W,from,p,role===2)*(key?1.3:1)),bud=(c.budget||0)-cbSal(p)*.5;let round=0;
+  const fail=()=>{nb[pid]=W.season*100+(W.week<=2?1:10);W.me.noBid=nb;wSave(W);return{who:"R",text:"이 정도면 더 얘기할 게 없네요.",chips:["❌ 협상 결렬"],next:null}};
+  const offer=()=>({who:"L",html:`<b>${esc(p.name)}</b> ${appPosChip(p.pos)} · ${esc(from.short)}<br>이적료로 얼마를 제안할까요?`,chips:[`💰 예산 ${sMoney(Math.max(0,bud))}`,`📋 몸값 ${sMoney(sValue(p))}`],
+    opts:[.75,.9,1.05,1.25].map(k=>{const f=Math.round(A*k/100)*100;return{tone:k<.9?"낮게":k<1?"조금 낮게":k<1.2?"요구액 근처":"과감하게",t:sMoney(f),dis:f>bud,go:()=>reply(f)}}).concat([{tone:"포기",t:"그만두기",go:()=>null}])});
+  const reply=f=>{round++;if(f>=A*.98)return{who:"R",text:`${sMoney(f)}. 좋습니다, 받아들이죠. 선수 쪽과 얘기해 보세요.`,chips:["✅ 이적료 합의"],next:()=>terms(f)};
+    if(f>=A*.8&&round<3){const ask=Math.round((f+A)/2/100)*100;return{who:"R",text:`${sMoney(f)}은 부족합니다. ${sMoney(ask)}이면 생각해 보죠.`,opts:[{tone:"수락",t:sMoney(ask),dis:ask>bud,go:()=>reply(ask)},{tone:"다시",t:"다른 금액",go:()=>offer()},{tone:"포기",t:"그만두기",go:()=>null}]}}
+    if(round>=3)return fail();return{who:"R",text:key?`${p.name}은 우리 핵심이에요. 그 돈엔 안 됩니다.`:`그 금액은 얘기가 안 돼요.`,opts:[{tone:"다시",t:"다른 금액",go:()=>offer()},{tone:"포기",t:"그만두기",go:()=>null}]}};
+  /* personal terms: what he wants follows the step up or down and whether he would play */
+  const terms=fee=>{const ad=sAdaptStart(p,c),step=from.nat===c.nat?-1:ad>0?2:3,R=sRoleAt(W,c,p).role,up=c.lv-from.lv,want=Math.round(cbSal(p)*(1.1+Math.max(0,-up)*.05+(R==="starter"?0:.15))/10)*10,keen=up>=step||role===0||p.sulk;
+    scShow({bg:"office",L:mgMe(),R:mgAgent(p),onClose:SCN.cur&&SCN.cur.onClose,node:{who:"R",html:`${keen?"선수가 관심 있어요.":"솔직히 선수는 망설이고 있어요."} 연봉하고 역할이 중요하죠.`,chips:[`💵 지금 ${sMoney(p.contract&&p.contract.wage||cbSal(p))}`,`🎽 ${R==="starter"?"주전 경쟁 가능":"후보 위치"}`],
+      opts:[[.9,"짜게"],[1,"맞춰서"],[1.25,"넉넉히"]].flatMap(([k,tn])=>[["starter","주전 약속"],["rot","로테이션"]].map(([rk,rn])=>{const w=Math.round(want*k/10)*10;return{tone:`${tn} · ${rn}`,t:`💵 ${sMoney(w)} · ${rn}`,go:()=>decide(fee,w,rk,keen,want,R)}}))}});return SCN.cur.node};
+  const decide=(fee,w,rk,keen,want,R)=>{const need=want*(rk==="starter"?.92:1)*(keen?1:1.3);if(rk==="starter"&&R!=="starter"&&w<want*1.2)return{who:"R",text:"주전 약속이요? 지금 선수 구성으론 믿기 어렵네요.",opts:[{tone:"다시",t:"조건 바꾸기",go:()=>terms(fee)},{tone:"포기",t:"그만두기",go:()=>null}]};
+    if(w<need)return{who:"R",text:`${sMoney(w)}로는 안 움직입니다.`,opts:[{tone:"다시",t:"조건 바꾸기",go:()=>terms(fee)},{tone:"포기",t:"그만두기",go:()=>null}]};
+    return{who:"R",text:"좋아요, 사인하죠.",chips:["🩺 메디컬 통과","✍️ 계약"],next:()=>{if(c.budget<fee){return{who:"L",text:"예산이 모자라요.",next:null}}c.budget-=fee;sMove(W,p,c,fee,wRng(W.week*31+W.season));p.contract.wage=w;p.promise={role:rk,s:W.season};W.me.xi=null;sChron(W,`영입: ${p.name} · ${sMoney(fee)}`,"✍️");wSave(W);return{who:"L",html:`${esc(p.name)}, 환영합니다!`,chips:[`💰 ${sMoney(fee)}`,`💵 ${sMoney(w)}`],next:null}}}};
+  scShow({bg:"office",L:mgMe(),R:mgDir(from),node:offer(),onClose:()=>{APP.tab==="market"?mgrMarket():mgrRender()}})}
+/* someone wants one of mine: their director comes to me */
+function mgrBidTalk(i){const W=APP.W,bid=(W.mgrBids||[])[i];if(!bid)return;const p=W.players[bid.pid],b=W.clubs[bid.cid],c=mgClub();
+  const done=ok=>{W.mgrBids.splice(W.mgrBids.indexOf(bid),1);if(ok){sMove(W,p,b,bid.fee,wRng(W.week*41));c.budget=cbBudget(c);W.me.xi=null;sChron(W,`판매: ${p.name} → ${b.name} · ${sMoney(bid.fee)}`,"💸")}wSave(W)};
+  scShow({bg:"office",L:mgMe(),R:mgDir(b),onClose:()=>mgrHome(),node:{who:"R",html:`<b>${esc(p.name)}</b> ${appPosChip(p.pos)}을 데려가고 싶습니다. ${sMoney(bid.fee)} 드리죠.`,chips:[`📋 몸값 ${sMoney(sValue(p))}`],
+    opts:[{tone:"수락",t:`💰 ${sMoney(bid.fee)}`,go:()=>{done(true);return{who:"R",text:"좋은 거래였어요.",chips:["✅ 이적 완료"],next:null}}},
+      {tone:"더 받기",t:`💰 ${sMoney(Math.round(bid.fee*1.25/100)*100)} 요구`,go:()=>{const f=Math.round(bid.fee*1.25/100)*100;if((b.budget||0)>=f&&pfHash(p.id+W.week)<.55){bid.fee=f;done(true);return{who:"R",text:`${sMoney(f)}… 알겠습니다.`,chips:["✅ 이적 완료"],next:null}}done(false);return{who:"R",text:"그 금액은 무리예요. 없던 일로 하죠.",chips:["❌ 결렬"],next:null}}},
+      {tone:"거절",t:"안 팝니다",go:()=>{done(false);p.morale=clamp(p.morale-(p.pers&&p.pers.amb>60?.08:.02),0,1);return{who:"R",text:"아쉽네요.",next:null}}}]}})}
+/* the owner at the start of a season: the target, and what I promise */
+function mgrOwnerTalk(){const W=APP.W,c=mgClub();if(!c||W.me.met===W.season)return false;W.me.met=W.season;const O=CB_OWN[c.own.type];
+  scShow({bg:"office",L:mgMe(),R:{name:c.own.name,sub:`${O.ico} ${O.n}`,look:scLook(c.id+"own"),col:"#2b2b35"},onClose:()=>{wSave(W);mgrHome()},
+    node:{who:"R",html:`이번 시즌 목표는 <b>${c.own.target}위</b>입니다.`,chips:[`💰 예산 ${sMoney(c.budget||0)}`],opts:[
+      {tone:"자신감",t:`${Math.max(1,c.own.target-1)}위 안에 들겠습니다`,go:()=>{c.own.target=Math.max(1,c.own.target-1);c.own.mood=clamp(c.own.mood+.1,0,1);return{who:"R",text:"기대하겠습니다.",chips:["🎯 목표 ↑","입지 ↑"],next:null}}},
+      {tone:"현실적",t:"그 목표면 충분합니다",go:()=>({who:"R",text:"좋습니다.",next:null})},
+      {tone:"협상",t:"예산을 더 주십시오",go:()=>{const rich=c.own.type==="tycoon"||c.cash>c.budget*2.5;if(rich){c.budget=Math.round(c.budget*1.25);return{who:"R",text:"좋아요, 조금 더 쓰세요.",chips:[`💰 ${sMoney(c.budget)}`],next:null}}c.own.mood=clamp(c.own.mood-.05,0,1);return{who:"R",text:"지금 있는 걸로 해보세요.",chips:["입지 ↓"],next:null}}}]}});return true}
+/* after the match: the press */
+function mgrPress(out){const W=APP.W,c=mgClub();scShow({bg:"press",L:{name:"기자",sub:"기자회견",look:scLook("press"+W.week),col:"#555"},R:mgMe(),onClose:()=>{wSave(W);mgrResult()},
+  node:{who:"L",text:out==="w"?"좋은 승리였습니다. 비결이 뭔가요?":out==="l"?"오늘 패배, 어떻게 보세요?":"무승부, 만족하세요?",opts:[
+    {tone:"선수 칭찬",t:"선수들이 다 했습니다",go:()=>{for(const id of c.squad)W.players[id].morale=clamp(W.players[id].morale+.03,0,1);return{who:"L",text:"선수단 분위기가 좋아 보이네요.",chips:["😊 선수단 사기 ↑"],next:null}}},
+    {tone:"책임",t:out==="l"?"제 책임입니다":"아직 갈 길이 멉니다",go:()=>{c.own.mood=clamp(c.own.mood+.03,0,1);return{who:"L",text:"냉정하시네요.",chips:["🏛️ 구단주 신뢰 ↑"],next:null}}},
+    {tone:"쓴소리",t:"몇몇은 정신 차려야 합니다",go:()=>{for(const id of c.squad){const p=W.players[id];p.morale=clamp(p.morale+(p.pers&&p.pers.prof>60?.02:-.04),0,1)}return{who:"L",text:"선수들 반응이 궁금하네요.",chips:["💪 프로 선수 ↑","😠 나머지 ↓"],next:null}}}]}})}
