@@ -47,7 +47,7 @@ function cbCrisis(c){return c.cash<0}
 
 /* the manager's shape this week: of the two he knows, the one his fit men play best in. A first choice has to be clearly worse before he leaves it */
 function cbShapeScore(W,c,sh){const keep=c.shape;c.shape=sh;const L=sPickXI(W,c.id,{lite:1});c.shape=keep;const S=sShape({shape:sh});let s=0;L.slots.forEach((p,i)=>{if(p)s+=sSlotVal(p,S[i].pos)*sCond(p)});return s}
-function cbPickShape(W,c){const m=c.mgr;if(!m)return false;const a=cbShapeScore(W,c,m.shapes[0]),b=cbShapeScore(W,c,m.shapes[1]),want=b>a+6?m.shapes[1]:m.shapes[0];if(want!==c.shape){const from=c.shape;c.shape=want;return from}return false}
+function cbPickShape(W,c){const m=c.mgr;if(!m||m.me)return false;const a=cbShapeScore(W,c,m.shapes[0]),b=cbShapeScore(W,c,m.shapes[1]),want=b>a+6?m.shapes[1]:m.shapes[0];if(want!==c.shape){const from=c.shape;c.shape=want;return from}return false}
 
 /* how the owner feels about the manager, each week from mid-season: where they stand against the target, weighed by his patience */
 function cbOwnerWeek(W,L,T){const n=T.length;T.forEach((x,i)=>{const c=W.clubs[x.id];if(!c.own||!c.mgr)return;const gap=(i+1)-c.own.target,played=x.w+x.d+x.l;
@@ -56,12 +56,12 @@ function cbOwnerWeek(W,L,T){const n=T.length;T.forEach((x,i)=>{const c=W.clubs[x
   if(played>=6&&!fresh&&c.own.mood<.18&&gap>=2+Math.round(c.own.pat*4))cbSack(W,c,`리그 ${i+1}위 · 목표 ${c.own.target}위`)})}
 
 /* a manager sacked: the owner brings in another of about the club's level (a tycoon pays for a better one), who brings his own shapes */
-function cbSack(W,c,why){const r=wRng((W.seed|0)+W.season*733+W.week*97+(parseInt(c.id.slice(1))||0));const old=c.mgr,O=CB_OWN[c.own.type];
+function cbSack(W,c,why){const r=wRng((W.seed|0)+W.season*733+W.week*97+(parseInt(c.id.slice(1))||0));const old=c.mgr,O=CB_OWN[c.own.type];if(old&&old.me&&W.me){/* it is me who is sacked */W.me.fired={cid:c.id,why,s:W.season,wk:W.week};W.me.club=null;(W.me.hist=W.me.hist||[]).push({s:W.season,cid:c.id,fired:why});sChron(W,`${c.name} 경질 · ${why}`,"🚪")}
   const nm=cbNewMgr(r,W,c,c.lv+(c.own.type==="tycoon"?6:c.own.type==="frugal"?-4:0));c.mgr=nm;c.tac=null;c.pi=null;c.phil=nm.phil;c.own.mood=.55;
   const from=c.shape;cbPickShape(W,c);if(c.shape===from&&nm.shapes[0]!==from)c.shape=nm.shapes[0];
   (c.mgrHist=c.mgrHist||[]).push({name:old.name,from:old.since,to:W.season,why});if(c.mgrHist.length>6)c.mgrHist.shift();
   sNews(W,`${c.name}, ${old.name} 감독 경질 (${why}) · 후임 ${nm.name}`,c.id);
-  if(W.me&&W.me.club===c.id){W.me.trust=.45;(W.cbCards=W.cbCards||[]).push({k:"감독 교체",ico:"🔄",text:`${old.name} ➜ ${nm.name} ${NM_NATS[nm.nat]?NM_NATS[nm.nat].f:""} · ${nm.shapes[0]} / ${nm.shapes[1]}`});sChron(W,`감독 교체: ${old.name} → ${nm.name}`,"🔄")}}
+  if(W.me&&W.me.club===c.id&&!old.me){W.me.trust=.45;(W.cbCards=W.cbCards||[]).push({k:"감독 교체",ico:"🔄",text:`${old.name} ➜ ${nm.name} ${NM_NATS[nm.nat]?NM_NATS[nm.nat].f:""} · ${nm.shapes[0]} / ${nm.shapes[1]}`});sChron(W,`감독 교체: ${old.name} → ${nm.name}`,"🔄")}}
 
 function cbMgrTraits(m){const t=[];if(m.youth>=.7)t.push("유망주 기용");else if(m.youth<=.25)t.push("베테랑 선호");if(m.form>=.7)t.push("폼 중시");else if(m.form<=.25)t.push("이름값 중시");t.push(CPHIL[m.phil]?CPHIL[m.phil].n:m.phil);return t}
 

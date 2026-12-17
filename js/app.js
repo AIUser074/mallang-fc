@@ -93,6 +93,7 @@ const APP={W:null,tab:"home",draft:null,last:null};
 #mfc .confbar b{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--chalk2)}
 #mfc .pill.on{background:var(--club);color:#0b1a12}
 #mfc .hlrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}#mfc .hlchip{border:0;border-left:4px solid var(--tc);background:var(--turf);color:var(--chalk);padding:8px 12px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer}#mfc .hlchip:hover{background:var(--turf3)}
+#mfc .trow{display:flex;flex-wrap:wrap;gap:6px}#mfc .tbtn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:var(--turf3);color:var(--chalk);font:inherit;cursor:pointer}#mfc .tbtn span{font-size:20px}#mfc .tbtn small{font-size:11.5px}#mfc .tbtn.sm span{font-size:16px}#mfc .tbtn.on{border-color:var(--club);background:color-mix(in srgb,var(--club) 22%,var(--turf3))}
 #mfc .ohead{display:flex;gap:14px;align-items:center}#mfc .oname{font-size:18px;font-weight:700}
 #mfc .rchip{font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px}#mfc .rchip.st{background:#3fd16a;color:#08240f}#mfc .rchip.bk{background:#e2cd6b;color:#2a2205}#mfc .rchip.ac{background:#a78bfa;color:#1c1236}
 #mfc .obody{display:flex;gap:16px;align-items:center;margin-top:12px;flex-wrap:wrap}#mfc .oright{flex:1;min-width:180px;display:flex;flex-direction:column;gap:10px}
@@ -262,6 +263,9 @@ function appTop(){const W=APP.W,c=wMyClub(W),T=wTable(W,sMyLeague(W)),pos=T.find
   return`<div class="top"><div class="club">${appBadge(c)}<span>${esc(c.name)}</span></div><nav>${tabs.map(([k,n])=>`<button class="${APP.tab===k?"on":""}" data-tab="${k}">${n}</button>`).join("")}</nav><div class="when">시즌 ${W.season} · ${W.seasonOver?"시즌 종료":W.week+"주차"} · <span class="num">${pos}</span>위</div></div>`}
 function appRender(){const t=APP.tab;if(t==="home")appHome();else if(t==="team")appTeam();else if(t==="league")appLeague();else if(t==="me")appMe();else appRec()}
 /* ---------- home ---------- */
+/* training: focus icons + intensity, chosen each week (kept until changed) */
+function appTrainHTML(W){const f=W.me.focus||"bal",n=W.me.int??1;return`<div class="panel"><h2>훈련</h2><div class="trow">${Object.entries(S_TRAIN).map(([k,t])=>`<button class="tbtn ${f===k?"on":""}" data-train="${k}"><span>${t.ico}</span><small>${t.n}</small></button>`).join("")}</div>
+  <div class="trow" style="margin-top:8px">${S_INT.map((t,i)=>`<button class="tbtn sm ${n===i?"on":""}" data-tint="${i}"><span>${t.ico}</span><small>${t.n}</small></button>`).join("")}</div></div>`}
 function appHome(){APP.tab="home";const W=APP.W,me=W.players[W.me.pid],c=wMyClub(W);if(W.seasonOver)return appSeasonEnd();
   const f=sMyFixture(W),T=wTable(W,sMyLeague(W)),tr=id=>T.find(t=>t.id===id);let board="";
   if(f){const home=f.h===c.id,opp=W.clubs[home?f.a:f.h],L=sPickXI(W,c.id,{me:W.me}),inXI=L.slots.some(p=>p&&p.id===me.id),onB=L.bench.some(p=>p.id===me.id);
@@ -275,7 +279,7 @@ function appHome(){APP.tab="home";const W=APP.W,me=W.players[W.me.pid],c=wMyClub
     <div class="panel"><div class="row" style="gap:14px;align-items:center"><canvas data-pv="${me.id}" width="64" height="64" style="border-radius:10px"></canvas><div style="flex:1;min-width:0"><b style="font-size:17px">${esc(me.name)}</b> <span class="muted">${me.age}살 · ${CPOS[me.pos].n} · #${me.num}</span><div class="muted" style="font-size:14px">컨디션 ${fitTxt} · 기분 ${morTxt} · 감독은 ${trTxt}</div></div><div style="text-align:right"><div class="num" style="font-size:30px;line-height:1">${wOvr(me)}</div><small class="dim">능력</small></div></div>
       ${W.me.ups&&W.me.ups.length?`<div style="margin-top:10px;font-size:14px">이번 주 성장: ${appUps(W.me.ups)}</div>`:""}</div>
     <div class="panel"><h2>리그 소식</h2><div class="news">${W.news.slice(0,6).map(n=>`<div><span class="dim">${n.s}시즌 ${n.wk}주</span> ${esc(n.text)}</div>`).join("")||`<div class="dim">아직 소식이 없어</div>`}</div></div></div>
-    <div class="stack"><h2 style="margin:0">이번 주</h2>${cards||`<div class="card dim">할 일 없음</div>`}
+    <div class="stack">${appTrainHTML(W)}<h2 style="margin:0">이번 주</h2>${cards||`<div class="card dim">할 일 없음</div>`}
     <div class="panel"><h2>순위</h2>${appTable(T,5)}<button class="btn" data-tab="league" style="margin-top:10px;width:100%">전체 순위</button></div></div></div></div>`;APP.note=null;appPaint()}
 function appUps(ups){const c={};for(const k of ups)c[k]=(c[k]||0)+1;return Object.entries(c).map(([k,n])=>`<b>${CSTATS.find(s=>s[0]===k)[1]} +${n}</b>`).join(" · ")}
 function appSlotName(L,me){const c=wMyClub(APP.W),sh=sShape(c),i=L.slots.findIndex(p=>p&&p.id===me.id);const s=sh[i];return s?(s.ab||CPOS[s.pos].ab)+" 자리":""}
@@ -436,7 +440,7 @@ function appSeasonEnd(){const W=APP.W,T=wTable(W,sMyLeague(W)),c=wMyClub(W),me=W
   <div class="panel"><h2>내 시즌</h2><div class="kv"><div><b>${me.s.apps}</b><small>경기</small></div><div><b>${me.s.goals}</b><small>골</small></div><div><b>${me.s.ast}</b><small>도움</small></div><div><b>${me.s.apps?(me.s.rsum/me.s.apps).toFixed(2):"-"}</b><small>평점</small></div></div></div>
   <button class="btn main" data-a="new-season">다음 시즌 시작</button></div></div></div>`}
 /* ---------- events ---------- */
-appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[data-pos],button,[data-a]");if(!b)return;const d=APP.draft,a=b.dataset.a;if(b.dataset.hl!=null){appHL(b.dataset.hl);return}
+appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[data-pos],button,[data-a]");if(!b)return;const d=APP.draft,a=b.dataset.a;if(b.dataset.hl!=null){appHL(b.dataset.hl);return}if(b.dataset.train){APP.W.me.focus=b.dataset.train;wSave(APP.W);appHome();return}if(b.dataset.tint!=null){APP.W.me.int=+b.dataset.tint;wSave(APP.W);appHome();return}
   if(b.dataset.tab){APP.tab=b.dataset.tab;appRender();window.scrollTo(0,0);appRoot.scrollTop=0;return}
   if(a==="new-player"){APP.draft=null;appCreate();return}
   if(b.dataset.sign){appSign(+b.dataset.sign);return}
