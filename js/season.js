@@ -145,7 +145,7 @@ function sWindow(W,tag){const r=wRng((W.seed|0)+W.season*7177+W.week*31),byPos={
   for(const c of clubs){const nd=sNeed(W,c);if(!nd)continue;const pool=byPos[nd.pos]||[],home=byPN[nd.pos+c.nat]||pool;let best=null,bs=0;
     /* scouts look at home first: half the shortlist from the club's own country */
     for(let k=0;k<261;k++){const p=k===260?my:(k%2?home:pool)[Math.floor(r()*(k%2?home:pool).length)];if(k===260&&(!my||my.pos!==nd.pos&&!(nd.pos!=="gk"&&my.pos!=="gk")))continue;if(!p||p.club===c.id||(sold[p.club]||0)>=2)continue;const from=W.clubs[p.club];if(!from)continue;
-      const per=sPerceived(W,c,p);if(per<nd.cur+3||per>c.lv+8)continue;const fee=sValue(p);if(fee>(c.budget||0))continue;
+      const ad0=sAdaptStart(p,c),per=sPerceived(W,c,p)-(1-ad0)*3/* a man who has to learn a new language and life is a risk the club prices in */;if(per<nd.cur+3||per>c.lv+8)continue;const fee=sValue(p);if(fee>(c.budget||0))continue;
       const exp=sExpectRole(W,p),ad=sAdaptStart(p,c),step=from.nat===c.nat?-1:ad>0?2:3,wants=c.lv>=from.lv+step||exp===0||p.sulk;/* moving abroad needs a real step up, more so where he would not speak the language */if(!wants)continue;const sc=(per-nd.cur)/Math.sqrt(fee+500);if(sc>bs){bs=sc;best={p,fee,per}}}
     if(!best)continue;if(my&&best.p===my){offers.push({cid:c.id,fee:best.fee,per:Math.round(best.per)});continue}
     sold[best.p.club]=(sold[best.p.club]||0)+1;sMove(W,best.p,c,best.fee,r);n++}
