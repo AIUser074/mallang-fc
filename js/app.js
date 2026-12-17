@@ -303,16 +303,16 @@ window.careerOnEnd=function(M){if(CAR.watching){CAR.match=false;return}const W=A
   const f=L.f,c=wMyClub(W),g=L.home?[M.score[0],M.score[1]]:[M.score[1],M.score[0]];
   const rt={},played=[new Set(),new Set()],inj=[],D=CFD.DUR;
   for(const p of M.ps){if(!p.pid)continue;const side=L.home?p.t:1-p.t;played[side].add(p.pid);const ps=M.pstats&&M.pstats.find(x=>x.id===p.id);const on=(p.offT??p.redT??D)-(p.subIn||0);
-    rt[p.pid]={r:ps?ps.r:6.5,goal:ps?ps.s.goal||0:0,ast:ps?ps.s.ast||0:0,min:Math.round(clamp(on/D,0,1)*90),sta:p.sta}}
+    rt[p.pid]={r:ps?ps.r:6.5,goal:ps?ps.s.goal||0:0,ast:ps?ps.s.ast||0:0,min:Math.round(clamp(on/D,0,1)*90),sta:p.sta,sub:!!p.subIn}}
   for(const e of M.log)if(e.type==="injury"){const q=M.ps.find(p=>p.id===e.p);if(q&&q.pid)inj.push([q.pid,1+Math.floor(Math.random()*3)])}
   const sc=[];for(const e of M.log)if(e.type==="goal"){const q=M.ps.find(p=>p.id===e.p);sc.push({t:L.home?e.tm:1-e.tm,pid:q&&q.pid,min:Math.round(e.t/D*90),name:q?q.name:""})}
-  const res={g,lineups:L.home?[L.Lm,L.Lo]:[L.Lo,L.Lm],played:L.home?played:[played[1],played[0]],rt,inj,sc:[]};
+  const res={g,lineups:L.home?[L.Lm,L.Lo]:[L.Lo,L.Lm],played,rt,inj,sc:[]};
   sApply(W,f,res);f.sc=sc;setTimeout(()=>{CAR.match=false;carHud.hidden=true;carPause.hidden=true;appAfter(f,M,res)},1600)};
 /* after the whistle: the record, my line, the interview */
 function appAfter(f,M,res){const W=APP.W,c=wMyClub(W),me=W.players[W.me.pid],home=f.h===c.id,gf=home?f.g[0]:f.g[1],ga=home?f.g[1]:f.g[0],oppId=home?f.a:f.h,opp=W.clubs[oppId],r=res.rt&&res.rt[me.id];
   const out=gf>ga?"w":gf<ga?"l":"d";W.games=W.games||[];W.games.push({s:W.season,wk:W.week,op:opp.name,score:`${gf}:${ga}`,res:out,r:r?r.r:null,g:r?r.goal:0,a:r?r.ast:0,min:r?r.min:0});if(W.games.length>200)W.games.shift();
   if(r&&r.min>0){const st=W.me.st=W.me.st||{};if(!W.me.debut){W.me.debut=1;sChron(W,`프로 데뷔 · vs ${opp.name}`,"⚽")}if(r.goal>0&&!W.me.fg){W.me.fg=1;sChron(W,`프로 첫 골 · vs ${opp.name}`,"🎯")}if(r.goal>=3)sChron(W,`해트트릭 · vs ${opp.name} (${gf}:${ga})`,"🎩");
-    const mine=(f.sc||[]).filter(x=>x.pid===me.id);st.late=(st.late||0)+mine.filter(x=>x.min>=75).length;if(r.min<60)st.subGoals=(st.subGoals||0)+mine.length}
+    const mine=(f.sc||[]).filter(x=>x.pid===me.id);st.late=(st.late||0)+mine.filter(x=>x.min>=75).length;if(r.sub)st.subGoals=(st.subGoals||0)+mine.length}
   /* promises and taunts come due */const notes=[];for(const q of (W.quotes||[]))if(!q.done&&q.vs===oppId&&q.s===W.season){q.done=true;const ok=out==="w";
     if(q.kind==="promise"){if(ok){W.me.fame=clamp(W.me.fame+.06,0,1);me.morale=clamp(me.morale+.06,0,1);notes.push(`약속 지킴: “${q.text}” · 팬들이 환호`)}else{W.me.fame=clamp(W.me.fame-.03,0,1);W.me.trust=clamp(W.me.trust-.02,0,1);notes.push(`약속 못 지킴: “${q.text}” · 기자들이 다시 꺼낼 거야`);q.callback=true}}
     if(q.kind==="taunt"){if(ok){W.me.fame=clamp(W.me.fame+.05,0,1);notes.push(`도발 후 승리 · ${opp.short} 팬들이 이를 갈아`)}else{notes.push(`도발하고 졌어 · 조롱 기사 예정`);q.callback=true;W.me.fame=clamp(W.me.fame-.02,0,1)}}}
