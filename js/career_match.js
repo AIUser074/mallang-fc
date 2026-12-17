@@ -1503,8 +1503,8 @@ function cmDrawPlayer(p,t){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color,m
   {const jt=M.clock-(p.jmp??-9);if(jt<.55){const off=Math.sin(Math.PI*jt/.55)*(p.jmpH||40)*cmZK();c.y-=off;c.noSh=true;ctx.save();ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.ellipse(p.x,p.y+2,20-off*.15,7-off*.05,0,0,7);ctx.fill();ctx.restore()}}
   ctx.save();ctx.translate(p.x,p.y);ctx.scale(CFD.S,CFD.S);ctx.translate(-p.x,-p.y);if(lay&&p.dz>35){const pr=clamp((M.clock-(p.dt0||0))/Math.max(.2,(p.dT||.4)+.15),0,1),off=Math.sin(Math.PI*pr)*Math.min(60,p.dz*.5);ctx.translate(0,-off)}if(lay){ctx.translate(p.x,p.y-PH/2);ctx.rotate((p.kdv||1)*cSg(p.t)*1.2);ctx.translate(-p.x,-(p.y-PH/2))}if(p.s==="slide"){ctx.translate(p.x,p.y-10);ctx.rotate(p.dir.x>=0?1.1:-1.1);ctx.translate(-p.x,-(p.y-10))}
   if(typeof avDraw==="function"&&p.look&&p.look.v===2){const sp=Math.hypot(p.vx,p.vy),kit=p.kit||(p.kit=avKit(col,p.gk));
-    ctx.fillStyle="rgba(0,0,0,.22)";if(!c.noSh){ctx.beginPath();ctx.ellipse(p.x,p.y+1,15*AV_MS,5.5*AV_MS,0,0,7);ctx.fill()}
-    const gy=c.y+PH-8;ctx.save();ctx.translate(p.x,gy);ctx.scale(AV_MS,AV_MS);avDraw(ctx,0,0,c.f,p.look,kit,{mv:Math.min(1,sp/200)+(p.gk&&p.mv>0?.4:0),phase:(p.dist||0)*.06,tumble:c.s==="tumble",num:p.num});ctx.restore()}else drawChar(ctx,c,t);ctx.restore();
+    ctx.fillStyle="rgba(0,0,0,.25)";if(!c.noSh){ctx.beginPath();ctx.ellipse(p.x,p.y+8,PW*.55,6,0,0,7);ctx.fill()}
+    /* the Mallang jelly in his club's shirt (avatar.js avJelly) */avJelly(ctx,p.x,c.y+PH,c.f,p.look,kit,{mv:Math.min(1,sp/200)+(p.gk&&p.mv>0?.4:0),phase:(p.dist||0)*.09,tumble:c.s==="tumble",num:p.num,gk:p.gk,t})}else drawChar(ctx,c,t);ctx.restore();
   if(p.gk&&!(p.look&&p.look.v===2)){for(const s of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(p.x+s*PW*.62*CFD.S,p.y-PH*.45*CFD.S,8,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x+s*PW*.62*CFD.S,p.y-PH*.45*CFD.S,6,0,7);ctx.fill()}}
   if(p.offs&&p.t===M.me?.t){ctx.textAlign="center";outlined(ctx,"오프사이드",p.x,p.y-PH*CFD.S-24,"#ffb3b3",14,FONT_B,4)}}
 function cmDrawLeg(p){const M=CM,ta=M.clock-(p.tkAnim||-9);if(ta>=.32)return;const d=p.tkDir||p.dir,k=1-ta/.32,px=-d.y,py=d.x;
