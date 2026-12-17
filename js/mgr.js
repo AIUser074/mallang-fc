@@ -598,3 +598,41 @@ function mgStyles(){const D=CTAC_DEF;return[
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#mfc [data-mstyle],#mfc [data-mtq],#mfc [data-mtac]");if(!t||!APP.W||APP.W.mode!=="manager")return;const c=mgClub();
   if(t.dataset.mstyle){e.stopPropagation();const s=mgStyles().find(x=>x[0]===t.dataset.mstyle);c.phil=s[3];if(c.mgr)c.mgr.phil=s[3];c.tac=typeof cTacFix==="function"?cTacFix(Object.assign({},s[4])):Object.assign({},s[4]);c.mstyle=s[0];wSave(APP.W);return mgrTac()}
   c.mstyle=null;document.querySelectorAll("#mfc .scard.on").forEach(x=>x.classList.remove("on"))},true);
+
+/* ===== v101: promises kept or broken, contracts that run out ===== */
+function mgPl(p,c){return{name:p.name,sub:(p.pos==="gk"?"GK":CPOS[p.pos].ab),look:p.look,col:c?c.color:"#888"}}
+/* after each week: a man promised a starting place who did not start, while fit, counts it */
+{const _nw=mgrNextWeek;mgrNextWeek=function(){const W=APP.W,c=mgClub();try{if(c&&sMyFixture(W)){const L=sPickXI(W,c.id),xi=new Set([L.gk,...L.slots].filter(Boolean).map(p=>p.id));W.me.talks=W.me.talks||[];
+  for(const id of c.squad){const p=W.players[id];if(!p||!p.promise||p.promise.role!=="starter")continue;if(p.inj>0)continue;if(xi.has(p.id)){p.prMiss=0;continue}p.prMiss=(p.prMiss||0)+1;p.morale=clamp((p.morale??.6)-.05,0,1);
+    if(p.prMiss===3){if(p.prTalked){p.wantOut=1;p.promise=null;p.morale=clamp(p.morale-.1,0,1);(W.cbCards=W.cbCards||[]).push({ico:"📤",k:"이적 요청",text:p.name})}else if(!W.me.talks.some(t=>t.pid===p.id))W.me.talks.push({type:"promise",pid:p.id})}}}}catch(e){}return _nw.apply(this,arguments)}}
+function mgrPromiseTalk(pid){const W=APP.W,c=mgClub(),p=W.players[pid];W.me.talks=(W.me.talks||[]).filter(t=>t.pid!==pid);if(!p||p.club!==c.id){wSave(W);return mgrHome()}p.prTalked=1;const prof=(p.pers&&p.pers.prof)||50,amb=(p.pers&&p.pers.amb)||50;
+  scShow({bg:"office",L:mgMe(),R:mgPl(p,c),onClose:()=>{wSave(W);mgrHome()},node:{who:"R",text:"주전으로 뛰게 해주신다고 하셨잖아요. 3경기째 벤치예요.",chips:[`😞 사기 ${Math.round((p.morale??.5)*100)}`,`⭐ 약속: 주전`],
+    opts:[{tone:"약속",t:"다음 경기 선발이다",go:()=>{p.prMiss=0;p.prLast=1;W.me.xi=null;W.me.mustStart=p.id;p.morale=clamp(p.morale+.12,0,1);return{who:"R",text:"믿을게요.",chips:["📌 다음 경기 선발 고정","😊 사기 ↑"],next:null}}},
+      {tone:"경쟁",t:"자리는 실력으로 따내",go:()=>{const ok=prof>60;p.morale=clamp(p.morale+(ok?.03:-.12),0,1);if(!ok&&amb>55)p.sulk=1;p.promise.role="rotation";return{who:"R",text:ok?"…알겠습니다. 보여드릴게요.":"약속이랑 다르잖아요.",chips:[ok?"💪 받아들임":"😠 사기 ↓",!ok&&amb>55?"🌧 태업":""].filter(Boolean),next:null}}},
+      {tone:"이적",t:"원하면 보내주겠다",go:()=>{p.wantOut=1;p.promise=null;p.morale=clamp(p.morale+.05,0,1);return{who:"R",text:"그게 서로 낫겠네요.",chips:["📤 이적 요청 — 다음 창에서 제안이 들어옴"],next:null}}}]}})}
+/* my pick for the next match must include the man I promised */
+{const _x=mgrXI;mgrXI=function(W,cid){const L=_x(W,cid);const id=W.me&&W.me.mustStart,p=id&&W.players[id];if(!L||!p||p.club!==cid||p.inj>0)return L;if([L.gk,...L.slots].some(q=>q&&q.id===id))return L;
+  if(p.pos==="gk"){L.bench=L.bench.filter(q=>q.id!==id);if(L.gk)L.bench.push(L.gk);L.gk=p;return L}const sh=sShape(W.clubs[cid]);let best=-1,bv=-1e9;sh.forEach((s,i)=>{const v=sSlotVal(p,s.pos)-(L.slots[i]?sSlotVal(L.slots[i],s.pos):0);if(v>bv){bv=v;best=i}});
+  if(best>=0){const o=L.slots[best];L.slots[best]=p;L.bench=L.bench.filter(q=>q.id!==id);if(o)L.bench.unshift(o)}return L}}
+{const _ap=typeof sApply==="function"?sApply:null;if(_ap)sApply=function(W,f,res){const r=_ap.apply(this,arguments);if(W.mode==="manager"&&W.me&&W.me.mustStart){const c=W.clubs[W.me.club];if(c&&(f.h===c.id||f.a===c.id))W.me.mustStart=null}return r}}
+/* a man who asked to leave is offered to the clubs that can use him, in the next window */
+{const _w=sWindow;sWindow=function(W){const r=_w.apply(this,arguments);try{if(W.mode==="manager"){const c=W.clubs[W.me.club];for(const id of c.squad){const p=W.players[id];if(!p||!p.wantOut)continue;if((W.mgrBids||[]).some(b=>b.pid===id))continue;
+  const L=W.leagues.find(l=>l.id===c.league)||null;let best=null;for(const o of Object.values(W.clubs)){if(o.id===c.id||o.nat!==c.nat&&pfHash(o.id+id)>.3)continue;if(Math.abs(o.lv-wOvr(p))>8)continue;const fee=Math.round(sValue(p)*.85/100)*100;if((o.budget||0)<fee)continue;if(!best||pfHash(o.id+p.id)>pfHash(best.id+p.id))best=o}
+  if(best)(W.mgrBids=W.mgrBids||[]).push({pid:id,cid:best.id,fee:Math.round(sValue(p)*.85/100)*100})}}}catch(e){}return r}}
+/* contracts: from week 10 the men whose deals end this season are up for talks; the ones I leave go free */
+function mgExpiring(W,c){return c.squad.map(id=>W.players[id]).filter(p=>p&&p.contract&&p.contract.until<=W.season&&!p.leaving)}
+function mgrRenewTalk(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p)return;const base=cbSal(p),amb=(p.pers&&p.pers.amb)||50,old=p.contract.wage||base,ask=Math.round(Math.max(base,old)*(1+(amb-50)/250+(wOvr(p)>c.lv?.1:0))/10)*10,yrs=p.age<29?3:p.age<32?2:1;
+  const sign=(w,y)=>{p.contract.wage=w;p.contract.until=W.season+y;p.leaving=0;wSave(W);return{who:"R",text:"좋습니다, 계약하죠.",chips:[`✍️ ${y}년 · 💵${sMoney(w)}`],next:null}};
+  scShow({bg:"office",L:mgMe(),R:mgAgent(p),onClose:()=>{wSave(W);mgrHome()},node:{who:"R",html:`<b>${esc(p.name)}</b> ${appPosChip(p.pos)} 재계약 원하면 연봉 ${sMoney(ask)}, ${yrs}년입니다.`,chips:[`💵 지금 ${sMoney(old)}`,`💪 ${wOvr(p)}`,`🎂 ${p.age}`],
+    opts:[{tone:"수락",t:`💵 ${sMoney(ask)} · ${yrs}년`,go:()=>sign(ask,yrs)},
+      {tone:"깎기",t:`💵 ${sMoney(Math.round(ask*.85/10)*10)}`,go:()=>{const ok=pfHash(p.id+"rn"+W.season)<(.75-(amb-50)/100)*(p.morale??.6)/.6;if(ok)return sign(Math.round(ask*.85/10)*10,yrs);p.morale=clamp((p.morale??.6)-.06,0,1);return{who:"R",text:"그 금액이면 다른 데 알아보겠습니다.",chips:["❌ 결렬 — 다시 제안 가능"],next:null}}},
+      {tone:"작별",t:"재계약 안 함",go:()=>{p.leaving=1;wSave(W);return{who:"R",text:"시즌 끝나면 떠나겠습니다.",chips:["👋 시즌 끝 자유계약"],next:null}}}]}})}
+/* home: cards for talks waiting and contracts to settle */
+{const _h=mgrHome;mgrHome=function(){_h.apply(this,arguments);const W=APP.W;if(!W||W.mode!=="manager"||W.seasonOver||W.me.fired)return;const c=mgClub();if(!c)return;const page=document.querySelector("#mfc .page");if(!page)return;
+  const talks=(W.me.talks||[]).filter(t=>W.players[t.pid]&&W.players[t.pid].club===c.id),exp=W.week>=10?mgExpiring(W,c):[],gone=c.squad.map(id=>W.players[id]).filter(p=>p&&p.leaving);
+  if(!talks.length&&!exp.length&&!gone.length)return;
+  const box=document.createElement("div");box.className="panel mgtodo";box.innerHTML=`${talks.map(t=>{const p=W.players[t.pid];return`<div class="todo"><canvas data-mpv="${p.id}" width="36" height="36"></canvas><b>${esc(p.name)}</b>${appPosChip(p.pos)}<span class="tg">😠 약속</span><button class="btn main" data-mtalk="${p.id}">💬</button></div>`}).join("")}
+   ${exp.map(p=>`<div class="todo"><canvas data-mpv="${p.id}" width="36" height="36"></canvas><b>${esc(p.name)}</b>${appPosChip(p.pos)}<span class="num">${wOvr(p)}</span><span class="tg">📝 ${p.contract.until}시즌 만료</span><button class="btn main" data-mrenew="${p.id}">📝</button></div>`).join("")}
+   ${gone.map(p=>`<div class="todo dim"><canvas data-mpv="${p.id}" width="36" height="36"></canvas><b>${esc(p.name)}</b>${appPosChip(p.pos)}<span class="tg">👋 시즌 끝 떠남</span></div>`).join("")}`;page.insertBefore(box,page.firstChild);mgPaint()}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#mfc [data-mtalk],#mfc [data-mrenew]");if(!t)return;e.stopPropagation();if(t.dataset.mtalk)return mgrPromiseTalk(t.dataset.mtalk);mgrRenewTalk(t.dataset.mrenew)},true);
+{const st=document.createElement("style");st.textContent=`#mfc .mgtodo{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;animation:mgsheet .3s ease-out}#mfc .todo{display:flex;align-items:center;gap:8px}#mfc .todo canvas{border-radius:8px}#mfc .todo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}#mfc .todo .tg{margin-left:auto;font-size:12px;opacity:.85}#mfc .todo.dim{opacity:.6}`;document.head.appendChild(st)}

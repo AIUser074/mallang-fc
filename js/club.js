@@ -85,7 +85,7 @@ function cbSeasonEnd(W){const out={};for(const L of W.leagues){const T=wTable(W,
     if(!fresh&&gap>=2+Math.round(c.own.pat*3))cbSack(W,c,`시즌 ${i+1}위 · 목표 ${c.own.target}위`);
     else if(gap<=-2){c.own.mood=clamp(c.own.mood+.2,0,1)}
     /* contracts that run out are renewed at what he is worth now */
-    for(const id of c.squad){const p=W.players[id];if(p&&p.contract&&p.contract.until<=W.season){p.contract.until=W.season+(p.age<30?3:1);p.contract.wage=cbSal(p)}}})}
+    const mine=c.mgr&&c.mgr.me&&W.mode==="manager";for(const id of c.squad.slice()){const p=W.players[id];if(!p||!p.contract)continue;if(mine&&(p.leaving||p.contract.until<=W.season)){c.squad=c.squad.filter(x=>x!==id);p.club=null;p.leaving=0;(W.cbCards=W.cbCards||[]).push({ico:"👋",k:"자유계약",text:p.name});if(typeof sChron==="function")sChron(W,`자유계약으로 떠남: ${p.name}`,"👋");continue}if(p.contract.until<=W.season){p.contract.until=W.season+(p.age<30?3:1);p.contract.wage=cbSal(p)}}})}
   return out}
 /* a new season: targets from the new pecking order, the window's money, each manager's shape */
 function cbSeasonStart(W){for(const L of W.leagues)cbTargets(W,L);for(const c of Object.values(W.clubs)){c.budget=cbBudget(c);cbPickShape(W,c)}
