@@ -17,7 +17,7 @@ function mgrXI(W,cid){const c=W.clubs[cid];let X=W.me&&W.me.xi;const base=sPickX
   const gk=ok(X.gk)?W.players[X.gk]:base.gk;used.add(gk.id);const slots=sh.map((s,i)=>{const id=X.slots[i];if(id&&ok(id)&&!used.has(id)){used.add(id);return W.players[id]}return null});
   const pool=c.squad.map(id=>W.players[id]).filter(p=>ok(p.id)&&!used.has(p.id)&&p.pos!=="gk");
   slots.forEach((p,i)=>{if(p)return;let best=null,bv=-1e9;for(const q of pool){if(used.has(q.id))continue;const v=sSlotVal(q,sh[i].pos)*sCond(q);if(v>bv){bv=v;best=q}}if(best){used.add(best.id);slots[i]=best}});
-  const rest=c.squad.map(id=>W.players[id]).filter(p=>ok0(p.id)&&!used.has(p.id));const bench=rest.filter(p=>p.pos!=="gk").sort((a,b)=>wOvr(b)-wOvr(a)).slice(0,4);const g2=rest.find(p=>p.pos==="gk");if(g2)bench.push(g2);else{const q=rest.find(p=>!bench.includes(p)&&p.pos!=="gk");if(q)bench.push(q)}
+  const rest=c.squad.map(id=>W.players[id]).filter(p=>ok0(p.id)&&!used.has(p.id));const bench=rest.filter(p=>p.pos!=="gk").sort((a,b)=>wOvr(b)-wOvr(a)).slice(0,8);const g2=rest.find(p=>p.pos==="gk");if(g2)bench.push(g2);
   const why={};for(const p of c.squad.map(id=>W.players[id]))if(!used.has(p.id)&&!bench.includes(p))why[p.id]=p.inj>0?`부상 · ${p.inj}주`:"명단 제외";
   return{gk,slots,bench,why}}
 
@@ -419,7 +419,7 @@ function mgPanel(open){let P=document.getElementById("mgpanel");if(!open){if(P)P
   const bench=(T.bench||[]).map((b,i)=>({b,i})).filter(x=>!x.b.used&&!on.includes(x.b));
   if(sel)bench.sort((x,y)=>{const o={g:0,y:1,r:2};return o[fit(x.b,sel.gk?"gk":sel.pos)]-o[fit(y.b,sel.gk?"gk":sel.pos)]||at(y.b,sel.gk?"gk":sel.pos)-at(x.b,sel.gk?"gk":sel.pos)});
   const bcards=bench.map(({b,i})=>{const pos=sel?(sel.gk?"gk":sel.pos):null,f=pos?fit(b,pos):null,qd=q.some(x=>x.b===b);
-    return`<button class="mgb ${f?"f-"+f:""} ${qd?"qd":""}" data-mgin="${i}" ${!sel||left<=0||qd||b.pos==="gk"?"disabled":""}><canvas data-mgf="b${i}" width="44" height="44"></canvas>${appPosChip(b.pos)}<b>${esc(nm(b.name))}</b><span class="num">${pos?at(b,pos):own(b)}</span>${f?`<i class="fd"></i>`:""}</button>`}).join("");
+    return`<button class="mgb ${f?"f-"+f:""} ${qd?"qd":""}" data-mgin="${i}" ${!sel||left<=0||qd||b.pos==="gk"?"disabled":""}><canvas data-mgf="b${i}" width="44" height="44"></canvas>${appPosChip(b.pos)}<b>${esc(nm(b.name))}</b><span class="num">${pos?(at(b,pos)||"–"):own(b)}</span>${f?`<i class="fd"></i>`:""}</button>`}).join("");
   const qrow=q.map((x,k)=>{const o=M.ps.find(p=>p.id===x.out);return`<div class="mgq"><canvas data-mgf="p${x.out}" width="30" height="30"></canvas>${o?appPosChip(o.gk?"gk":o.pos):""}<span class="ar">➜</span><canvas data-mgf="q${k}" width="30" height="30"></canvas>${appPosChip(x.b.pos)}<button data-mgun="${k}">✕</button></div>`}).join("");
   P.innerHTML=`<div class="mgp2"><div class="mgh"><b>📋</b><span class="sl">${"🔁".repeat(Math.max(0,left))}<span class="dim">${"🔁".repeat(Math.max(0,T.subsLeft-Math.max(0,left)))}</span></span><button data-mg="close">▶</button></div>
    <div class="mgmain"><div class="mgpitch"><i class="mh"></i><i class="mc"></i>${pitch}</div>

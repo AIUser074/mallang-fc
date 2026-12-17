@@ -4,7 +4,7 @@
 function sSlotVal(p,pos){if(p.pos==="gk"||pos==="gk")return p.pos===pos?wOvr(p):10;const base=cOVR(p.st,pos),fam=p.pos===pos?0:(p.pos==="cm"&&pos==="am")||(p.pos==="am"&&pos==="cm")||(p.pos==="wg"&&pos==="fw")||(p.pos==="fw"&&pos==="wg")?4:9;return base-fam}
 function sCond(p){return (.86+.14*clamp(p.fit,0,1))*(.96+.08*clamp(p.morale,0,1))}
 function sShape(c){return (typeof CSHAPES!=="undefined"&&CSHAPES[c.shape])||CSHAPE}
-/* the manager picks: keeper, then the slots in order of how much they matter to the shape, then a bench of five that covers the back and the front */
+/* the manager picks: keeper, then the slots in order of how much they matter to the shape, then a bench of everyone else fit (up to nine) that covers the back and the front */
 function sPickXI(W,cid,opt){opt=opt||{};if(!opt.noMgr&&!opt.lite&&W.clubs[cid]&&W.clubs[cid].mgr&&W.clubs[cid].mgr.me&&typeof mgrXI==="function"){const L=mgrXI(W,cid);if(L)return L}const c=W.clubs[cid],shape=sShape(c),pool=c.squad.map(id=>W.players[id]).filter(p=>!(p.inj>0)&&!p.susp);
   const taken=new Set(),xi=[],why={};const val=(p,pos)=>sSlotVal(p,pos)*sCond(p)+(p.form.length?(avgArr(p.form.slice(-3))-6.5)*(typeof cbFormK==="function"?cbFormK(c):1.2):0)+(typeof cbPickAdj==="function"?cbPickAdj(c,p):0)+(opt.jit?opt.jit(p):0)+(opt.me&&p.id===opt.me.pid?((opt.me.trust??.5)-.5)*8:0);
   const gks=pool.filter(p=>p.pos==="gk").sort((a,b)=>val(b,"gk")-val(a,"gk"));const gk=gks[0]||pool[0];taken.add(gk.id);
@@ -12,8 +12,8 @@ function sPickXI(W,cid,opt){opt=opt||{};if(!opt.noMgr&&!opt.lite&&W.clubs[cid]&&
   for(const i of order){const pos=shape[i].pos;let best=null,bv=-1e9;for(const p of pool){if(taken.has(p.id)||p.pos==="gk")continue;const v=val(p,pos);if(v>bv){bv=v;best=p}}if(best){taken.add(best.id);slots[i]=best}}
   /* bench: best of the rest, at least one defender and one attacker if there are any */
   const rest=pool.filter(p=>!taken.has(p.id)&&p.pos!=="gk").sort((a,b)=>val(b,b.pos)-val(a,a.pos));const bench=[];
-  const need=["df","fw"];for(const n of need){const q=rest.find(p=>p.pos===n&&!bench.includes(p));if(q)bench.push(q)}for(const p of rest){if(bench.length>=5)break;if(!bench.includes(p))bench.push(p)}
-  const g2=gks[1];if(g2&&bench.length<5)bench.push(g2);
+  const need=["df","fw"];for(const n of need){const q=rest.find(p=>p.pos===n&&!bench.includes(p));if(q)bench.push(q)}for(const p of rest){if(bench.length>=8)break;if(!bench.includes(p))bench.push(p)}
+  const g2=gks[1];if(g2&&bench.length<9)bench.push(g2);/* everyone fit who is not starting sits on the bench (up to 9); only five may come on */
   /* why a man is not starting: the one who took his place */
   if(!opt.lite)for(const p of c.squad.map(id=>W.players[id])){if(p.inj>0){why[p.id]=`부상 · ${p.inj}주`;continue}if(taken.has(p.id))continue;let rival=null;
     for(let i=0;i<shape.length;i++){const s=slots[i];if(s&&(shape[i].pos===p.pos||!rival)&&shape[i].pos===p.pos)rival=s}
@@ -32,7 +32,7 @@ function sTeamCfg(W,cid,L,meId){const c=W.clubs[cid],shape=sShape(c).map(s=>Obje
   const lv=avgArr(slots.filter(Boolean).map(p=>cOVR(p.st,p.pos)));
   return {name:c.name,color:c.color,phil:c.phil,tac:c.tac||undefined,pi:c.pi||undefined,shape:sShape(c),lv,
     roster:{gk:Object.assign(mk(L.gk),{st:sStatsToday(L.gk)}),slots:slots.map((p,i)=>p?mk(p):null)},
-    bench:L.bench.map(p=>Object.assign(mk(p),{pos:p.pos,me:p.id===meId})),slotsP:slots}}
+    bench:L.bench.map(p=>Object.assign(mk(p),{pos:p.pos,me:p.id===meId})),benchN:L.bench.length,subs:5,slotsP:slots}}
 /* a tired or unhappy man plays below his numbers: fitness takes the engine's own stamina, morale shows as composure */
 function sStatsToday(p){const st=Object.assign({},p.st);const m=clamp(p.morale,0,1);st.com=Math.round(clamp(st.com+(m-.6)*10+(p.conf||0)*6-(1-(p.adapt??1))*10,20,99));return st}
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
