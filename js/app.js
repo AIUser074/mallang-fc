@@ -446,7 +446,7 @@ appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[dat
   if(a==="new-season"){sSeasonEnd(APP.W);wSave(APP.W);appHome();return}
   if(a==="export"){const blob=new Blob([wExport(APP.W)],{type:"application/json"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=`mallang-fc-s${APP.W.season}w${APP.W.week}.json`;l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
   if(a==="reset"){if(confirm("지금 커리어를 지우고 새로 시작할까? (먼저 파일로 내보내 두면 나중에 불러올 수 있어)")){wReset();APP.W=null;appStart()}return}});
-appRoot.addEventListener("input",e=>{if(e.target.dataset.a==="name"&&APP.draft){APP.draft.name=e.target.value.slice(0,14);APP.draft.autoName=false;APP.focusName=true;appRenderCreate()}});
+appRoot.addEventListener("input",e=>{if(e.target.dataset.a==="name"&&APP.draft){/* no redraw while typing: redrawing the box breaks Korean composition (ㄹㅏㅁ instead of 람) */APP.draft.name=e.target.value.slice(0,14);APP.draft.autoName=false}});
 appRoot.addEventListener("change",e=>{if(e.target.dataset.a==="lg-nat"){APP.lgSel=e.target.value+"1";appLeague();return}if(e.target.dataset.a==="import"){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const W=JSON.parse(t);if(W&&W.v===2&&W.players&&W.clubs){APP.W=W;wSave(W);appSetClub(wMyClub(W));appHome()}else alert("말랑 FC 세이브 파일이 아니야")}catch(err){alert("파일을 읽지 못했어")}})}});
 appRoot.addEventListener("keydown",e=>e.stopPropagation());
 /* the old career screens step aside: the app is the career now */
