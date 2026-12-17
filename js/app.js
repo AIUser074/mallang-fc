@@ -221,7 +221,7 @@ function appRenderCreate(){const d=APP.draft,base=appBase(d.pos,d.var),st=appSta
     <div class="stats2">${CSTATS.map(([k,n])=>{const v=st[k],key=(CW[d.pos][k]||0)>=2||(CVAR[d.var][k]||0)>0;return`<div class="stat" style="grid-template-columns:82px 1fr 30px 58px"><span class="${key?"":"muted"}">${n}</span><div class="sbr"><i style="width:${v}%;background:${key?"var(--club)":"var(--chalk3)"}"></i></div><span class="v">${v}</span><span class="pm"><button data-m="${k}" ${d.bonus[k]?"":"disabled"} aria-label="${n} 빼기">−</button><button data-p="${k}" ${left>0&&(d.bonus[k]||0)<CAR_MAXB?"":"disabled"} aria-label="${n} 올리기">+</button></span></div>`}).join("")}</div>
     <div class="dim" style="font-size:13px;margin-top:6px">밝은 막대 = 이 포지션·역할의 핵심 능력치 · 능력치당 최대 +${CAR_MAXB}</div></section>
 
-  <div class="row" style="padding-top:16px"><button class="btn main" data-a="debut" ${d.name.trim()?"":"disabled"}>이 선수로 시작</button>${d.name.trim()?"":`<span class="dim">이름을 정해줘</span>`}</div>
+  <div class="row" style="padding-top:16px"><button class="btn main" data-a="debut" ${d.name.trim()?"":"disabled"}>이 선수로 시작</button><span class="dim" data-namehint ${d.name.trim()?"hidden":""}>이름을 정해줘</span></div>
   </div></div></div>`;appPaint();const nm=appRoot.querySelector("[data-a=name]");if(APP.focusName){nm.focus();nm.setSelectionRange(nm.value.length,nm.value.length);APP.focusName=false}}
 /* the first contract: the world is made, the player exists, and clubs at his level in his own country make offers - a first-team place at a smaller club, or a big club's academy */
 function appDebut(){const d=APP.draft,seed=(Date.now()%1e9)|0,W=wNewWorld(seed),r=wRng(seed^0x5a5a);
@@ -446,7 +446,7 @@ appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[dat
   if(a==="new-season"){sSeasonEnd(APP.W);wSave(APP.W);appHome();return}
   if(a==="export"){const blob=new Blob([wExport(APP.W)],{type:"application/json"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=`mallang-fc-s${APP.W.season}w${APP.W.week}.json`;l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
   if(a==="reset"){if(confirm("지금 커리어를 지우고 새로 시작할까? (먼저 파일로 내보내 두면 나중에 불러올 수 있어)")){wReset();APP.W=null;appStart()}return}});
-appRoot.addEventListener("input",e=>{if(e.target.dataset.a==="name"&&APP.draft){/* no redraw while typing: redrawing the box breaks Korean composition (ㄹㅏㅁ instead of 람) */APP.draft.name=e.target.value.slice(0,14);APP.draft.autoName=false}});
+appRoot.addEventListener("input",e=>{if(e.target.dataset.a==="name"&&APP.draft){/* no redraw while typing: redrawing the box breaks Korean composition (ㄹㅏㅁ instead of 람) */APP.draft.name=e.target.value.slice(0,14);APP.draft.autoName=false;const ok=!!APP.draft.name.trim(),bt=appRoot.querySelector("[data-a=debut]"),h=appRoot.querySelector("[data-namehint]");if(bt)bt.disabled=!ok;if(h)h.hidden=ok}});
 appRoot.addEventListener("change",e=>{if(e.target.dataset.a==="lg-nat"){APP.lgSel=e.target.value+"1";appLeague();return}if(e.target.dataset.a==="import"){const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const W=JSON.parse(t);if(W&&W.v===2&&W.players&&W.clubs){APP.W=W;wSave(W);appSetClub(wMyClub(W));appHome()}else alert("말랑 FC 세이브 파일이 아니야")}catch(err){alert("파일을 읽지 못했어")}})}});
 appRoot.addEventListener("keydown",e=>e.stopPropagation());
 /* the old career screens step aside: the app is the career now */
