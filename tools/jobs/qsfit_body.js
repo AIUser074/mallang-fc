@@ -2,7 +2,7 @@
 function perMatch(i){const W=wNewWorld(5000+Math.floor(i/45)*17),ids=Object.keys(W.clubs),r=wRng(9000+i*7);
   const a=ids[Math.floor(r()*ids.length)];let b=a;while(b===a)b=ids[Math.floor(r()*ids.length)];
   /* stretch the gaps a little: age some squads so the fit sees wide differences too */
-  const A=sTeamStr(W,a),B=sTeamStr(W,b);const ta=sTeamCfg(W,a,A.L),tb=sTeamCfg(W,b,B.L);
+  const A=sTeamStr(W,a),B=sTeamStr(W,b);const ta=sTeamCfg(W,a,A.L),tb=sTeamCfg(W,b,B.L);if(typeof sRelNorm==="function")sRelNorm([ta,tb],null);
   const m=runMatch({seed:7000+i*13,rec:false,me:null,teams:[ta,tb]});return{d:A.str-B.str,g:[m.score[0],m.score[1]]}}
 function reduce(RR){const R=RR.map(r=>Array.isArray(r)&&r.length===2&&typeof r[0]==="number"?r[1]:r).filter(Boolean);const obs=[];for(const r of R){obs.push([r.d,r.g[0]]);obs.push([-r.d,r.g[1]])}
   let a=0,b=0;for(let it=0;it<60;it++){let ga=0,gb=0,haa=0,hab=0,hbb=0;for(const [d,y] of obs){const l=Math.exp(a+b*d);ga+=y-l;gb+=(y-l)*d;haa-=l;hab-=l*d;hbb-=l*d*d}const det=haa*hbb-hab*hab;a-=(hbb*ga-hab*gb)/det;b-=(-hab*ga+haa*gb)/det}

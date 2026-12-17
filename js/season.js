@@ -37,7 +37,7 @@ function sTeamCfg(W,cid,L,meId){const c=W.clubs[cid],shape=sShape(c).map(s=>Obje
 function sStatsToday(p){const st=Object.assign({},p.st);const m=clamp(p.morale,0,1);st.com=Math.round(clamp(st.com+(m-.6)*10+(p.conf||0)*6-(1-(p.adapt??1))*10,20,99));return st}
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
 /* fitted on 450 engine matches between generated clubs (tools/jobs/qsfit.js, 2026-12-17): goals 1.29/match, draws 40% */
-const QS={a:-.364,b:.105,home:0};/* fitted on 450 engine matches at league level (lv 62~71): 1.56 goals a game, 32% draws */
+const QS={a:-.354,b:.076,home:0};/* fitted on 450 engine matches at league level (lv 62~71): 1.56 goals a game, 32% draws */
 function sTeamStr(W,cid){const L=sPickXI(W,cid);const xs=L.slots.filter(Boolean).map(p=>sSlotVal(p,p.pos)*sCond(p));const g=L.gk?wOvr(L.gk)*sCond(L.gk):50;return{str:avgArr(xs)*.85+g*.15,L}}
 function sPois(r,l){let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<12){k++;p*=l/k;s+=p}return k}
 function sQuick(W,f,r){const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.str-B.str;const lh=Math.exp(QS.a+QS.b*d+QS.home),la=Math.exp(QS.a-QS.b*d);
@@ -168,3 +168,11 @@ function sChron(W,text,ico){if(!W.me)return;(W.me.chron=W.me.chron||[]).push({s:
 function sNickname(W,me,st){const L=[];const lg=st.late||0,g=me.s.goals,a=me.s.ast,r=me.s.apps?me.s.rsum/me.s.apps:0,c=wMyClub(W);
   if(lg>=3&&lg>=g*.5)L.push(["막판의 사나이",lg*2]);if(g>=10)L.push(["골 기계",g]);if(a>=8)L.push(["도우미",a*1.2]);if(me.s.apps>=8&&r>=7.4)L.push(["에이스",(r-7)*20]);if(c&&c.nat!==me.nat&&me.s.apps>=8)L.push([`${NM_NATS[c.nat].n}의 ${NM_NATS[me.nat].n}인`,6]);if((st.subGoals||0)>=3)L.push(["슈퍼 서브",st.subGoals*2.5]);
   L.sort((x,y)=>y[1]-x[1]);return L[0]?L[0][0]:null}
+
+/* the match is played relative to who is on the pitch (사용자 결정 2026-12-17): both sides are lifted together until their average is 70, so a game between two weak teams is as open as one between two strong teams, while the gap between them stays exactly what it was */
+const S_REL=75;
+function sRelNorm(teams,meCfg){const all=[];for(const T of teams)for(const q of T.roster.slots)if(q)all.push(q);if(!all.length)return 0;
+  const pos=T=>T.shape;let sum=0;teams.forEach(T=>T.roster.slots.forEach((q,i)=>{if(q)sum+=cOVR(q.st,(T.shape[i]||{}).pos||"cm")}));const avg=sum/all.length,d=Math.round(S_REL-avg);if(d<=0)return 0;
+  const up=st=>{if(!st)return;for(const k in st)if(typeof st[k]==="number")st[k]=clamp(st[k]+d,20,99)};
+  for(const T of teams){up(T.roster.gk&&T.roster.gk.st);T.roster.slots.forEach(q=>q&&up(q.st));(T.bench||[]).forEach(b=>up(b.st));if(T.lv)T.lv+=d}
+  if(meCfg)up(meCfg.stats);return d}
