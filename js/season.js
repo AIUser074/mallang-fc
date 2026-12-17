@@ -43,7 +43,17 @@ function sPois(r,l){let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<12){k++;p*=l/k
 function sQuick(W,f,r){const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.str-B.str;const lh=Math.exp(QS.a+QS.b*d+QS.home),la=Math.exp(QS.a-QS.b*d);
   const g=[sPois(r,lh),sPois(r,la)];/* scorers for the record: forwards most likely */
   const sc=[];for(const [k,L,n] of [[0,A.L,g[0]],[1,B.L,g[1]]])for(let i=0;i<n;i++){const ps=L.slots.filter(Boolean),w=ps.map(p=>({fw:5,am:3.5,wg:3,cm:1.5,df:.6}[p.pos]||1)*(p.st.sho/60));let x=r()*w.reduce((a,b)=>a+b,0),pick=ps[0];for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0){pick=ps[j];break}}sc.push({t:k,pid:pick.id})}
-  return{g,sc,lineups:[A.L,B.L]}}
+  /* the rest of the box score, so the stat tables mean something: who made it, who shot, who won it back, who saved it */
+  const st={},S=id=>st[id]||(st[id]={sh:0,kp:0,tk:0,it:0,sv:0,dr:0}),pick=(ps,w)=>{let x=r()*w.reduce((a,b)=>a+b,0);for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0)return ps[j]}return ps[ps.length-1]};
+  const shots=[0,0];[[0,A.L],[1,B.L]].forEach(([k,L])=>{const ps=L.slots.filter(Boolean);if(!ps.length)return;const n=g[k]+sPois(r,4.2+.06*(k?-d:d));shots[k]=n;
+    const wSh=ps.map(p=>({fw:5,am:3.5,wg:3,cm:1.5,dm:.8,df:.6}[p.pos]||1)*(p.st.sho/60)),wKp=ps.map(p=>({am:4,wg:3.5,cm:3,fw:2,dm:2,df:1}[p.pos]||1)*((p.st.vis+p.st.spa)/120));
+    for(const x of sc)if(x.t===k&&r()<.72){let a=pick(ps,wKp);if(a.id===x.pid)a=pick(ps,wKp);if(a.id!==x.pid){x.ast=a.id}}
+    for(let i=0;i<n-g[k];i++){S(pick(ps,wSh).id).sh++;if(r()<.7)S(pick(ps,wKp).id).kp++}
+    for(const x of sc)if(x.t===k){S(x.pid).sh++;if(x.ast)S(x.ast).kp++}
+    const wTk=ps.map(p=>({df:3,dm:3.5,cm:2.5,wg:1.2,am:1,fw:.6}[p.pos]||1)*(p.st.tac/60)),wIt=ps.map(p=>({df:3.2,dm:3.2,cm:2.2,wg:1,am:.9,fw:.5}[p.pos]||1)*(p.st.int/60)),wDr=ps.map(p=>({wg:4,am:3,fw:2.5,cm:1.2,dm:.6,df:.4}[p.pos]||1)*(p.st.dri/60));
+    for(let i=sPois(r,8);i>0;i--)S(pick(ps,wTk).id).tk++;for(let i=sPois(r,6);i>0;i--)S(pick(ps,wIt).id).it++;for(let i=sPois(r,4);i>0;i--)S(pick(ps,wDr).id).dr++});
+  [[0,A.L],[1,B.L]].forEach(([k,L])=>{if(!L.gk)return;const on=Math.max(g[1-k],Math.round(shots[1-k]*(.38+r()*.14)));S(L.gk.id).sv+=on-g[1-k]});
+  return{g,sc,st,lineups:[A.L,B.L]}}
 /* ---- the week ---- */
 function sMaxWeek(W){let m=0;for(const f of W.fixtures)if(f.wk>m)m=f.wk;return m}
 function sMyLeague(W){const c=W.me&&wMyClub(W);return c?c.league:W.leagues[0].id}
@@ -53,7 +63,10 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
   const won=t=>res.g[t]>res.g[1-t],drew=res.g[0]===res.g[1];
   [f.h,f.a].forEach((cid,t)=>{const L=res.lineups[t],xi=new Set([L.gk,...L.slots.filter(Boolean)].map(p=>p.id)),played=res.played&&res.played[t]||xi;
     for(const pid of W.clubs[cid].squad){const p=W.players[pid];if(!p)continue;
-      if(played.has(pid)){const pr=res.rt&&res.rt[pid];const rating=pr?pr.r:clamp(6.4+(won(t)?.35:drew?0:-.3)+(r()-.5)*1.4,4,9.5);
+      if(played.has(pid)){const pr=res.rt&&res.rt[pid],q=pr||(res.st&&res.st[pid])||{},gl=pr?(pr.goal||0):(res.sc||[]).filter(x=>x.pid===pid).length,as=pr?(pr.ast||0):(res.sc||[]).filter(x=>x.ast===pid).length,conc=res.g[1-t];
+        const rating=pr?pr.r:clamp(6.3+(won(t)?.3:drew?0:-.3)+(r()-.5)*.9+gl*.75+as*.45+(q.kp||0)*.15+((q.tk||0)+(q.it||0))*.07+(q.dr||0)*.06+(q.sv||0)*.14+(p.pos==="gk"||p.pos==="df"?(conc===0?.35:-.12*conc):0),4,10);
+        p.s.kp=(p.s.kp||0)+(q.kp||0);p.s.sh=(p.s.sh||0)+(q.sh||0);p.s.tk=(p.s.tk||0)+(q.tk||0);p.s.it=(p.s.it||0)+(q.it||0);p.s.sv=(p.s.sv||0)+(q.sv||0);p.s.dr=(p.s.dr||0)+(q.dr||0);if(conc===0&&(p.pos==="gk"||p.pos==="df"))p.s.cs=(p.s.cs||0)+1;
+        if(!f.pomR||rating>f.pomR){f.pomR=rating;f.pom=pid}
         p.s.apps++;p.s.rsum+=rating;p.s.min+=pr&&pr.min!=null?pr.min:90;p.wkMin=(p.wkMin||0)+(pr&&pr.min!=null?pr.min:90);if(pr){p.s.goals+=pr.goal||0;p.s.ast+=pr.ast||0}p.form.push(+rating.toFixed(1));if(p.form.length>6)p.form.shift();
         p.fit=clamp(p.fit-(pr&&pr.sta!=null?(1-pr.sta)*.8:.32),.2,1);
         p.morale=clamp(p.morale+(won(t)?.03:drew?0:-.03)+(rating-6.5)*.025,0,1);p.cfG=(p.cfG||0)+(pr&&pr.goal||0);p.cfR=rating;
@@ -62,6 +75,7 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
   });
   /* confidence: last game's rating and goals on top of what was there; a run of good games builds it, a run of poor ones is a slump */
   [f.h,f.a].forEach(cid=>{for(const pid of W.clubs[cid].squad){const p=W.players[pid];if(!p||p.cfR==null)continue;const g=(p.cfG||0)+f.sc.filter(x=>x.pid===pid).length;const base=p.s.apps>=4?(p.s.rsum-p.cfR)/(p.s.apps-1):6.45;/* measured against his own usual level, not a fixed mark */p.conf=clamp((p.conf||0)*.7+(p.cfR-base)*.22+g*.15,-1,1);p.cfR=null;p.cfG=0}});
+  if(f.pom&&W.players[f.pom]){const mp=W.players[f.pom];mp.s.pom=(mp.s.pom||0)+1}
   for(const x of f.sc){const p=W.players[x.pid];if(p)p.s.goals++;if(x.ast&&W.players[x.ast])W.players[x.ast].s.ast++}
   if(res.inj)for(const [pid,wk] of res.inj){const p=W.players[pid];if(p){p.inj=Math.max(p.inj||0,wk);sNews(W,`${p.name} 부상 · ${wk}주 결장`,p.club)}}}
 /* how much a man expects to play: 2 key man, 1 regular, 0 squad player (his rank at his position in the club) */
