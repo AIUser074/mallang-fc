@@ -152,9 +152,11 @@ function cmSubPlan(sta,rp,rb,op,ob,now,D){const st=5,f=s=>clamp((.7-s)/.7,0,1);l
 function cmSub(T,out,b,why){const M=CM,B=M.ball,t=T.i;T.bench.splice(T.bench.indexOf(b),1);T.subsLeft--;T.subsMade++;
   const p={id:b.id,t,gk:false,pos:out.pos,ab:out.ab,var:b.var,slot:out.slot,bu:out.bu,bv:out.bv,au:out.au,av:out.av,x:CFD.MX-cSg(t)*50,y:CFD.Y1-4,vx:0,vy:0,dir:{x:0,y:-1},st:b.st,dist:0,sta:1,s:"ok",until:0,human:false,look:b.look,num:b.num,pid:b.pid,name:b.name,br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false,cr:out.cr,pth:out.pth,pi:Object.assign({},out.pi),foot:b.foot,wf:b.wf,will:b.me?1:b.will??1,conf:b.conf||0,subIn:M.clock};
   M.ps.push(p);out.red=2;out.off=1;out.offT=M.clock;if(B.own===out)B.own=null;if(B.held===out)B.held=null;if(B.to===out)B.to=null;out.x=CFD.MX+(t?60:-60)*(1+out.id%3);out.y=CFD.WH+260;out.vx=out.vy=0;out.br={};
-  if(out===M.me){out.human=false;M.meOff=2}
+  if(out===M.me){M.meWas=out;out.human=false;M.meOff=2}
   if(b.me){/* my man comes on: the controls are his from here */p.human=true;M.me=p;M.meOff=0;M.watch=null;M.meIn=M.clock}
-  cmLog("sub",{tm:t,out:out.id,in:p.id,why,sta:+out.sta.toFixed(2)});M.subNote={t:M.clock,text:"🔁 "+out.name+" → "+p.name+(why==="부상"?" (부상)":"")};return p}
+  {/* the substitution board: who went off and who came on, with their faces, shown in real seconds even at 4x */const who=q=>({name:q.name,num:q.num,look:q.look,ab:q.ab||(CPOS[q.pos]?CPOS[q.pos].ab:"GK"),kit:q.kit||(typeof avKit==="function"?avKit(M.teams[t].color,false):null)});
+    (M.subQ=M.subQ||[]).push({tm:t,why,o:who(out),i:who(p),me:out.human||out===M.meWas?"out":b.me?"in":null})}
+  cmLog("sub",{tm:t,out:out.id,in:p.id,why,sta:+out.sta.toFixed(2)});return p}
 
 // where the loose ball really goes: same physics as cmBallStep (air drag, bounce, ground drag), cached per frame
 function cmBallPath(){const M=CM,B=M.ball;let cu=B.curl||0;const sk=B.sk;const K0=M.bpK;if(M.bp&&K0&&K0.c===M.clock&&K0.vx===B.vx&&K0.vy===B.vy&&K0.vz===B.vz&&K0.x===B.x&&K0.cu===(B.curl||0))return M.bp;const key={c:M.clock,vx:B.vx,vy:B.vy,vz:B.vz,x:B.x,cu:B.curl||0};const P=[];let x=B.x,y=B.y,z=B.z,vx=B.vx,vy=B.vy,vz=B.vz,bn=B.bnc,land=null;const dt=1/30;
@@ -1557,6 +1559,18 @@ function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
   if(me&&B.own===me&&!CK.hold.d&&!CK.hold.w){const q=cmHumanTarget(me);if(q){ctx.save();ctx.translate(q.x,q.y);ctx.scale(1,.45);ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=3;ctx.setLineDash([6,8]);ctx.beginPath();ctx.arc(0,0,34,0,7);ctx.stroke();ctx.restore()}}
   for(const f of fx){ctx.globalAlpha=Math.max(0,1-f.t/f.life);if(f.kind==="text"){ctx.textAlign="center";outlined(ctx,f.text,f.x,f.y,f.color,26,FONT_D,5)}else{ctx.fillStyle=f.color;ctx.fillRect(f.x-3,f.y-3,6,6)}}ctx.globalAlpha=1;
   ctx.restore();cmHUD(t)}
+/* the board: one substitution at a time, 4 real seconds each. OUT on the left, IN on the right, the faces as they look on the pitch */
+function cmSubBoard(){const M=CM,Q=M.subQ;if(!Q||!Q.length)return;const now=typeof performance!=="undefined"?performance.now():Date.now();const s=Q[0];if(!s.at)s.at=now;const age=(now-s.at)/1000,dur=s.me?5:4;if(age>dur){Q.shift();return}
+  /* on a small screen the canvas is shrunk: draw the board bigger so it can still be read */const cw=ctx.canvas&&ctx.canvas.clientWidth||W,k=clamp(W/cw*.75,1,1.9);const a=clamp(Math.min(age/.25,(dur-age)/.35),0,1),T=M.teams[s.tm],bw=Math.min(460,(W-24)/k),bh=150,x0=W/2-bw/2,y0=H-bh-64+(1-a)*30;ctx.save();ctx.translate(W/2,H-40);ctx.scale(k,k);ctx.translate(-W/2,-(H-40));ctx.globalAlpha=a;
+  ctx.fillStyle="rgba(14,12,26,.92)";roundRect(ctx,x0,y0,bw,bh,16);ctx.fill();ctx.lineWidth=s.me?4:3;ctx.strokeStyle=s.me?"#ffd23f":T.color;ctx.stroke();
+  ctx.save();roundRect(ctx,x0,y0,bw,bh,16);ctx.clip();ctx.fillStyle=T.color;ctx.fillRect(x0,y0,bw,28);ctx.restore();ctx.textAlign="center";
+  outlined(ctx,`🔁 교체 · ${T.name}${s.why==="부상"?" · 부상":""}${s.me==="in"?" · 내가 들어간다!":s.me==="out"?" · 나 교체됨":""}`,W/2,y0+20,cTxt(T.color),15,FONT_B,3);
+  const side=(q,cx,isIn,mine)=>{const py=y0+80;ctx.fillStyle=mine?"rgba(255,210,63,.18)":"rgba(255,255,255,.06)";roundRect(ctx,cx-bw/4+10,y0+36,bw/2-20,bh-44,12);ctx.fill();
+    if(typeof avPortrait==="function"&&q.look)avPortrait(ctx,cx-bw/8,py+2,64,q.look,q.kit,q.num);
+    ctx.textAlign="left";const tx=cx-bw/8+38;outlined(ctx,isIn?"▲ IN":"▼ OUT",tx,py-22,isIn?"#5fe08a":"#ff6b6b",14,FONT_D,3);
+    ctx.fillStyle=({GK:"#f5b82e",DF:"#3b82f6",DM:"#14b8a6",CM:"#22c55e",WG:"#06b6d4",AM:"#a855f7",FW:"#ef4444"})[q.ab]||"#888";roundRect(ctx,tx,py-12,34,18,5);ctx.fill();outlined(ctx,q.ab,tx+5,py+2,"#fff",12,FONT_D,2);outlined(ctx,"#"+(q.num||"-"),tx+40,py+2,"#ddd",13,FONT_D,2);
+    outlined(ctx,(mine?"나 · ":"")+q.name,tx,py+26,mine?"#ffd23f":"#fff",Math.min(16,Math.max(11,170/Math.max(4,q.name.length))),FONT_B,3)};
+  side(s.o,W/2-bw/4,false,s.me==="out");side(s.i,W/2+bw/4,true,s.me==="in");outlined(ctx,"→",W/2,y0+86,"#fff",26,FONT_D,4);ctx.restore();ctx.textAlign="center"}
 function cmHUD(t){const M=CM,me=M.me;ctx.textAlign="center";
   const T0=M.teams[0],T1=M.teams[1],y=44;ctx.fillStyle="rgba(18,13,34,.88)";roundRect(ctx,W/2-210,y-32,420,52,18);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke();
   outlined(ctx,T0.name,W/2-120,y+2,cTxt(T0.color),18,FONT_B,4);outlined(ctx,`${M.score[0]} : ${M.score[1]}`,W/2,y+6,"#fff",32,FONT_D,6);outlined(ctx,T1.name,W/2+120,y+2,cTxt(T1.color),18,FONT_B,4);
@@ -1568,6 +1582,7 @@ function cmHUD(t){const M=CM,me=M.me;ctx.textAlign="center";
   cmMini();
   ctx.textAlign="center";
   if(M.msg&&M.clock-M.msg.t<(M.msg.sub?2.6:1.6)){bigText(M.msg.text,H/2-80,"#fff",Math.min(52,W*1.6/Math.max(6,M.msg.text.length)));if(M.msg.sub)bigText(M.msg.sub,H/2-28,M.msg.sub.startsWith("🟥")?"#ff6b6b":"#ffd23f",Math.min(30,W*1.5/M.msg.sub.length))}
+  cmSubBoard();
   if(M.phase==="goal"){bigText(`⚽ 골!! ${M.goalBy?M.goalBy.name:"자책골"}`,H/2-30,M.teams[M.goalTeam].color,58)}
   if(M.phase==="restart"&&M.rs.taker===me&&M.rs.ready){const left=Math.max(0,3.5-(M.clock-M.rs.readyT));outlined(ctx,`${RS_NAME[M.rs.type]} · S 패스  W 스루  A 띄우기${M.rs.type==="fk"||M.rs.type==="pk"?"  D 슛":""}  (${left.toFixed(1)})`,W/2,H-90,"#fff",22,FONT_B,5)}
   const hint=!me?"":M.ball.own===me?"S 패스 · W 꾹 스루(+A 로빙) · A 띄우기 · D 꾹 슛 · Q+방향 제치기 · E 질주":M.ball.own&&M.ball.own.t!==me.t?"S 태클 (가까우면 발 태클 · 달리며 멀면 슬라이딩) · A 꾹 따라붙기 · E 질주":M.ball.own?"S 패스 요청 · W 침투 요청 · E 질주":"공에 닿으면 내 공 · 도착 직전 S/D = 원터치";
