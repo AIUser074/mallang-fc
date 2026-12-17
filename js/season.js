@@ -90,6 +90,9 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   const sum={season:W.season,league:lid,champ:T[0].id,table:T.map(t=>({id:t.id,pts:t.pts,gf:t.gf,ga:t.ga})),top:top&&{pid:top.id,n:top.s.goals},mvp:mvp&&{pid:mvp.id,r:+(mvp.s.rsum/mvp.s.apps).toFixed(2)},young:young&&{pid:young.id},champs:{}};
   for(const l of W.leagues)sum.champs[l.id]=wTable(W,l.id)[0].id;
   (W.history=W.history||[]).push(sum);
+  if(W.me){const me=W.players[W.me.pid],mc=wMyClub(W);if(me&&mc){const pos=wTable(W,mc.league).findIndex(x=>x.id===mc.id)+1,ml=wLeague(W,mc.league);sChron(W,`${W.season}시즌 · ${mc.name}(${ml.name} ${pos}위) · ${me.s.apps}경기 ${me.s.goals}골 ${me.s.ast}도움${me.s.apps?` · 평점 ${(me.s.rsum/me.s.apps).toFixed(2)}`:""}`,"📅");
+    if(mc.league===lid){if(sum.top&&sum.top.pid===me.id)sChron(W,`${ml.name} 득점왕 (${sum.top.n}골)`,"👟");if(sum.mvp&&sum.mvp.pid===me.id)sChron(W,`${ml.name} MVP`,"🏆");if(sum.young&&sum.young.pid===me.id)sChron(W,`${ml.name} 영플레이어`,"🌱");if(T[0].id===mc.id)sChron(W,`${mc.name} ${ml.name} 우승`,"🥇")}
+    const nk=sNickname(W,me,W.me.st||{});if(nk&&nk!==W.me.nick){W.me.nick=nk;sChron(W,`별명이 생겼다: '${nk}'`,"🏷️");sNews(W,`${me.name}, 팬들이 부르는 이름 '${nk}'`,mc.id)}W.me.st={}}}
   for(const p of ps){if(p.s.apps)p.car.push({s:W.season,club:p.club,apps:p.s.apps,goals:p.s.goals,ast:p.s.ast,r:+(p.s.rsum/p.s.apps).toFixed(2)});p.s={apps:0,goals:0,ast:0,rsum:0,min:0};p.age++;p.form=[]}
   /* retirements (never me) and youth intake, so squads hold their size. The academy's boys are mostly local, and how good they can become is their country's youth development plus the club's own facilities */
   W.usedNames=new Set(ps.map(q=>q.name));
@@ -103,7 +106,7 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   const moves=[];
   for(const n in NM_NATS){const N=NM_NATS[n];for(let t=1;t<N.tiers;t++){const A=wLeague(W,n+t),B=wLeague(W,n+(t+1));if(!A||!B)continue;const down=A.clubs.slice().sort((a,b)=>rank[b]-rank[a]).slice(0,2),up=B.clubs.slice().sort((a,b)=>rank[a]-rank[b]).slice(0,2);moves.push([A,B,down,up])}}
   for(const [A,B,down,up] of moves){A.clubs=A.clubs.filter(id=>!down.includes(id)).concat(up);B.clubs=B.clubs.filter(id=>!up.includes(id)).concat(down);
-    for(const id of up){W.clubs[id].league=A.id;sNews(W,`${W.clubs[id].name} ${A.name} 승격`,id)}for(const id of down){W.clubs[id].league=B.id;sNews(W,`${W.clubs[id].name} ${B.name} 강등`,id)}}
+    for(const id of up){W.clubs[id].league=A.id;sNews(W,`${W.clubs[id].name} ${A.name} 승격`,id);if(W.me&&W.me.club===id)sChron(W,`${W.clubs[id].name} ${A.name} 승격`,"⬆️")}for(const id of down){W.clubs[id].league=B.id;sNews(W,`${W.clubs[id].name} ${B.name} 강등`,id);if(W.me&&W.me.club===id)sChron(W,`${W.clubs[id].name} ${B.name} 강등`,"⬇️")}}
   for(const l of W.leagues)for(const id of l.clubs){const c=W.clubs[id];c.lv=Math.round((c.lv*.85+(wLeagueLv(l.nat,l.tier)+(5-rank[id]))*.15)*10)/10;c.fac=clamp((c.lv-50)/28,0,1)}
   for(const c of Object.values(W.clubs))c.budget=Math.round((c.budget||0)*.5+Math.pow(Math.max(1,c.lv-40),2)*20);/* the new season's money: what the league pays, plus half of what was not spent */
   /* men without a club at the end of a season (retired, or let go and not picked up) leave the game's world */
@@ -135,6 +138,7 @@ function sMove(W,p,buyer,fee,r){const from=W.clubs[p.club];if(from){from.squad.s
   /* the buyer's squad stays at 16: its weakest man in that position is let go. The seller fills the hole from its academy */
   if(buyer.squad.length>16){const out=buyer.squad.map(id=>W.players[id]).filter(q=>q.pos===p.pos&&q!==p&&!(W.me&&q.id===W.me.pid)).sort((a,b)=>wOvr(a)-wOvr(b))[0];if(out){buyer.squad.splice(buyer.squad.indexOf(out.id),1);out.club=null;out.freeS=W.season}}
   if(from&&from.squad.length<16){const q=wGenPlayer(r,W,from,p.pos,from.lv-4,17+Math.floor(r()*3),from.nat);from.squad.push(q.id);wNumbers(W,from)}
+  if(W.me&&p.id===W.me.pid)sChron(W,`이적: ${from?from.name:"자유 계약"} → ${buyer.name}(${(wLeague(W,buyer.league)||{}).name||""})${fee?` · 이적료 ${sMoney(fee)}`:""}`,"✈️");
   wNumbers(W,buyer);const N=NM_NATS[buyer.nat];sNews(W,`${p.name}(${NM_NATS[p.nat]?NM_NATS[p.nat].f:""}) ${from?from.short:"자유 계약"} → ${buyer.name}${N?" "+N.f:""}${fee?` · 이적료 ${sMoney(fee)}`:""}`,buyer.id);if(from&&from.league!==buyer.league)sNews(W,`${p.name} ${buyer.name}(으)로 이적 · 이적료 ${sMoney(fee)}`,from.id)}
 function sMoney(v){return v>=10000?(v/10000).toFixed(1)+"억":Math.round(v/100)*100>0?Math.round(v)+"만":"0"}
 /* what a club needs: the starter it would most like to replace, and how good a man has to look to be worth it */
@@ -154,3 +158,10 @@ function sWindow(W,tag){const r=wRng((W.seed|0)+W.season*7177+W.week*31),byPos={
 /* who is watching me: the clubs above mine whose scouts see me as better than their weakest man in my position */
 function sWatchers(W){const p=W.players[W.me.pid],mine=wMyClub(W);if(!p||!mine)return[];const out=[];for(const c of Object.values(W.clubs)){if(c.lv<=mine.lv+1||c.id===mine.id)continue;const conf=sScoutConf(W,c,p);if(conf<.12)continue;const per=sPerceived(W,c,p);if(per>=c.lv-3)out.push({cid:c.id,per:Math.round(per),conf})}
   return out.sort((a,b)=>W.clubs[b.cid].lv-W.clubs[a.cid].lv).slice(0,5)}
+
+/* ---- 기록실: my career as a chronicle (debut, first goal, moves, seasons, awards, nicknames) ---- */
+function sChron(W,text,ico){if(!W.me)return;(W.me.chron=W.me.chron||[]).push({s:W.season,wk:W.week,text,ico:ico||"•"});if(W.me.chron.length>300)W.me.chron.shift()}
+/* a nickname earns itself from the season's pattern, and only the strongest one sticks */
+function sNickname(W,me,st){const L=[];const lg=st.late||0,g=me.s.goals,a=me.s.ast,r=me.s.apps?me.s.rsum/me.s.apps:0,c=wMyClub(W);
+  if(lg>=3&&lg>=g*.5)L.push(["막판의 사나이",lg*2]);if(g>=10)L.push(["골 기계",g]);if(a>=8)L.push(["도우미",a*1.2]);if(me.s.apps>=8&&r>=7.4)L.push(["에이스",(r-7)*20]);if(c&&c.nat!==me.nat&&me.s.apps>=8)L.push([`${NM_NATS[c.nat].n}의 ${NM_NATS[me.nat].n}인`,6]);if((st.subGoals||0)>=3)L.push(["슈퍼 서브",st.subGoals*2.5]);
+  L.sort((x,y)=>y[1]-x[1]);return L[0]?L[0][0]:null}

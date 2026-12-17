@@ -82,7 +82,7 @@ const APP={W:null,tab:"home",draft:null,last:null};
 #mfc .confbar{position:relative;height:8px;border-radius:4px;background:var(--turf3);width:140px}
 #mfc .confbar i{position:absolute;top:0;bottom:0;border-radius:4px}
 #mfc .confbar b{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--chalk2)}
-#mfc .offer .pill.on{background:var(--club);color:#0b1a12}
+#mfc .pill.on{background:var(--club);color:#0b1a12}
 #mfc .lvcmp{position:relative;height:6px;border-radius:3px;background:var(--turf3);margin-top:10px;max-width:320px}
 #mfc .lvcmp i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;margin-left:-6px}
 #mfc .lvcmp i.c{background:var(--chalk)}
@@ -230,7 +230,7 @@ function appOffers(){const W=APP.W,p=W.players[W.me.pid],ovr=wOvr(p);appSetClub(
 function appSign(i){const W=APP.W,o=APP.offers[i],c=W.clubs[o.cid],p=W.players[W.me.pid];
   c.squad.push(p.id);p.club=c.id;p.academy=o.kind==="academy";const want=p.num;const taken=c.squad.map(id=>W.players[id]).find(q=>q.num===want&&q!==p);if(taken)taken.num=0;wNumbers(W,c);
   W.me.club=c.id;W.me.trust=o.kind==="academy"?.3:.45;W.me.watch=sWatchers(W);APP.draft=null;APP.offers=null;appSetClub(c);
-  sNews(W,`${c.short}, 18살 ${o.kind==="academy"?"유소년":"신인"} ${p.name} 영입`,c.id);wSave(W);APP.tab="home";appHome()}
+  sNews(W,`${c.short}, 18살 ${o.kind==="academy"?"유소년":"신인"} ${p.name} 영입`,c.id);sChron(W,`${c.name}(${wLeague(W,c.league).name}) ${o.kind==="academy"?"유소년 계약":"입단"}`,"✍️");wSave(W);APP.tab="home";appHome()}
 /* ---------- shell ---------- */
 function appTop(){const W=APP.W,c=wMyClub(W),T=wTable(W,sMyLeague(W)),pos=T.findIndex(t=>t.id===c.id)+1;
   const tabs=[["home","홈"],["team","팀"],["league","리그"],["me","나"],["rec","기록"]];
@@ -283,7 +283,7 @@ function appMe(){APP.tab="me";const W=APP.W,p=W.players[W.me.pid],c=wMyClub(W),a
   <div class="panel"><h2>세이브</h2><div class="row"><button class="btn" data-a="export">파일로 내보내기</button><button class="btn" data-a="reset">새 커리어</button></div></div></div></div></div>`;appPaint()}
 function appRec(){APP.tab="rec";const W=APP.W,p=W.players[W.me.pid],gs=(W.games||[]).slice().reverse();
   appRoot.innerHTML=appTop()+`<div class="page"><h1>기록</h1><div class="grid"><div class="panel"><h2>내 경기</h2><table><tr><th>시즌</th><th>상대</th><th class="n">결과</th><th class="n">평점</th><th class="n">골</th><th class="n">도움</th></tr>${gs.map(g=>`<tr><td>${g.s}·${g.wk}주</td><td>${esc(g.op)}</td><td class="n ${g.res}">${g.score}</td><td class="n">${g.r!=null?g.r.toFixed(1):"-"}</td><td class="n">${g.g||0}</td><td class="n">${g.a||0}</td></tr>`).join("")||"<tr><td class='dim'>아직 경기가 없어</td></tr>"}</table></div>
-  <div class="stack"><div class="panel"><h2>커리어</h2><table><tr><th>시즌</th><th>클럽</th><th class="n">경기</th><th class="n">골</th><th class="n">도움</th><th class="n">평점</th></tr>${p.car.map(x=>`<tr><td>${x.s}</td><td>${esc(W.clubs[x.club].short)}</td><td class="n">${x.apps}</td><td class="n">${x.goals}</td><td class="n">${x.ast}</td><td class="n">${x.r.toFixed(2)}</td></tr>`).join("")||"<tr><td class='dim'>첫 시즌 진행 중</td></tr>"}</table></div>
+  <div class="stack"><div class="panel"><h2>연대기${W.me.nick?` <span class="pill on" style="margin-left:6px">‘${esc(W.me.nick)}’</span>`:""}</h2>${(W.me.chron||[]).slice().reverse().slice(0,40).map(x=>`<div class="row" style="gap:10px;margin:6px 0;align-items:flex-start"><span style="width:22px;text-align:center">${x.ico}</span><span class="dim" style="min-width:58px">${x.s}시즌 ${x.wk}주</span><span style="flex:1">${esc(x.text)}</span></div>`).join("")||"<div class='dim'>아직 기록이 없어</div>"}</div><div class="panel"><h2>커리어</h2><table><tr><th>시즌</th><th>클럽</th><th class="n">경기</th><th class="n">골</th><th class="n">도움</th><th class="n">평점</th></tr>${p.car.map(x=>`<tr><td>${x.s}</td><td>${esc(W.clubs[x.club].short)}</td><td class="n">${x.apps}</td><td class="n">${x.goals}</td><td class="n">${x.ast}</td><td class="n">${x.r.toFixed(2)}</td></tr>`).join("")||"<tr><td class='dim'>첫 시즌 진행 중</td></tr>"}</table></div>
   <div class="panel"><h2>역대 우승</h2>${(W.history||[]).map(h=>`<div>${h.season}시즌 · <b>${esc(W.clubs[h.champ].name)}</b> · 득점왕 ${h.top?esc(W.players[h.top.pid].name)+" "+h.top.n+"골":"-"}</div>`).join("")||"<div class='dim'>아직 없음</div>"}</div></div></div></div>`}
 /* ---------- the match ---------- */
 function appPlay(){const W=APP.W,f=sMyFixture(W);if(!f)return;const c=wMyClub(W),me=W.players[W.me.pid],oppId=f.h===c.id?f.a:f.h,opp=W.clubs[oppId];
@@ -311,6 +311,8 @@ window.careerOnEnd=function(M){if(CAR.watching){CAR.match=false;return}const W=A
 /* after the whistle: the record, my line, the interview */
 function appAfter(f,M,res){const W=APP.W,c=wMyClub(W),me=W.players[W.me.pid],home=f.h===c.id,gf=home?f.g[0]:f.g[1],ga=home?f.g[1]:f.g[0],oppId=home?f.a:f.h,opp=W.clubs[oppId],r=res.rt&&res.rt[me.id];
   const out=gf>ga?"w":gf<ga?"l":"d";W.games=W.games||[];W.games.push({s:W.season,wk:W.week,op:opp.name,score:`${gf}:${ga}`,res:out,r:r?r.r:null,g:r?r.goal:0,a:r?r.ast:0,min:r?r.min:0});if(W.games.length>200)W.games.shift();
+  if(r&&r.min>0){const st=W.me.st=W.me.st||{};if(!W.me.debut){W.me.debut=1;sChron(W,`프로 데뷔 · vs ${opp.name}`,"⚽")}if(r.goal>0&&!W.me.fg){W.me.fg=1;sChron(W,`프로 첫 골 · vs ${opp.name}`,"🎯")}if(r.goal>=3)sChron(W,`해트트릭 · vs ${opp.name} (${gf}:${ga})`,"🎩");
+    const mine=(f.sc||[]).filter(x=>x.pid===me.id);st.late=(st.late||0)+mine.filter(x=>x.min>=75).length;if(r.min<60)st.subGoals=(st.subGoals||0)+mine.length}
   /* promises and taunts come due */const notes=[];for(const q of (W.quotes||[]))if(!q.done&&q.vs===oppId&&q.s===W.season){q.done=true;const ok=out==="w";
     if(q.kind==="promise"){if(ok){W.me.fame=clamp(W.me.fame+.06,0,1);me.morale=clamp(me.morale+.06,0,1);notes.push(`약속 지킴: “${q.text}” · 팬들이 환호`)}else{W.me.fame=clamp(W.me.fame-.03,0,1);W.me.trust=clamp(W.me.trust-.02,0,1);notes.push(`약속 못 지킴: “${q.text}” · 기자들이 다시 꺼낼 거야`);q.callback=true}}
     if(q.kind==="taunt"){if(ok){W.me.fame=clamp(W.me.fame+.05,0,1);notes.push(`도발 후 승리 · ${opp.short} 팬들이 이를 갈아`)}else{notes.push(`도발하고 졌어 · 조롱 기사 예정`);q.callback=true;W.me.fame=clamp(W.me.fame-.02,0,1)}}}
