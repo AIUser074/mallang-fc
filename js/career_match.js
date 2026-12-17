@@ -609,7 +609,7 @@ function cmRotPass(a,q,tx){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk|
   // the other two go all the way to their new spots too (B makes room, C fills behind) instead of drifting about near them
   const go2=(z,r)=>{z.br.run={x:cX(t,r.bu),y:clamp(CFD.GC+r.bv*CFD.HH,CFD.Y0+90,CFD.Y1-90),until:M.clock+2.6}};go2(b,b.rot);if(c&&c.rot&&c.rot.until===until)go2(c,c.rot);if(M.rec)cmLog("rotate",{tm:t,a:a.id,b:b.id,c:c?c.id:-1,diag:diag?1:0,own:cU(t,a.x)<.45?1:0})}
 function cmStep(dt){const M=CM;if(!M||M.phase==="end")return;M.t+=dt;if(M.phase==="play"||M.phase==="restart")cmTacState();if(M.phase==="play")cmRotTick();
-  if(M.phase==="goal"){if(M.clock-M.goalT>2.4){if(M.clock>=CFD.DUR){cmEnd();return}cmKickoff(M.goalTeam===0?1:0)}M.clock+=dt;cmMove(dt);cmBallStep(dt);return}
+  if(M.phase==="goal"){if(M.clock-M.goalT>2.4){if(M.clock>=CFD.DUR){cmEnd();return}cmKickoff(M.goalTeam===0?1:0)}cmGoalMoves();M.clock+=dt;cmMove(dt);cmBallStep(dt);return}
   if(M.phase==="half"){if(M.t-M.halfT>2.2){M.half=2;M.graceT=null;for(const q of M.ps)q.sta=Math.min(1,(q.sta??1)+.15);/* a breather at half-time */cmKickoff(1)}return}
   M.clock+=dt;const grace=(T0)=>{if(M.clock>=T0+8)return false;if(M.graceT!=null)return M.possTeam===M.graceT&&!M.ball.held&&!(M.ball.own&&M.ball.own.gk);if(cmLiveAttack()){M.graceT=M.ball.own?M.ball.own.t:M.ball.lastT;return true}return false};// once the referee lets a break run, it runs until that attack is over
   if(M.half===1&&M.clock>=CFD.DUR/2&&M.phase==="play"&&!grace(CFD.DUR/2)){M.phase="half";M.halfT=M.t;M.msg={text:"하프타임",t:M.clock};if(typeof sfx==="function")sfx("whistle");return}
@@ -768,6 +768,13 @@ function cmReferee(){const M=CM,B=M.ball;if(B.held)return;
   for(const [gx,sg,att] of [[CFD.X0,-1,1],[CFD.X1,1,0]]){if(sg<0?B.x<gx-CFD.BR:B.x>gx+CFD.BR){
     if(B.y>CFD.GY0&&B.y<CFD.GY1&&B.z<80){cmGoal(att);return}
     const def=att?0:1;if(B.lastT===att)cmRestart("gk",def,gx-sg*80,CFD.GC,null);else cmRestart("ck",att,gx-sg*8,B.y<CFD.GC?CFD.Y0+8:CFD.Y1-8,null);return}}}
+/* after a goal: nobody keeps running the way he was going. The scorer wheels away toward the corner, team-mates nearby jog in to him, the rest of his side trot back; the side that conceded stops and walks back */
+function cmGoalMoves(){const M=CM,sc=M.goalBy&&!M.goalBy.red&&M.goalBy.t===M.goalTeam?M.goalBy:null,gx=sc?cGX(sc.t):CFD.MX;
+  const to=(p,x,y,k,spr)=>{const dx=x-p.x,dy=y-p.y,l=Math.hypot(dx,dy);if(l<30){p.ix=p.iy=0}else{p.ix=dx/l*k;p.iy=dy/l*k}p.spr=!!spr};
+  for(const p of M.ps){if(p.gk||p.red||p.human)continue;
+    if(p===sc){if(M.clock-M.goalT<1.3)to(p,gx+(CFD.MX-gx)*.25,sc.y<CFD.GC?CFD.Y0+60:CFD.Y1-60,1,true);else to(p,p.x,p.y,0)}
+    else if(p.t===M.goalTeam&&sc&&cDist(p,sc)<900)to(p,sc.x,sc.y,.85,false);
+    else to(p,CFD.MX+(cOX(p.t)-CFD.MX)*.25,p.y+(CFD.GC-p.y)*.3,p.t===M.goalTeam?.5:.3,false)}}
 function cmGoal(t){const M=CM,B=M.ball;if(M.open)cmResolve(M.open.tm===t?"goal":"own",null);cmLog("goal",{tm:t,p:B.last?B.last.id:null,x:Math.round(B.x),y:Math.round(B.y)});M.score[t]++;M.phase="goal";M.goalT=M.clock;M.goalTeam=t;B.own=null;
   const sc=B.last&&B.last.t===t?B.last:null;M.goalBy=sc;M.ev.push({t:M.clock,team:t,by:sc?sc.name:"자책골"});
   if(sc===M.me)M.stats.goal++;if(sc&&M.lastPass&&M.lastPass.by===M.me&&M.me!==sc&&M.me.t===t&&M.clock-M.lastPass.t<5)M.stats.ast++;
@@ -1503,7 +1510,7 @@ function cmDrawPlayer(p,t){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color,m
   {const jt=M.clock-(p.jmp??-9);if(jt<.55){const off=Math.sin(Math.PI*jt/.55)*(p.jmpH||40)*cmZK();c.y-=off;c.noSh=true;ctx.save();ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.ellipse(p.x,p.y+2,20-off*.15,7-off*.05,0,0,7);ctx.fill();ctx.restore()}}
   ctx.save();ctx.translate(p.x,p.y);ctx.scale(CFD.S,CFD.S);ctx.translate(-p.x,-p.y);if(lay&&p.dz>35){const pr=clamp((M.clock-(p.dt0||0))/Math.max(.2,(p.dT||.4)+.15),0,1),off=Math.sin(Math.PI*pr)*Math.min(60,p.dz*.5);ctx.translate(0,-off)}if(lay){ctx.translate(p.x,p.y-PH/2);ctx.rotate((p.kdv||1)*cSg(p.t)*1.2);ctx.translate(-p.x,-(p.y-PH/2))}if(p.s==="slide"){ctx.translate(p.x,p.y-10);ctx.rotate(p.dir.x>=0?1.1:-1.1);ctx.translate(-p.x,-(p.y-10))}
   if(typeof avDraw==="function"&&p.look&&p.look.v===2){const sp=Math.hypot(p.vx,p.vy),kit=p.kit||(p.kit=avKit(col,p.gk));
-    ctx.fillStyle="rgba(0,0,0,.25)";if(!c.noSh){ctx.beginPath();ctx.ellipse(p.x,p.y+8,PW*.55,6,0,0,7);ctx.fill()}
+    ctx.fillStyle="rgba(0,0,0,.25)";if(!c.noSh){ctx.beginPath();ctx.ellipse(p.x,p.y+8,PW*.55,6,0,0,7);ctx.fill();/* the side he plays for, on the grass under him: two kits that look alike still read apart */ctx.lineWidth=4;ctx.strokeStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.ellipse(p.x,p.y+8,PW*.62,9,0,0,7);ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle=kit.shirt;ctx.beginPath();ctx.ellipse(p.x,p.y+8,PW*.62,9,0,0,7);ctx.stroke()}
     /* the Mallang jelly in his club's shirt (avatar.js avJelly) */avJelly(ctx,p.x,c.y+PH,c.f,p.look,kit,{mv:Math.min(1,sp/200)+(p.gk&&p.mv>0?.4:0),phase:(p.dist||0)*.09,tumble:c.s==="tumble",num:p.num,gk:p.gk,t})}else drawChar(ctx,c,t);ctx.restore();
   if(p.gk&&!(p.look&&p.look.v===2)){for(const s of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(p.x+s*PW*.62*CFD.S,p.y-PH*.45*CFD.S,8,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x+s*PW*.62*CFD.S,p.y-PH*.45*CFD.S,6,0,7);ctx.fill()}}
   if(p.offs&&p.t===M.me?.t){ctx.textAlign="center";outlined(ctx,"오프사이드",p.x,p.y-PH*CFD.S-24,"#ffb3b3",14,FONT_B,4)}}
@@ -1553,7 +1560,7 @@ function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
 function cmHUD(t){const M=CM,me=M.me;ctx.textAlign="center";
   const T0=M.teams[0],T1=M.teams[1],y=44;ctx.fillStyle="rgba(18,13,34,.88)";roundRect(ctx,W/2-210,y-32,420,52,18);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke();
   outlined(ctx,T0.name,W/2-120,y+2,cTxt(T0.color),18,FONT_B,4);outlined(ctx,`${M.score[0]} : ${M.score[1]}`,W/2,y+6,"#fff",32,FONT_D,6);outlined(ctx,T1.name,W/2+120,y+2,cTxt(T1.color),18,FONT_B,4);
-  const s=Math.max(0,Math.floor(Math.min(M.clock,CFD.DUR)));outlined(ctx,`${M.half}H  ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`,W/2,y+42,"#f4eefc",18,FONT_D,5);
+  const s=Math.max(0,Math.floor(Math.min(M.clock,CFD.DUR)));outlined(ctx,`${M.half===1?"전반":"후반"}  ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`,W/2,y+42,"#f4eefc",18,FONT_D,5);
   if(me){ctx.textAlign="left";ctx.fillStyle="rgba(18,13,34,.85)";roundRect(ctx,16,16,260,62,14);ctx.fill();outlined(ctx,`${me.name}  ${CPOS[me.pos].n}`,30,42,"#ffcf3d",17,FONT_B,4);
     {const r=M.rNow||6,rc=r>=7.5?"#3fd16a":r>=6.5?"#b5e05a":r>=5.5?"#ffcf3d":"#ff5a6e";ctx.fillStyle="#000";roundRect(ctx,218,22,50,26,8);ctx.fill();ctx.fillStyle=rc;roundRect(ctx,220,24,46,22,6);ctx.fill();ctx.textAlign="center";ctx.fillStyle="#1b1530";ctx.font=`17px ${FONT_D}`;ctx.fillText(r.toFixed(1),243,41);ctx.textAlign="left";
       let yy=36;for(const f of (M.rfeed||[]).slice(-3)){const age=M.clock-f.t;if(age>3.2)continue;ctx.globalAlpha=clamp(1.6-age/2,0,1);ctx.fillStyle="rgba(18,13,34,.75)";ctx.font=`13px ${FONT_B}`;const tx=`${f.d>0?"+":""}${f.d.toFixed(1)}  ${f.l}`,tw=ctx.measureText(tx).width;roundRect(ctx,284,yy-15,tw+18,21,7);ctx.fill();ctx.fillStyle=f.d>0?"#7be07a":"#ff8a9a";ctx.fillText(tx,293,yy);yy+=24;ctx.globalAlpha=1}}

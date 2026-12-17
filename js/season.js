@@ -25,7 +25,7 @@ function avgArr(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
 /* kit clash: the away side changes into its second kit when the shirts look alike */
 function sRGB(h){const n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
 function sKitDist(a,b){const A=sRGB(a),B=sRGB(b);return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])}
-function sAwayKit(home,away){if(sKitDist(home,away)>=130)return away;for(const k of ["#f2f2f6","#1b1f2a","#2f6fdc","#7a3ff0"])if(sKitDist(home,k)>=130)return k;return away}
+function sAwayKit(home,away){if(sKitDist(home,away)>=190)return away;for(const k of ["#f2f2f6","#1b1f2a","#e31b23","#2f6fdc","#facc15"])if(sKitDist(home,k)>=190)return k;return away}
 function sTeamCfg(W,cid,L,meId){const c=W.clubs[cid],shape=sShape(c).map(s=>Object.assign({},s));let slots=L.slots.slice();
   if(meId){const j=slots.findIndex(p=>p&&p.id===meId);if(j>=0){const pos=shape[j].pos,i=shape.findIndex(s=>s.pos===pos);if(i!==j){[slots[i],slots[j]]=[slots[j],slots[i]]}}}
   const mk=p=>({pid:p.id,var:p.var||(CPOS[p.pos]?CPOS[p.pos].vars[0].k:"metro"),st:sStatsToday(p),name:p.name,look:p.look,num:p.num,foot:p.foot,wf:p.wf,conf:p.conf||0,will:sWill(p)});
@@ -113,13 +113,16 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   for(const id in W.players){const p=W.players[id];if(!p.club&&!(W.me&&id===W.me.pid))delete W.players[id]}
   W.season++;W.week=1;W.seasonOver=false;W.fixtures=[];for(const l of W.leagues)W.fixtures.push(...wSchedule(r,l.clubs,W.season,l.id));sWindow(W,"여름");if(W.me)W.me.watch=sWatchers(W);return sum}
 /* ---- the first contract: clubs in his own country at his level offer a first-team place; the biggest club there that would take him offers its academy. A country with no club near his level: the nearest ones in his region */
+/* where a player would stand at a club: how many places his position has in its shape, and how many there are better than him */
+function sRoleAt(W,c,p){const sl=p.pos==="gk"?1:sShape(c).filter(x=>x.pos===p.pos).length;if(!sl)return{slots:0,rank:99,role:"none"};const o=wOvr(p),rank=c.squad.map(id=>W.players[id]).filter(q=>q!==p&&q.pos===p.pos&&wOvr(q)>o).length;return{slots:sl,rank,role:rank<sl?"starter":rank<sl+1?"backup":"reserve"}}
 function sStartOffers(W,p){const ovr=wOvr(p),home=NM_NATS[p.nat]&&!NM_NATS[p.nat].hide?p.nat:"KR",cl=Object.values(W.clubs),out=[];
-  const near=x=>{const d=ovr-x.lv;return d>=-6&&d<=4};
-  let first=cl.filter(c=>c.nat===home&&near(c));if(first.length<2)first=first.concat(cl.filter(c=>c.nat!==home&&near(c)&&wProx(c.nat,home)>=.5));
+  /* a first-team offer only comes from a club whose shape has his position and where he would start or be the first man in: no club offers a place it cannot use */
+  const fits=c=>sRoleAt(W,c,p).role==="starter";
+  let first=cl.filter(c=>c.nat===home&&Math.abs(ovr-c.lv)<=8&&fits(c));if(first.length<2)first=first.concat(cl.filter(c=>c.nat!==home&&Math.abs(ovr-c.lv)<=8&&wProx(c.nat,home)>=.5&&fits(c)));
   first.sort((a,b)=>b.lv-a.lv);const pick=[];if(first.length){pick.push(first[0]);if(first.length>2)pick.push(first[Math.floor(first.length/2)]);if(first.length>1)pick.push(first[first.length-1])}
-  for(const c of pick)out.push({cid:c.id,kind:"first"});
-  const big=cl.filter(c=>c.nat===home&&c.lv-ovr>8).sort((a,b)=>b.lv-a.lv)[0];if(big)out.unshift({cid:big.id,kind:"academy"});
-  if(!out.length){const c=cl.slice().sort((a,b)=>Math.abs(a.lv-ovr)-Math.abs(b.lv-ovr))[0];out.push({cid:c.id,kind:"first"})}
+  for(const c of pick)out.push({cid:c.id,kind:"first",role:sRoleAt(W,c,p).role});
+  const big=cl.filter(c=>c.nat===home&&c.lv-ovr>8&&sRoleAt(W,c,p).slots>0).sort((a,b)=>b.lv-a.lv)[0];if(big)out.unshift({cid:big.id,kind:"academy",role:"reserve"});
+  if(!out.length){const c=cl.filter(x=>sRoleAt(W,x,p).slots>0).sort((a,b)=>Math.abs(a.lv-ovr)-Math.abs(b.lv-ovr))[0];out.push({cid:c.id,kind:"first",role:sRoleAt(W,c,p).role})}
   return out}
 /* ================= 이적·스카우트·적응 (v75) =================
    스카우트가 아는 만큼만 본다: 선수의 실력은 '그 리그 수준'에서 출발해, 그 리그를 얼마나 잘 지켜보는지(지역 근접도 × 리그 노출도 × 출전 기록)만큼만 실제 실력 쪽으로 보인다.

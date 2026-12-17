@@ -223,7 +223,7 @@ function appOffers(){const W=APP.W,p=W.players[W.me.pid],ovr=wOvr(p);appSetClub(
   <div class="page" style="max-width:900px"><h1>${appFlag(p.nat)} ${esc(p.name)}에게 온 제안</h1><p class="sub">능력 <b class="num">${ovr}</b> · 18살 · ${esc(NM_NATS[p.nat].n)} 출신. 제안은 실력이 맞는 클럽에서만 와.</p>
   <div class="stack">${APP.offers.map((o,i)=>{const c=W.clubs[o.cid],L=wLeague(W,c.league),N=NM_NATS[c.nat],gap=Math.round(ovr-c.lv);
     return`<div class="panel offer"><div class="row" style="gap:14px;align-items:center">${appBadge(c,40)}<div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:700">${esc(c.name)}</div><div class="muted">${N.f} ${esc(L.name)} · ${esc(c.shape)}</div>
-      <div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap"><span class="pill ${o.kind==="academy"?"":"on"}">${o.kind==="academy"?"유소년 계약":"1군 계약"}</span><span class="muted">${o.kind==="academy"?"1군 데뷔는 실력이 올라야":gap>=-2?"주전 경쟁":"후보부터"}</span>${appFacStars(c.fac)}</div>
+      <div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap"><span class="pill ${o.kind==="academy"?"":"on"}">${o.kind==="academy"?"유소년 계약":"1군 계약"}</span><span class="muted">${o.kind==="academy"?"1군 데뷔는 실력이 올라야 · 그동안 명단 제외가 많음":o.role==="starter"?"주전 자리":"후보 · 명단 제외 위험"}</span>${appFacStars(c.fac)}</div>
       <div class="lvcmp" title="클럽 수준과 내 능력"><i style="left:${clamp((c.lv-45)/45*100,0,100)}%" class="c"></i><i style="left:${clamp((ovr-45)/45*100,0,100)}%" class="m"></i></div></div>
       <button class="btn main" data-sign="${i}">입단</button></div></div>`}).join("")}</div>
   <p class="dim" style="font-size:13px;margin-top:10px">노란 점은 나, 흰 점은 클럽 수준. 훈련 시설 ★이 많을수록 어린 선수가 빨리 성장해.</p></div>`}

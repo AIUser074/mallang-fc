@@ -101,13 +101,13 @@ function avJelly(g,x,y,f,look,kit,st){look=look&&look.v===2?look:avNorm(look,1);
   ajBlob(g,w+6,h+6);g.fillStyle=AJ_INK;g.fill();
   g.save();ajBlob(g,w,h);g.clip();
   const gr=g.createLinearGradient(0,-h/2,0,h/2);gr.addColorStop(0,avShade(sk,.1));gr.addColorStop(.5,sk);gr.addColorStop(1,avShade(sk,-.15));g.fillStyle=gr;g.fillRect(-w/2-2,-h/2-2,w+4,h+4);
-  const sy0=h*.04;/* shirt line: the club shirt is half the jelly, so the two sides read at a glance */g.fillStyle=kit.shirt;g.beginPath();g.moveTo(-w/2-2,sy0);g.quadraticCurveTo(0,sy0+3,w/2+2,sy0);g.lineTo(w/2+2,h/2+2);g.lineTo(-w/2-2,h/2+2);g.closePath();g.fill();
+  const sy0=-h*.04;/* shirt line: the club shirt is half the jelly, so the two sides read at a glance */g.fillStyle=kit.shirt;g.beginPath();g.moveTo(-w/2-2,sy0);g.quadraticCurveTo(0,sy0+3,w/2+2,sy0);g.lineTo(w/2+2,h/2+2);g.lineTo(-w/2-2,h/2+2);g.closePath();g.fill();
   g.fillStyle=kit.dark;g.beginPath();g.moveTo(f*6-6,sy0+1.5);g.lineTo(f*6,sy0+7);g.lineTo(f*6+6,sy0+1.5);g.closePath();g.fill();/* collar */
   g.fillStyle=kit.shorts;g.fillRect(-w/2-2,h/2-6,w+4,8);
   if(st.num!=null&&st.num!==""){g.fillStyle=kit.num||"#fff";g.font=`700 ${Math.round(h*.2)}px Oswald, sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(String(st.num),f*7,sy0+h*.24)}
   /* beard: stubble, or a full beard sitting on the shirt line */
   const by=sy0-1,fx=f*6;if((look.beard||0)===1){g.fillStyle=avShade(hc,.05)+"";g.globalAlpha=.45;for(let i=0;i<14;i++){const a=i/13;g.beginPath();g.arc(fx-14+a*28,by-2-Math.sin(a*Math.PI)*5,1.1,0,7);g.fill()}g.globalAlpha=1}
-  else if((look.beard||0)===2){const ey=-h/2+h*.3;g.fillStyle=hc;g.beginPath();g.moveTo(fx-19,ey+1);g.quadraticCurveTo(fx-19,by+5,fx,by+5);g.quadraticCurveTo(fx+19,by+5,fx+19,ey+1);g.quadraticCurveTo(fx+13,ey+7,fx+7,ey+6);g.quadraticCurveTo(fx,ey+4,fx-7,ey+6);g.quadraticCurveTo(fx-13,ey+7,fx-19,ey+1);g.fill()}
+  else if((look.beard||0)===2){const ey=-h/2+h*.27;g.fillStyle=hc;g.beginPath();g.moveTo(fx-19,ey+1);g.quadraticCurveTo(fx-19,by+5,fx,by+5);g.quadraticCurveTo(fx+19,by+5,fx+19,ey+1);g.quadraticCurveTo(fx+13,ey+7,fx+7,ey+6);g.quadraticCurveTo(fx,ey+4,fx-7,ey+6);g.quadraticCurveTo(fx-13,ey+7,fx-19,ey+1);g.fill()}
   /* hair, inside the head */
   const top=-h/2,hs=look.hair||0;g.fillStyle=hc;
   if(hs===0){g.globalAlpha=.75;g.beginPath();g.ellipse(0,top+2,w*.5,8,0,0,7);g.fill();g.globalAlpha=1}
@@ -124,7 +124,7 @@ function avJelly(g,x,y,f,look,kit,st){look=look&&look.v===2?look:avNorm(look,1);
   if(hs===5){g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=3;g.lineCap="round";g.beginPath();g.arc(-w*.1,top+14,10,Math.PI*1.15,Math.PI*1.5);g.stroke();g.lineCap="butt"}
   else{g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=2.5;g.lineCap="round";g.beginPath();g.arc(-w*.12,-h*.08,h*.36,Math.PI*1.2,Math.PI*1.38);g.stroke();g.lineCap="butt"}
   /* face: cheeks, eyes (a blink now and then), mouth */
-  const ok=!st.tumble,eyY=top+h*.3;
+  const ok=!st.tumble,eyY=top+h*.27;
   g.fillStyle="rgba(255,110,140,.3)";for(const k of [-1,1]){g.beginPath();g.ellipse(fx+k*14,eyY+8,4.2,2.4,0,0,7);g.fill()}
   const blink=ok&&((t*.31+(look.hairC||0)*.37)%1)<.035;g.fillStyle=AJ_INK;g.strokeStyle=AJ_INK;g.lineWidth=2.4;
   for(const o of [-8,8]){if(blink){g.beginPath();g.moveTo(fx+o-4,eyY);g.lineTo(fx+o+4,eyY);g.stroke()}else if(!ok){g.beginPath();g.moveTo(fx+o-3,eyY-3);g.lineTo(fx+o+3,eyY+3);g.moveTo(fx+o+3,eyY-3);g.lineTo(fx+o-3,eyY+3);g.stroke()}else{g.beginPath();g.ellipse(fx+o,eyY,3.2,4,0,0,7);g.fill();g.fillStyle="#fff";g.beginPath();g.arc(fx+o+f*1,eyY-1.5,1.2,0,7);g.fill();g.fillStyle=AJ_INK}}
