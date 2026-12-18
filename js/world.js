@@ -72,9 +72,9 @@ function wGenPlayer(r,W,club,pos,lv,age,nat){const id="p"+(W.nextId++),vr=pos===
   const rr=r(),P={id,name:wName(r,W.usedNames,nat),nat,age,pos,var:vr,foot:r()<.24?"L":"R",wf:rr<.04?1:rr<.36?2:rr<.8?3:rr<.96?4:5,st,pot,arch,quirk,look:avGen(r),num:0,club:club?club.id:null,
     contract:{until:W.season+1+Math.floor(r()*3),wage:Math.round(lv*lv/40)},pers,morale:.65+r()*.2,fit:1,inj:0,form:[],
     s:{apps:0,goals:0,ast:0,rsum:0,min:0},car:[]};
-  W.players[id]=P;return P}
+  P.ppm=wPpmGen(r,P);W.players[id]=P;return P}
 /* old saves: players made before hidden personality and styles get theirs the first time the world is opened */
-function wPersFill(W){let r=null;for(const p of Object.values(W.players)){if(p.pers&&p.pers.big!=null)continue;r=r||wRng((W.seed|0)^0x5a5a);p.pers=p.pers||{};const g=wPersGen(r);for(const k of W_PERS)if(p.pers[k]==null)p.pers[k]=g[k];if(p.quirk===undefined)p.quirk=wQuirkGen(r,p.pers);if(p.arch===undefined)p.arch=null}}
+function wPersFill(W){let r=null;for(const p of Object.values(W.players)){if(p.pers&&p.pers.big!=null){if(!p.ppm){r=r||wRng((W.seed|0)^0x5a5a);p.ppm=wPpmGen(r,p)}continue}r=r||wRng((W.seed|0)^0x5a5a);p.pers=p.pers||{};const g=wPersGen(r);for(const k of W_PERS)if(p.pers[k]==null)p.pers[k]=g[k];if(p.quirk===undefined)p.quirk=wQuirkGen(r,p.pers);if(p.arch===undefined)p.arch=null;if(!p.ppm)p.ppm=wPpmGen(r,p)}}
 /* a club's overall level from its squad: the best 7 by position */
 function wClubLv(W,c){const ps=c.squad.map(id=>W.players[id]).filter(p=>p.pos!=="gk").map(p=>cOVR(p.st,p.pos)).sort((a,b)=>b-a);return ps.length?ps.slice(0,6).reduce((a,b)=>a+b,0)/Math.min(6,ps.length):50}
 /* who a club at this level signs from abroad: every country weighted by how many footballers it has and how likely one of them is this good */
@@ -148,3 +148,23 @@ function wPersLabel(p){const P=p.pers||{},L=[],v=k=>P[k]??50;
   if(v("big")>=74)L.push(["🏟️","큰 경기 체질",v("big")]);else if(v("big")<=26)L.push(["😰","큰 경기 약함",100-v("big")]);
   if(v("conf")>=76)L.push(["🦁","자존심 강함",v("conf")]);if(v("adpt")>=76)L.push(["🌍","적응 빠름",v("adpt")]);
   L.sort((a,b)=>b[2]-a[2]);return L.slice(0,2).map(x=>({i:x[0],n:x[1]}))}
+
+/* player traits (FM's preferred moves): habits anyone can see on the pitch. Some change what the engine does in a moment (curl, power, tries killer balls), others are his own standing instruction (cuts inside, gets forward). Eligibility by position and a stat, more likely with the matching playing style */
+const W_PPM={
+  curl:{n:"감아차기 선호",i:"🌀",pos:["fw","wg","am","cm"],req:{sho:55}},lshot:{n:"중거리 슛 시도",i:"💥",pos:["cm","am","wg","fw"],req:{sho:55},x:"unsel"},
+  power:{n:"강슛",i:"🚀",pos:["fw","wg","am","cm"],req:{str:50},x:"place"},place:{n:"구석으로 밀어넣기",i:"🎯",pos:["fw","wg","am"],req:{com:55},x:"power"},
+  chip:{n:"칩슛 선호",i:"🥄",pos:["fw","wg","am"],req:{ctl:58}},unsel:{n:"이타적 플레이",i:"🤝",pos:["fw","wg","am","cm"],req:{vis:55},x:"lshot"},
+  trick:{n:"개인기로 제치기",i:"🪄",pos:["wg","am","fw","cm"],req:{dri:58}},knock:{n:"치고 달리기",i:"💨",pos:["wg","fw","df","am"],req:{pac:62},pi:{dr:3}},
+  give:{n:"원투 선호",i:"🔁",pos:["cm","am","fw","wg"],req:{spa:55}},killer:{n:"킬패스 시도",i:"🗡️",pos:["cm","am","df"],req:{vis:60},x:"short"},
+  setp:{n:"세트피스 키커",i:"⚽",pos:["cm","am","wg","fw","df"],req:{sho:60}},
+  run:{n:"침투 선호",i:"⬆️",pos:["fw","wg","am","cm"],pi:{ru:3},x:"stay"},stay:{n:"뒤에 머물기",i:"🔒",pos:["df","cm"],pi:{ru:1},x:"run"},
+  cutin:{n:"안쪽으로 파고들기",i:"↩️",pos:["wg","df","am"],pi:{ci:1},x:"byline"},byline:{n:"측면 돌파",i:"➡️",pos:["wg","df"],pi:{ci:2},x:"cutin"},
+  roam:{n:"자유롭게 움직임",i:"🧭",pos:["am","fw","cm","wg"],pi:{fr:3}},short:{n:"짧은 패스 선호",i:"👣",pos:["cm","am","df"],pi:{ps:1},x:"long"},long:{n:"롱패스 선호",i:"📡",pos:["cm","df"],req:{lpa:58},pi:{ps:3},x:"short"},
+  tackle:{n:"과감한 태클",i:"🦵",pos:["df","cm"],pi:{tk:3},x:"stand"},stand:{n:"서서 수비",i:"🧍",pos:["df","cm"],pi:{tk:1},x:"tackle"},
+  press:{n:"적극 압박",i:"🐺",pos:["fw","cm","am","wg"],req:{sta:55},pi:{cd:2}},overlap:{n:"오버래핑",i:"🏃",pos:["df"],req:{sta:55},pi:{ov:1}},fwd:{n:"전방 대기",i:"🎣",pos:["fw"],pi:{tb:1}}};
+const W_ARCH_PPM={speed:["knock","run"],drib:["trick","cutin","knock"],pm:["killer","give","long"],poach:["place","run","chip"],longs:["lshot","power","curl"],cross:["byline","long","setp"],target:["power","fwd"],
+  fighter:["tackle","press"],engine:["press","overlap"],brain:["stand","short","stay"],air:["stand","stay"],wingback:["overlap","byline"]};
+function wPpmGen(r,p){if(p.pos==="gk")return[];const n=(r()<.33?0:r()<.5?1:r()<.7?2:3)+(p.age>=27&&r()<.3?1:0),pref=W_ARCH_PPM[p.arch]||[],out=[];
+  const ok=k=>{const T=W_PPM[k];if(!T.pos.includes(p.pos)||out.includes(k)||(T.x&&out.includes(T.x)))return false;for(const s in T.req||{})if((p.st[s]||0)<T.req[s])return false;return true};
+  for(let g=0;g<Math.min(3,n);g++){const c=Object.keys(W_PPM).filter(ok);if(!c.length)break;const w=c.map(k=>pref.includes(k)?5:1);let x=r()*w.reduce((a,b)=>a+b,0),k=c[0];for(let j=0;j<c.length;j++){x-=w[j];if(x<=0){k=c[j];break}}out.push(k)}return out}
+function wPpmFlags(p){if(!p.ppm||!p.ppm.length)return null;const o={};for(const k of p.ppm)o[k]=1;return o}

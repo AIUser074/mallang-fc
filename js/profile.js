@@ -60,6 +60,7 @@ function pfStars(W,v,fuzzy){const mc=pfMyClub(W),ref=mc?mc.lv:70,x=clamp(Math.ro
 /* style (seen on the pitch by anyone), character and quirk (only once known) */
 function pfTraits(W,p,known){const A=p.arch&&W_ARCH[p.arch],Q=p.quirk&&W_QUIRK[p.quirk];const ch=(i,n,cls)=>`<span class="pf-tr ${cls||""}">${i} ${n}</span>`;
   const out=[];if(A)out.push(ch(A.i,A.n,"st"));if(known){for(const l of wPersLabel(p))out.push(ch(l.i,l.n));if(Q)out.push(ch(Q.i,Q.n,"q"))}else out.push(ch("🔒","성격 ?","dim"));
-  return out.length?`<div class="pf-trs">${out.join("")}</div>`:""}
+  const pp=(p.ppm||[]).filter(k=>W_PPM[k]).map(k=>ch(W_PPM[k].i,W_PPM[k].n,"pp"));
+  return(out.length?`<div class="pf-trs">${out.join("")}</div>`:"")+(pp.length?`<div class="pf-trs">${pp.join("")}</div>`:"")}
 (function(){const st=document.createElement("style");st.textContent=`.pf-st{display:flex;align-items:center;gap:6px;justify-content:flex-end}.pf-stars{position:relative;display:inline-block;font-size:15px;letter-spacing:1px;line-height:1}.pf-stars i{font-style:normal;color:#3a4458}.pf-stars b{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:var(--club,#f5c542);font-weight:400}.pf-stars.fz b{opacity:.6}
-.pf-trs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.pf-tr{background:#253049;border-radius:999px;padding:3px 10px;font-size:13px}.pf-tr.st{background:#2b3f5c}.pf-tr.q{background:#4a3050}.pf-tr.dim{opacity:.6}`;document.head.appendChild(st)})();
+.pf-trs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.pf-tr{background:#253049;border-radius:999px;padding:3px 10px;font-size:13px}.pf-tr.st{background:#2b3f5c}.pf-tr.q{background:#4a3050}.pf-tr.dim{opacity:.6}.pf-tr.pp{background:#1f3a35}`;document.head.appendChild(st)})();

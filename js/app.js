@@ -235,7 +235,7 @@ function appRenderCreate(){const d=APP.draft,base=appBase(d.pos,d.var),st=appSta
   </div></div></div>`;appPaint();const nm=appRoot.querySelector("[data-a=name]");if(APP.focusName){nm.focus();nm.setSelectionRange(nm.value.length,nm.value.length);APP.focusName=false}}
 /* the first contract: the world is made, the player exists, and clubs at his level in his own country make offers - a first-team place at a smaller club, or a big club's academy */
 function appDebut(){const d=APP.draft,seed=(Date.now()%1e9)|0,W=wNewWorld(seed),r=wRng(seed^0x5a5a);
-  const p=wGenPlayer(r,W,null,d.pos,50,18,d.nat||"KR");Object.assign(p,{arch:null,name:d.name.trim(),nat:d.nat||"KR",var:d.var,foot:d.foot,wf:d.wf,st:appStats(d),look:d.look,num:d.num,morale:.75,pot:Math.max(78,cOVR(appStats(d),d.pos)+20+Math.floor(r()*8)),pers:Object.assign(p.pers,{prof:60,amb:70}),contract:{until:2,wage:6}});
+  const p=wGenPlayer(r,W,null,d.pos,50,18,d.nat||"KR");Object.assign(p,{arch:null,ppm:[],name:d.name.trim(),nat:d.nat||"KR",var:d.var,foot:d.foot,wf:d.wf,st:appStats(d),look:d.look,num:d.num,morale:.75,pot:Math.max(78,cOVR(appStats(d),d.pos)+20+Math.floor(r()*8)),pers:Object.assign(p.pers,{prof:60,amb:70}),contract:{until:2,wage:6}});
   W.me={pid:p.id,club:null,trust:.45,fame:.1,ups:[]};W.week=1;APP.W=W;APP.offers=sStartOffers(W,p);APP.bodyRun=false;appOffers()}
 function appFacStars(f){const n=Math.max(1,Math.round(1+(f||0)*4));return`<span title="훈련 시설 · 어린 선수 성장 속도" style="color:var(--club);letter-spacing:1px">${"★".repeat(n)}<span class="dim">${"★".repeat(5-n)}</span></span>`}
 /* the club's shape with my place in it: my slots big and gold, the rest small */
@@ -265,7 +265,16 @@ function appRender(){const t=APP.tab;if(t==="home")appHome();else if(t==="team")
 /* ---------- home ---------- */
 /* training: focus icons + intensity, chosen each week (kept until changed) */
 function appTrainHTML(W){const f=W.me.focus||"bal",n=W.me.int??1;return`<div class="panel"><h2>훈련</h2><div class="trow">${Object.entries(S_TRAIN).map(([k,t])=>`<button class="tbtn ${f===k?"on":""}" data-train="${k}"><span>${t.ico}</span><small>${t.n}</small></button>`).join("")}</div>
-  <div class="trow" style="margin-top:8px">${S_INT.map((t,i)=>`<button class="tbtn sm ${n===i?"on":""}" data-tint="${i}"><span>${t.ico}</span><small>${t.n}</small></button>`).join("")}</div></div>`}
+  <div class="trow" style="margin-top:8px">${S_INT.map((t,i)=>`<button class="tbtn sm ${n===i?"on":""}" data-tint="${i}"><span>${t.ico}</span><small>${t.n}</small></button>`).join("")}</div>${appPpmHTML(W)}</div>`}
+/* traits: what he has (tap ✕ to drop), the one he is learning (bar), and the pick list of what he could learn */
+function appPpmHTML(W){const me=W.players[W.me.pid];if(!me)return"";const L=W.me.learn,has=me.ppm||[],T=k=>W_PPM[k];
+  const chips=has.map(k=>`<span class="ppmc" data-tip="${T(k).n}">${T(k).i} ${T(k).n}<button class="ppmx" data-ppmd="${k}">✕</button></span>`).join("");
+  const lrn=L?`<span class="ppmc lrn" data-tip="${T(L.k).n}">${T(L.k).i} ${T(L.k).n}<i class="pbar"><b style="width:${Math.round(L.p*100)}%"></b></i><button class="ppmx" data-ppmc="1">✕</button></span>`:"";
+  const can=!L&&has.length<4?Object.keys(W_PPM).filter(k=>{const t=T(k);if(!t.pos.includes(me.pos)||has.includes(k))return false;for(const s in t.req||{})if((me.st[s]||0)<t.req[s])return false;return true}):[];
+  const add=!L&&has.length<4?`<button class="tbtn sm" data-ppmp="1"><span>🧠</span><small>＋</small></button>`:"";
+  const pick=APP.ppmPick&&can.length?`<div class="trow" style="margin-top:6px;flex-wrap:wrap">${can.map(k=>`<button class="ppmc pk" data-ppml="${k}">${T(k).i} ${T(k).n}</button>`).join("")}</div>`:"";
+  return`<div class="trow ppmrow" style="margin-top:10px;flex-wrap:wrap;align-items:center">${chips}${lrn}${add}</div>${pick}`}
+(function(){const st=document.createElement("style");st.textContent=`.ppmc{display:inline-flex;align-items:center;gap:6px;background:#253049;border-radius:999px;padding:4px 10px;font-size:13px;border:0;color:inherit}.ppmc.pk{cursor:pointer;background:#2b3f5c}.ppmc.lrn{background:#3a3155}.ppmx{background:none;border:0;color:#9aa6c0;cursor:pointer;padding:0 0 0 2px;font-size:12px}.pbar{display:inline-block;width:46px;height:6px;border-radius:3px;background:#1a2236;overflow:hidden}.pbar b{display:block;height:100%;background:#a98bff}`;document.head.appendChild(st)})();
 function appHome(){APP.tab="home";const W=APP.W,me=W.players[W.me.pid],c=wMyClub(W);if(W.seasonOver)return appSeasonEnd();if(typeof mlStart==="function")mlStart(W);
   const f=sMyFixture(W),T=wTable(W,sMyLeague(W)),tr=id=>T.find(t=>t.id===id);let board="";
   if(f){const home=f.h===c.id,opp=W.clubs[home?f.a:f.h],L=sPickXI(W,c.id,{me:W.me}),inXI=L.slots.some(p=>p&&p.id===me.id),onB=L.bench.some(p=>p.id===me.id);
@@ -341,7 +350,7 @@ function appPlay(){const W=APP.W,f=sMyFixture(W);if(!f)return;const c=wMyClub(W)
   if(!inXI&&!onB){/* not in the squad: the result comes in from the stands */const q=sQuick(W,f,wRng(W.week*977+W.season));sApply(W,f,q);appAfter(f,null,q);return}
   sCtx(W,f);const tm=sTeamCfg(W,c.id,Lm,inXI?me.id:null),to=sTeamCfg(W,oppId,Lo);if(f.h===c.id)to.color=sAwayKit(tm.color,to.color);else tm.color=sAwayKit(to.color,tm.color);
   const gr=W.grudge&&W.grudge[oppId];if(gr&&gr.s===W.season){/* they read what I said: harder and dirtier */const b=CPHIL[opp.phil]||{};const pr=(opp.tac&&opp.tac.press!=null?opp.tac.press:b.press!=null?b.press:1);to.tac=Object.assign({},opp.tac||{},{press:Math.min(3,pr+1),foul:2})}
-  const meCfg=inXI?{pid:me.id,name:me.name,look:me.look,pos:sShape(c)[tm.slotsP.findIndex(p=>p&&p.id===me.id)].pos,var:me.var,foot:me.foot,wf:me.wf,stats:sStatsToday(me),num:me.num,conf:me.conf||0,injK:sInjK(me)}:null;
+  const meCfg=inXI?{pid:me.id,name:me.name,look:me.look,pos:sShape(c)[tm.slotsP.findIndex(p=>p&&p.id===me.id)].pos,var:me.var,foot:me.foot,wf:me.wf,stats:sStatsToday(me),num:me.num,conf:me.conf||0,injK:sInjK(me),ppm:wPpmFlags(me)}:null;
   APP.live={f,Lm,Lo,home:f.h===c.id,oppId};sRelNorm([tm,to],meCfg);
   cmNew({seed:(Math.random()*1e9)|0,rec:true,me:meCfg,teams:[tm,to]});CAR.op={name:opp.name};
   if(!inXI)CM.meOff=3;/* on the bench: the loop turns on the whole-pitch view and fast-forward */
@@ -440,7 +449,7 @@ function appSeasonEnd(){const W=APP.W,T=wTable(W,sMyLeague(W)),c=wMyClub(W),me=W
   <div class="panel"><h2>내 시즌</h2><div class="kv"><div><b>${me.s.apps}</b><small>경기</small></div><div><b>${me.s.goals}</b><small>골</small></div><div><b>${me.s.ast}</b><small>도움</small></div><div><b>${me.s.apps?(me.s.rsum/me.s.apps).toFixed(2):"-"}</b><small>평점</small></div></div></div>
   <button class="btn main" data-a="new-season">다음 시즌 시작</button></div></div></div>`}
 /* ---------- events ---------- */
-appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[data-pos],button,[data-a]");if(!b)return;const d=APP.draft,a=b.dataset.a;if(b.dataset.hl!=null){appHL(b.dataset.hl);return}if(b.dataset.train){APP.W.me.focus=b.dataset.train;wSave(APP.W);appHome();return}if(b.dataset.tint!=null){APP.W.me.int=+b.dataset.tint;wSave(APP.W);appHome();return}
+appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[data-pos],button,[data-a]");if(!b)return;const d=APP.draft,a=b.dataset.a;if(b.dataset.hl!=null){appHL(b.dataset.hl);return}if(b.dataset.train){APP.W.me.focus=b.dataset.train;wSave(APP.W);appHome();return}if(b.dataset.tint!=null){APP.W.me.int=+b.dataset.tint;wSave(APP.W);appHome();return}if(b.dataset.ppmp){APP.ppmPick=!APP.ppmPick;appHome();return}if(b.dataset.ppml){APP.W.me.learn={k:b.dataset.ppml,p:0};APP.ppmPick=0;wSave(APP.W);appHome();return}if(b.dataset.ppmc){APP.W.me.learn=null;wSave(APP.W);appHome();return}if(b.dataset.ppmd){const me=APP.W.players[APP.W.me.pid];me.ppm=(me.ppm||[]).filter(k=>k!==b.dataset.ppmd);wSave(APP.W);appHome();return}
   if(b.dataset.tab){APP.tab=b.dataset.tab;appRender();window.scrollTo(0,0);appRoot.scrollTop=0;return}
   if(a==="new-player"){APP.draft=null;appCreate();return}
   if(b.dataset.sign){appSign(+b.dataset.sign);return}
