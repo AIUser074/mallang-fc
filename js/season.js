@@ -38,11 +38,16 @@ function sStatsToday(p){const st=Object.assign({},p.st);const m=clamp(p.morale,0
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
 /* fitted on 450 engine matches between generated clubs (tools/jobs/qsfit.js, 2026-12-17): goals 1.29/match, draws 40% */
 const QS={a:-.354,b:.076,home:0};/* fitted on 450 engine matches at league level (lv 62~71): 1.56 goals a game, 32% draws */
-function sTeamStr(W,cid){const L=sPickXI(W,cid);const xs=L.slots.filter(Boolean).map(p=>sSlotVal(p,p.pos)*sCond(p));const g=L.gk?wOvr(L.gk)*sCond(L.gk):50;return{str:avgArr(xs)*.85+g*.15,L}}
+function sTeamStr(W,cid){const L=sPickXI(W,cid);const ps=L.slots.filter(Boolean),xs=ps.map(p=>sSlotVal(p,p.pos)*sCond(p));const g=L.gk?wOvr(L.gk)*sCond(L.gk):50,avg=avgArr(xs);
+  /* a man far better than his team-mates makes chances on his own: measured in the engine, one forward +10 over a flat-75 side lifts its goals x1.40, +20 x1.92 - far more than the average moves. star = each player's share of the scoring times how far above the team he is */
+  const sw=ps.map(p=>S_SCW[p.pos]||1),swt=sw.reduce((a,b)=>a+b,0)||1;let star=0;ps.forEach((p,i)=>{star+=sw[i]/swt*Math.max(0,xs[i]-avg)});
+  return{str:avg*.85+g*.15,star,avg,xs,L}}
+/* how often each position scores, and how much more a man scores the better he is than his team: fitted to the engine (a +10 forward takes 44% of his side's goals, +20 takes 68%) */
+const S_SCW={fw:5,am:3.5,wg:3,cm:1.5,dm:.8,df:.6},S_SCK=.114,S_STAR=.134,S_STAR0=.89/* the typical side already has some spread: QS was fitted on those */;
 function sPois(r,l){let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<12){k++;p*=l/k;s+=p}return k}
-function sQuick(W,f,r){const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.str-B.str;const lh=Math.exp(QS.a+QS.b*d+QS.home),la=Math.exp(QS.a-QS.b*d);
+function sQuick(W,f,r){const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.str-B.str;const lh=Math.exp(QS.a+QS.b*d+QS.home+S_STAR*(A.star-S_STAR0)),la=Math.exp(QS.a-QS.b*d+S_STAR*(B.star-S_STAR0));
   const g=[sPois(r,lh),sPois(r,la)];/* scorers for the record: forwards most likely */
-  const sc=[];for(const [k,L,n] of [[0,A.L,g[0]],[1,B.L,g[1]]])for(let i=0;i<n;i++){const ps=L.slots.filter(Boolean),w=ps.map(p=>({fw:5,am:3.5,wg:3,cm:1.5,df:.6}[p.pos]||1)*(p.st.sho/60));let x=r()*w.reduce((a,b)=>a+b,0),pick=ps[0];for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0){pick=ps[j];break}}sc.push({t:k,pid:pick.id})}
+  const sc=[];for(const [k,L,n] of [[0,A.L,g[0]],[1,B.L,g[1]]])for(let i=0;i<n;i++){const T=k?B:A,ps=L.slots.filter(Boolean),w=ps.map((p,j)=>(S_SCW[p.pos]||1)*(p.st.sho/60)*Math.exp(S_SCK*((T.xs[j]||T.avg)-T.avg)));let x=r()*w.reduce((a,b)=>a+b,0),pick=ps[0];for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0){pick=ps[j];break}}sc.push({t:k,pid:pick.id})}
   /* the rest of the box score, so the stat tables mean something: who made it, who shot, who won it back, who saved it */
   const st={},S=id=>st[id]||(st[id]={sh:0,kp:0,tk:0,it:0,sv:0,dr:0}),pick=(ps,w)=>{let x=r()*w.reduce((a,b)=>a+b,0);for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0)return ps[j]}return ps[ps.length-1]};
   const shots=[0,0];[[0,A.L],[1,B.L]].forEach(([k,L])=>{const ps=L.slots.filter(Boolean);if(!ps.length)return;const n=g[k]+sPois(r,4.2+.06*(k?-d:d));shots[k]=n;
@@ -83,13 +88,16 @@ function sExpectRole(W,p){const c=W.clubs[p.club];if(!c)return 0;const same=c.sq
 function sNews(W,text,cid){/* the news that reaches us: our league and our own club (the rest of the world is quiet unless it is about us) */const my=W.me&&wMyClub(W);if(cid&&my&&W.clubs[cid]&&W.clubs[cid].league!==my.league&&!(W.me&&W.players[W.me.pid]&&text.includes(W.players[W.me.pid].name)))return;W.news.unshift({s:W.season,wk:W.week,text,cid:cid||null});if(W.news.length>80)W.news.length=80}
 function sPlayOthers(W){const r=wRng((W.seed|0)+W.season*7919+W.week*131);for(const f of W.fixtures)if(f.wk===W.week&&!f.g){const my=W.me&&wMyClub(W);if(my&&(f.h===my.id||f.a===my.id))continue;const q=sQuick(W,f,r);sApply(W,f,q)}}
 /* growth, once a week, the same rule for everyone: age, playing time, character, distance to his ceiling */
+/* how far a player's overall moves for one unit of growth spread over his position's stats, scaled to an average outfielder (0.9 overall per unit) */
+const S_GEFF={};function sGrowEff(p,w){const key=p.pos+"|"+(p.var||"");if(S_GEFF[key]==null){const tot=Object.values(w).reduce((x,y)=>x+y,0),q={pos:p.pos,var:p.var,st:{}};for(const k of Object.keys(p.st))q.st[k]=60;for(const k in w)q.st[k]=60;const b=wOvr(q);for(const k in w)q.st[k]+=w[k]/tot*60;S_GEFF[key]=clamp(.9/Math.max(.2,(wOvr(q)-b)/10),.3,2)}return S_GEFF[key]}
 function sGrow(W){const r=wRng((W.seed|0)+W.season*104729+W.week*977);for(const p of Object.values(W.players)){if(!p.club)continue;
   const a=p.age,ovr=wOvr(p),k=a<=18?7:a<=21?5:a<=24?3:a<=28?1.2:a<=30?0:-(a-30)*1.1,gap=clamp((p.pot-ovr)/8,0,1),play=clamp(p.wkMin!=null?p.wkMin/90:0,0,1);
   const cf=p.club&&W.clubs[p.club]?W.clubs[p.club].fac||0:.3;/* the club's training ground and coaches: a big club's academy brings a young player on faster */let d=k>0?k*gap*(.35+.65*play)*(.7+.6*p.pers.prof/100)*(.8+.4*cf)*(typeof cbCoach==="function"?cbCoach(W.clubs[p.club]):1)/18:k/18;const fr=p.form.length?p.form[p.form.length-1]:6.5;if(p.wkMin>0&&fr>=7.5&&k>0)d+=.12*gap;/* a great run speeds up the growth that is still in him, it does not add talent he never had */
   p.gx=p.gx||{};const w=p.pos==="gk"?{ctl:2,com:2,pac:1}:Object.assign({},CW[p.pos]);if(p.pos!=="gk"&&CVAR[p.var])for(const k2 in CVAR[p.var])w[k2]=(w[k2]||0)+CVAR[p.var][k2];
+  const ek=sGrowEff(p,w);/* the same week of growth moves every position's overall by the same amount: a keeper's three stats would otherwise make up his whole overall and he would grow more than twice as fast */
   if(W.me&&p.id===W.me.pid&&d>0){const F=S_TRAIN[W.me.focus||"bal"],I=S_INT[W.me.int??1];d*=I.g;if(F&&F.k.length&&p.pos!=="gk"){for(const k2 in w)w[k2]*=.5;for(const k2 of F.k)w[k2]=(w[k2]||0)+2.5}}
   if(d<0){/* decline: legs first */for(const k2 of ["pac","acc","sta"])w[k2]=(w[k2]||0)+3}
-  const tot=Object.values(w).reduce((x,y)=>x+y,0);for(const k2 in w){p.gx[k2]=(p.gx[k2]||0)+d*w[k2]/tot*6*(.6+r()*.8);while(p.gx[k2]>=1){p.gx[k2]--;if(p.st[k2]<99){p.st[k2]++;if(W.me&&p.id===W.me.pid)(W.me.ups=W.me.ups||[]).push(k2)}}while(p.gx[k2]<=-1){p.gx[k2]++;if(p.st[k2]>20)p.st[k2]--}}
+  const tot=Object.values(w).reduce((x,y)=>x+y,0);for(const k2 in w){p.gx[k2]=(p.gx[k2]||0)+d*w[k2]/tot*6*ek*(.6+r()*.8);while(p.gx[k2]>=1){p.gx[k2]--;if(p.st[k2]<99){p.st[k2]++;if(W.me&&p.id===W.me.pid)(W.me.ups=W.me.ups||[]).push(k2)}}while(p.gx[k2]<=-1){p.gx[k2]++;if(p.st[k2]>20)p.st[k2]--}}
   p.wkMin=0}}
 /* how much he puts in when he does play: a sulking man (sulk) gives what his professionalism makes him give */
 function sWill(p){return p.sulk?clamp(.45+(p.pers&&p.pers.prof||50)/100*.4,.45,.85):1}
@@ -113,7 +121,7 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   W.usedNames=new Set(ps.map(q=>q.name));
   for(const c of Object.values(W.clubs)){for(const id of c.squad.slice()){const p=W.players[id];if(W.me&&p.id===W.me.pid)continue;if(p.age>=33&&r()<(p.age-32)*.28){c.squad.splice(c.squad.indexOf(id),1);p.club=null;p.retired=W.season;sNews(W,`${p.name}(${c.short}) 은퇴`,c.id)}}
     while(c.squad.length<16){const want=wSquadFor(c.shape),cnt={};for(const pos of want)cnt[pos]=(cnt[pos]||0)+1;/* the academy fills the position the manager's shape is shortest of */const need=Object.keys(cnt).map(pos=>[pos,cnt[pos]-c.squad.filter(i=>W.players[i]&&W.players[i].pos===pos).length]).sort((a,b)=>b[1]-a[1])[0][0];
-      const nat=c.nat;const p=wGenPlayer(r,W,c,need,c.lv-8,16+Math.floor(r()*2),nat);p.pot=Math.round(clamp(p.pot+r()*3+(c.fac||0)*3,40,97));c.squad.push(p.id);sNews(W,`${c.short} 유스 ${p.name}(${p.age}) 1군 합류`,c.id)}
+      const nat=c.nat;const p=wGenPlayer(r,W,c,need,c.lv-8,16+Math.floor(r()*2),nat);p.pot=Math.round(clamp(p.pot+r()*3+(c.fac||0)*3+(r()<.004?10+r()*8:0)/* now and then a generational talent comes through an academy */,40,97));c.squad.push(p.id);sNews(W,`${c.short} 유스 ${p.name}(${p.age}) 1군 합류`,c.id)}
     wNumbers(W,c)}
   delete W.usedNames;
   /* promotion and relegation: the bottom two of each division swap with the top two below. A club's level drifts toward what its division pays */
