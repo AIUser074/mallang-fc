@@ -270,7 +270,7 @@ function appTrainHTML(W){const f=W.me.focus||"bal",n=W.me.int??1;return`<div cla
 function appPpmHTML(W){const me=W.players[W.me.pid];if(!me)return"";const L=W.me.learn,has=me.ppm||[],T=k=>W_PPM[k];
   const chips=has.map(k=>`<span class="ppmc" data-tip="${T(k).n}">${T(k).i} ${T(k).n}<button class="ppmx" data-ppmd="${k}">✕</button></span>`).join("");
   const lrn=L?`<span class="ppmc lrn" data-tip="${T(L.k).n}">${T(L.k).i} ${T(L.k).n}<i class="pbar"><b style="width:${Math.round(L.p*100)}%"></b></i><button class="ppmx" data-ppmc="1">✕</button></span>`:"";
-  const can=!L&&has.length<4?Object.keys(W_PPM).filter(k=>{const t=T(k);if(!t.pos.includes(me.pos)||has.includes(k))return false;for(const s in t.req||{})if((me.st[s]||0)<t.req[s])return false;return true}):[];
+  const can=!L&&has.length<4?Object.keys(W_PPM).filter(k=>{const t=T(k);if(!t.pos.includes(me.pos)||has.includes(k))return false;for(const s in t.req||{})if((me.st[s]||0)<t.req[s])return false;if(t.wfmax&&(me.wf||3)>t.wfmax)return false;return true}):[];
   const add=!L&&has.length<4?`<button class="tbtn sm" data-ppmp="1"><span>🧠</span><small>＋</small></button>`:"";
   const pick=APP.ppmPick&&can.length?`<div class="trow" style="margin-top:6px;flex-wrap:wrap">${can.map(k=>`<button class="ppmc pk" data-ppml="${k}">${T(k).i} ${T(k).n}</button>`).join("")}</div>`:"";
   return`<div class="trow ppmrow" style="margin-top:10px;flex-wrap:wrap;align-items:center">${chips}${lrn}${add}</div>${pick}`}

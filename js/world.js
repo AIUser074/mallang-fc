@@ -157,14 +157,15 @@ const W_PPM={
   trick:{n:"개인기로 제치기",i:"🪄",pos:["wg","am","fw","cm"],req:{dri:58}},knock:{n:"치고 달리기",i:"💨",pos:["wg","fw","df","am"],req:{pac:62},pi:{dr:3}},
   give:{n:"원투 선호",i:"🔁",pos:["cm","am","fw","wg"],req:{spa:55}},killer:{n:"킬패스 시도",i:"🗡️",pos:["cm","am","df"],req:{vis:60},x:"short"},
   setp:{n:"세트피스 키커",i:"⚽",pos:["cm","am","wg","fw","df"],req:{sho:60}},
+  noweak:{n:"약발 회피",i:"🙅",pos:["fw","wg","am","cm","df"],wfmax:3},trivela:{n:"아웃프런트 선호",i:"🔪",pos:["wg","am","cm","fw"],req:{ctl:65}},
   run:{n:"침투 선호",i:"⬆️",pos:["fw","wg","am","cm"],pi:{ru:3},x:"stay"},stay:{n:"뒤에 머물기",i:"🔒",pos:["df","cm"],pi:{ru:1},x:"run"},
   cutin:{n:"안쪽으로 파고들기",i:"↩️",pos:["wg","df","am"],pi:{ci:1},x:"byline"},byline:{n:"측면 돌파",i:"➡️",pos:["wg","df"],pi:{ci:2},x:"cutin"},
   roam:{n:"자유롭게 움직임",i:"🧭",pos:["am","fw","cm","wg"],pi:{fr:3}},short:{n:"짧은 패스 선호",i:"👣",pos:["cm","am","df"],pi:{ps:1},x:"long"},long:{n:"롱패스 선호",i:"📡",pos:["cm","df"],req:{lpa:58},pi:{ps:3},x:"short"},
   tackle:{n:"과감한 태클",i:"🦵",pos:["df","cm"],pi:{tk:3},x:"stand"},stand:{n:"서서 수비",i:"🧍",pos:["df","cm"],pi:{tk:1},x:"tackle"},
   press:{n:"적극 압박",i:"🐺",pos:["fw","cm","am","wg"],req:{sta:55},pi:{cd:2}},overlap:{n:"오버래핑",i:"🏃",pos:["df"],req:{sta:55},pi:{ov:1}},fwd:{n:"전방 대기",i:"🎣",pos:["fw"],pi:{tb:1}}};
-const W_ARCH_PPM={speed:["knock","run"],drib:["trick","cutin","knock"],pm:["killer","give","long"],poach:["place","run","chip"],longs:["lshot","power","curl"],cross:["byline","long","setp"],target:["power","fwd"],
+const W_ARCH_PPM={speed:["knock","run","noweak"],drib:["trick","cutin","knock","trivela"],pm:["killer","give","long"],poach:["place","run","chip"],longs:["lshot","power","curl"],cross:["byline","long","setp"],target:["power","fwd"],
   fighter:["tackle","press"],engine:["press","overlap"],brain:["stand","short","stay"],air:["stand","stay"],wingback:["overlap","byline"]};
 function wPpmGen(r,p){if(p.pos==="gk")return[];const n=(r()<.33?0:r()<.5?1:r()<.7?2:3)+(p.age>=27&&r()<.3?1:0),pref=W_ARCH_PPM[p.arch]||[],out=[];
-  const ok=k=>{const T=W_PPM[k];if(!T.pos.includes(p.pos)||out.includes(k)||(T.x&&out.includes(T.x)))return false;for(const s in T.req||{})if((p.st[s]||0)<T.req[s])return false;return true};
+  const ok=k=>{const T=W_PPM[k];if(!T.pos.includes(p.pos)||out.includes(k)||(T.x&&out.includes(T.x)))return false;for(const s in T.req||{})if((p.st[s]||0)<T.req[s])return false;if(T.wfmax&&(p.wf||3)>T.wfmax)return false;return true};
   for(let g=0;g<Math.min(3,n);g++){const c=Object.keys(W_PPM).filter(ok);if(!c.length)break;const w=c.map(k=>pref.includes(k)?5:1);let x=r()*w.reduce((a,b)=>a+b,0),k=c[0];for(let j=0;j<c.length;j++){x-=w[j];if(x<=0){k=c[j];break}}out.push(k)}return out}
 function wPpmFlags(p){if(!p.ppm||!p.ppm.length)return null;const o={};for(const k of p.ppm)o[k]=1;return o}

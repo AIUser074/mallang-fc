@@ -425,7 +425,8 @@ function cFootPlan(p,dx,dy){if(!(typeof CM_FOOT==="undefined"||CM_FOOT)||p.gk||!
   /* continuous: each way of striking it has its own error - the strong foot gets worse the more the body has to wrap round the ball, the outside of the boot
      has a base error that technique shrinks, the weak foot costs its stars (and wraps the other way). He uses whichever is cleanest */
   if(typeof CM_FOOTC==="undefined"||CM_FOOTC){const wr=1.35-tech,ms=1+Math.max(0,aw)**2*wr,mk=mw+Math.max(0,-aw)**2*wr,mo=aw>.2?1.06+.25*wr+Math.max(0,aw-.7)*.55*wr:9;
-    if(ms<=mk&&ms<=mo)return {m:ms,pw:1-Math.min(.08,Math.max(0,aw)*.06),how:"strong",aw};if(mo<mk)return {m:mo,pw:.93,how:"outside",aw};return {m:mk,pw:pww,how:"weak",aw}}
+    /* habits: one who avoids his weak foot takes it as worse than it is (wraps the strong foot or goes outside instead), one who loves the outside of the boot reaches for it first. The error he then gets is the real one */const T=p.ppm||0,sk=mk*(T.noweak?1.3:1),so=mo*(T.trivela?.85:1);
+    if(ms<=sk&&ms<=so)return {m:ms,pw:1-Math.min(.08,Math.max(0,aw)*.06),how:"strong",aw};if(so<sk)return {m:mo,pw:.93,how:"outside",aw};return {m:mk,pw:pww,how:"weak",aw}}
   if(aw<.7)return {m:1,pw:1,how:"strong",aw};
   if(aw<1.5){const mo=1.06+(aw-.7)*.55*(1.35-tech);if(mo<mw)return {m:mo,pw:.93,how:"outside",aw}}return {m:mw,pw:pww,how:"weak",aw}}
 function cFootK(p,dx,dy){const P=cFootPlan(p,dx,dy);P.weak=P.how==="weak";return P}
@@ -1256,8 +1257,8 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
         if(last&&room&&od>115&&od<190&&u0>.4&&p.st.pac>=q0.st.pac-3&&Math.abs(q0.y-p.y)>30&&M_r()<.3+dr*.3+(p.ppm&&p.ppm.knock?.25:0))opts.push({sc:.7+(p.st.pac-q0.st.pac)/40+[-.5,0,.3][cPI(p,"dr",1)]+(p.ppm&&p.ppm.knock?.3:0)/* knocks it past his man and runs */+noise(),go:()=>{const sd=Math.sign(p.y-q0.y)||1;cmSkill(p,{x:gd.x,y:gd.y+sd*.35})}})}
       /* shift it onto the strong foot first: the same shot or cross, struck clean, minus the time it takes (and only if nobody is on him before
          the touch is done). A 4-5 star weak foot just hits it */
-      if(p.foot&&(typeof CM_FOOT==="undefined"||CM_FOOT)&&(p.wf||3)<=3&&M.clock>(br.chopCd||0)){const T0=cFootChopT(p),tav=cFootTime(p);if(tav>T0+.1){let bo=null;for(const o of opts)if(o.kk&&o.fc>.05&&(!bo||o.sc+o.fc>bo.sc+bo.fc))bo=o;
-        if(bo){const tx=bo.tx,ty=bo.ty,kk=bo.kk;opts.push({sc:bo.sc+bo.fc-.12-T0*.5-(tav<T0+.4?.25:0),go:()=>{const ang=Math.atan2(ty-p.y,tx-p.x)+(p.foot==="R"?.25:-.25),d={x:Math.cos(ang),y:Math.sin(ang)};p.dir=d;br.dir=d;br.fast=false;br.hold=M.clock+T0;br.dc=M.clock+T0;br.chopCd=M.clock+1.4;if(M.rec)cmLog("chop",{p:p.id,tm:t,k:kk,x:Math.round(p.x),y:Math.round(p.y)})}})}}}
+      if(p.foot&&(typeof CM_FOOT==="undefined"||CM_FOOT)&&((p.wf||3)<=3||(p.ppm&&p.ppm.noweak))&&M.clock>(br.chopCd||0)){const T0=cFootChopT(p),tav=cFootTime(p);if(tav>T0+.1){let bo=null;for(const o of opts)if(o.kk&&o.fc>.05&&(!bo||o.sc+o.fc>bo.sc+bo.fc))bo=o;
+        if(bo){const tx=bo.tx,ty=bo.ty,kk=bo.kk;opts.push({sc:bo.sc+bo.fc-(p.ppm&&p.ppm.noweak?.02:.12)/* shifting it onto his good foot is second nature to him */-T0*.5-(tav<T0+.4?.25:0),go:()=>{const ang=Math.atan2(ty-p.y,tx-p.x)+(p.foot==="R"?.25:-.25),d={x:Math.cos(ang),y:Math.sin(ang)};p.dir=d;br.dir=d;br.fast=false;br.hold=M.clock+T0;br.dc=M.clock+T0;br.chopCd=M.clock+1.4;if(M.rec)cmLog("chop",{p:p.id,tm:t,k:kk,x:Math.round(p.x),y:Math.round(p.y)})}})}}}
       if(OO){for(let i=opts.length-1;i>=0;i--){const o=opts[i];if(o.oo)continue;const q=o.bp&&o.bp.q;if(q&&o.bp.k!=="l"&&cDist(q,GA)<cDist(p,GA)-90&&cmOpen(t,q)>140&&cm1v1(q)){o.sc+=2.4;continue}opts.splice(i,1)}}
       if(M.clock-(br.won??-9)<1.6&&M.clock-(br.got??-9)<.9&&!(cU(t,p.x)<.2&&pres.length)){for(const o of opts){const k=o.bp&&o.bp.k;if(o.cl)o.sc-=1.1;else if((k==="t"||k==="l")&&!o.bp.killer)o.sc-=1.2}}
        if(M.clock-(br.won??-9)<.12+(1-cIQx(p,"r"))*.2&&!(cU(t,p.x)<.2&&pres.length)){br.dc=M.clock+.05}else{opts.sort((a,c)=>c.sc-a.sc);if(M._optHook)M._optHook(p,opts);opts[0].go();if(B.own!==p)return}}
