@@ -12,7 +12,9 @@ const CB_OWN={
 const CB_OWNW={tycoon:.12,local:.36,fund:.16,frugal:.18,fans:.18};
 
 /* salary for a season, from how good he is: a club's wage bill is most of what it spends */
-function cbSal(p){return Math.round(Math.pow(Math.max(6,wOvr(p)-35),2)*.95)}
+function cbSal(p,c,W){const b=Math.round(Math.pow(Math.max(6,wOvr(p)-35),2)*.95);return c&&W?Math.round(b*cbPayK(W,c)):b}
+/* what a club can pay: wages follow the money a club takes in (about 80% of TV, gate and an average prize), so the same player earns less in a small league and a relegated club's new contracts shrink */
+function cbPayK(W,c){const L=wLeague(W,c.league);if(!L)return 1;const rev=cbTV(L)*1.15+cbGate(c);let base=0;for(const id of c.squad){const p=W.players[id];if(p)base+=Math.pow(Math.max(6,wOvr(p)-35),2)*.95}return clamp(.8*rev/Math.max(1,base),.35,1.6)}
 /* what a club earns in a season: the league's TV money, the gate (how good the club is and how many follow it) and prize money by place */
 function cbTV(L){return Math.round(Math.pow(Math.max(5,wLeagueLv(L.nat,L.tier)-35),2)*8)}
 function cbGate(c){return Math.round(Math.pow(Math.max(5,c.lv-35),2)*4*(.6+.8*(c.fans??.5)))}
@@ -34,7 +36,7 @@ function cbInit(W){const r=wRng((W.seed|0)^0x3c3c+(W.season|0));let made=0;
     if(!c.mgr){c.mgr=cbNewMgr(r,W,c);/* a club that already has its own way of playing keeps it: the manager is the one who brought it */c.mgr.shapes[0]=c.shape;c.mgr.phil=c.phil;c.mgr.since=W.season-Math.floor(r()*4);c.mgr.keepTac=!!(c.tac||c.pi)}
     if(c.fans==null)c.fans=Math.round(clamp(.5+(c.lv-wLeagueLv(c.nat,(wLeague(W,c.league)||{tier:1}).tier))/12+(r()-.5)*.3,.1,.95)*100)/100;
     if(c.cash==null){c.cash=Math.round(Math.pow(Math.max(1,c.lv-40),2)*20);c.fin={s:W.season,inF:0,outF:0}}
-    for(const id of c.squad){const p=W.players[id];if(p&&p.contract&&!p.contract.v2){p.contract.wage=cbSal(p);p.contract.v2=1}}}
+    for(const id of c.squad){const p=W.players[id];if(p&&p.contract&&!p.contract.v3){p.contract.wage=cbSal(p,c,W);p.contract.v2=p.contract.v3=1}}}
   if(made)for(const L of W.leagues)cbTargets(W,L);
   for(const c of Object.values(W.clubs))if(c.budget==null||made)c.budget=cbBudget(c);
   return made}
@@ -85,7 +87,7 @@ function cbSeasonEnd(W){const out={};for(const L of W.leagues){const T=wTable(W,
     if(!fresh&&gap>=2+Math.round(c.own.pat*3))cbSack(W,c,`시즌 ${i+1}위 · 목표 ${c.own.target}위`);
     else if(gap<=-2){c.own.mood=clamp(c.own.mood+.2,0,1)}
     /* contracts that run out are renewed at what he is worth now */
-    const mine=c.mgr&&c.mgr.me&&W.mode==="manager";for(const id of c.squad.slice()){const p=W.players[id];if(!p||!p.contract)continue;if(mine&&(p.leaving||p.contract.until<=W.season)){c.squad=c.squad.filter(x=>x!==id);p.club=null;p.leaving=0;(W.cbCards=W.cbCards||[]).push({ico:"👋",k:"자유계약",text:p.name});if(typeof sChron==="function")sChron(W,`자유계약으로 떠남: ${p.name}`,"👋");continue}if(p.contract.until<=W.season){p.contract.until=W.season+(p.age<30?3:1);p.contract.wage=cbSal(p)}}})}
+    const mine=c.mgr&&c.mgr.me&&W.mode==="manager";for(const id of c.squad.slice()){const p=W.players[id];if(!p||!p.contract)continue;if(mine&&(p.leaving||p.contract.until<=W.season)){c.squad=c.squad.filter(x=>x!==id);p.club=null;p.leaving=0;(W.cbCards=W.cbCards||[]).push({ico:"👋",k:"자유계약",text:p.name});if(typeof sChron==="function")sChron(W,`자유계약으로 떠남: ${p.name}`,"👋");continue}if(p.contract.until<=W.season){p.contract.until=W.season+(p.age<30?3:1);p.contract.wage=cbSal(p,c,W)}}})}
   return out}
 /* a new season: targets from the new pecking order, the window's money, each manager's shape */
 function cbSeasonStart(W){for(const L of W.leagues)cbTargets(W,L);for(const c of Object.values(W.clubs)){c.budget=cbBudget(c);cbPickShape(W,c)}

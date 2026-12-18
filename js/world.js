@@ -34,7 +34,7 @@ function wAgeK(a){return a<=17?.8:a<=21?.8+(a-17)*.04:a<=26?.96+(a-21)*.008:a<=3
 function wGenPlayer(r,W,club,pos,lv,age,nat){const id="p"+(W.nextId++),vr=pos==="gk"?"":CPOS[pos].vars[Math.floor(r()*2)].k,st=pos==="gk"?cGen("cm","metro",lv,r):cGen(pos,vr,lv*wAgeK(age)/wAgeK(27),r);
   if(pos==="gk"){/* keepers: the engine reads hands (ctl), reactions and reading (com) and pace off the line (pac) */for(const k of ["ctl","com","pac"])st[k]=Math.round(clamp(lv*wAgeK(age)/wAgeK(27)+4+(r()-.5)*10,25,95))}
   nat=nat||(typeof nmNatPick==="function"?nmNatPick(r):"KR");const NI=NM_NATS[nat]?NM_NATS[nat].infra:.6;/* how far a young player still grows: his country's youth development decides how much of his talent is brought out */
-  const pot=Math.round(clamp((pos==="gk"?lv:cOVR(st,pos))+Math.max(0,27-age)*(1+r()*2.2)*(.6+.6*NI),30,97));
+  const pot=Math.round(clamp((pos==="gk"?lv:cOVR(st,pos))+Math.max(0,27-age)*(.5+Math.pow(r(),2)*2.1)*(.6+.6*NI),30,97));
   const pers={};for(const k of W_PERS)pers[k]=Math.round(20+r()*60);
   const rr=r(),P={id,name:wName(r,W.usedNames,nat),nat,age,pos,var:vr,foot:r()<.24?"L":"R",wf:rr<.04?1:rr<.36?2:rr<.8?3:rr<.96?4:5,st,pot,look:avGen(r),num:0,club:club?club.id:null,
     contract:{until:W.season+1+Math.floor(r()*3),wage:Math.round(lv*lv/40)},pers,morale:.65+r()*.2,fit:1,inj:0,form:[],

@@ -11,7 +11,7 @@ function tkCard(i){const W=APP.W,cd=W.cards[i];if(!cd||cd.type!=="iv")return;con
   scShow({bg:cd.where&&cd.where.includes("인터뷰")?"mixed":"office",L:tkReporter(cd.who),R:tkMe(),onClose:()=>appHome(),
     node:{who:"L",text:cd.q,opts:cd.opts.map((o,j)=>({tone:o.tone,t:o.text,go:()=>{appCardAnswer(i,j);const r=W.cards[i];return{who:"L",text:r&&r.text||"…",next:null}}}))}})}
 /* the money: their director, me, and how hard I push. Pushing more risks them walking away; they walk less the more they want me */
-function tkNego(i,b,o){const W=APP.W,me=W.players[W.me.pid],base=cbSal(me),per=(W.pendWant&&W.pendWant[b.id])||sPerceived(W,b,me),want=clamp((per-(sNeed(W,b)||{cur:per-3}).cur)/8,.1,1);
+function tkNego(i,b,o){const W=APP.W,me=W.players[W.me.pid],base=cbSal(me,b,W),per=(W.pendWant&&W.pendWant[b.id])||sPerceived(W,b,me),want=clamp((per-(sNeed(W,b)||{cur:per-3}).cur)/8,.1,1);
   const dir={name:`${b.short} 단장`,sub:esc(b.name),look:scLook(b.id+"dir"),col:b.color};const ask=(k,starter)=>{const risk=(k-1)*1.6+(starter?.25:0)-want*.6;
     if(pfHash(me.id+b.id+k+(starter?"s":""))>clamp(risk,0,.95)){appCardAnswer(i,0);const p=W.players[W.me.pid];p.contract.wage=Math.round(base*k/10)*10;if(starter)p.promise={role:"starter",s:W.season};wSave(W);return{who:"R",text:"좋습니다. 환영해요!",chips:[`💵 ${sMoney(p.contract.wage)}`,starter?"🎽 주전 약속":"✍️ 계약"],next:null}}
     W.cards[i]={type:"info",k:"이적 제안",text:"협상 결렬 · 제안 철회"};wSave(W);return{who:"R",text:"그 조건은 어렵겠네요. 없던 일로 하죠.",chips:["❌ 결렬"],next:null}};

@@ -62,7 +62,7 @@ function cmMatchStats(M){
       case"miscontrol":loss(e.p,e);break}}
   // ratings
   const out=[];/* time on the pitch: subs and the men they replaced are judged on their own minutes */const onT=p=>Math.max(1,(p.offT??p.redT??Math.max(CFD.DUR,M.clock))-(p.subIn||0)),avgD=[0,1].map(t=>{const a=M.ps.filter(p=>p.t===t&&!p.gk&&onT(p)>30);return a.reduce((x,p)=>x+S[p.id].dist/onT(p),0)/Math.max(1,a.length)});
-  for(const p of M.ps){const s=S[p.id],g=CST_GROUP(p),gf=M.score[p.t],ga=M.score[1-p.t],res=gf>ga?1:gf<ga?-1:0;let r=5.75+(g==="FW"?-.45:g==="MF"?.1:0);
+  for(const p of M.ps){const s=S[p.id],g=CST_GROUP(p),gf=M.score[p.t],ga=M.score[1-p.t],res=gf>ga?1:gf<ga?-1:0;let r=5.75+(g==="FW"?.1:g==="MF"?.1:0);/* forwards are not marked down for being forwards: a quiet game already costs them, since most of their rating comes from shots and chances */
     for(let i=0;i<s.goal;i++)r+=1.0+(1-Math.min(.9,s.xg/Math.max(1,s.goal)))*.25;
     r+=s.ast*.7+(s.key-s.ast)*.12+s.xa*.4+s.bcc*.12;
     r+=s.onT*.06-(s.shot-s.onT-s.blkd)*.04-s.bigMiss*.22;
