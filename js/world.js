@@ -65,9 +65,9 @@ function wNewWorld(seed,opt){opt=opt||{};const r=wRng(seed),W={v:3,seed,season:1
         wNumbers(W,c)}
       W.fixtures.push(...wSchedule(r,L.clubs,1,lid))}}
   wStars(W,r);if(typeof cbInit==="function")cbInit(W);delete W.usedNames;return W}
-/* the world's few true stars: talent is not spread evenly, a handful of players are a level above everyone. The strongest clubs of the strongest leagues have them (that is where they have been bought to); one attacking starter each, 88-96 */
+/* the world's few true stars: talent is not spread evenly, a handful of players are a level above everyone. The strongest clubs of the strongest leagues have them (that is where they have been bought to); one attacking starter each, 8-15 above his club */
 function wStars(W,r){const cl=Object.values(W.clubs).sort((a,b)=>b.lv-a.lv).slice(0,14);for(const c of cl){const ps=c.squad.slice(0,7).map(id=>W.players[id]).filter(p=>p&&["fw","wg","am","cm"].includes(p.pos));if(!ps.length)continue;const p=wPick(r,ps);
-  const goal=Math.round(88+8*Math.pow(r(),2));for(let g=0;g<40&&wOvr(p)<goal;g++)for(const k in p.st)if(typeof p.st[k]==="number"&&p.st[k]<99)p.st[k]++;p.pot=Math.max(p.pot,wOvr(p)+(p.age<26?Math.round(r()*3):0));p.star=1;p.age=Math.max(p.age,20)}}
+  const goal=Math.round(Math.min(96,c.lv+8+7*Math.pow(r(),2)));/* a level above his own team-mates, not a fixed number: in the engine a man +20 over his side scores 2.3 a game, +10 about one */for(let g=0;g<40&&wOvr(p)<goal;g++)for(const k in p.st)if(typeof p.st[k]==="number"&&p.st[k]<99)p.st[k]++;p.pot=Math.max(p.pot,wOvr(p)+(p.age<26?Math.round(r()*3):0));p.star=1;p.age=Math.max(p.age,20)}}
 function wLeague(W,lid){return W.leagues.find(l=>l.id===lid)}
 function wClubLeague(W,c){return wLeague(W,c.league)}
 function wNumbers(W,c){const used=new Set();const ps=c.squad.map(id=>W.players[id]);for(const p of ps)if(p.num)used.add(p.num);

@@ -266,7 +266,7 @@ function appRender(){const t=APP.tab;if(t==="home")appHome();else if(t==="team")
 /* training: focus icons + intensity, chosen each week (kept until changed) */
 function appTrainHTML(W){const f=W.me.focus||"bal",n=W.me.int??1;return`<div class="panel"><h2>훈련</h2><div class="trow">${Object.entries(S_TRAIN).map(([k,t])=>`<button class="tbtn ${f===k?"on":""}" data-train="${k}"><span>${t.ico}</span><small>${t.n}</small></button>`).join("")}</div>
   <div class="trow" style="margin-top:8px">${S_INT.map((t,i)=>`<button class="tbtn sm ${n===i?"on":""}" data-tint="${i}"><span>${t.ico}</span><small>${t.n}</small></button>`).join("")}</div></div>`}
-function appHome(){APP.tab="home";const W=APP.W,me=W.players[W.me.pid],c=wMyClub(W);if(W.seasonOver)return appSeasonEnd();
+function appHome(){APP.tab="home";const W=APP.W,me=W.players[W.me.pid],c=wMyClub(W);if(W.seasonOver)return appSeasonEnd();if(typeof mlStart==="function")mlStart(W);
   const f=sMyFixture(W),T=wTable(W,sMyLeague(W)),tr=id=>T.find(t=>t.id===id);let board="";
   if(f){const home=f.h===c.id,opp=W.clubs[home?f.a:f.h],L=sPickXI(W,c.id,{me:W.me}),inXI=L.slots.some(p=>p&&p.id===me.id),onB=L.bench.some(p=>p.id===me.id);
     const sel=me.inj>0?`<span class="pill hurt">부상</span> ${me.inj}주 결장`:inXI?`<span class="pill on">선발</span> ${appSlotName(L,me)}`:`<span class="pill off">${onB?"벤치":"명단 제외"}</span> ${esc(L.why[me.id]||"")}`;
@@ -467,7 +467,7 @@ appRoot.addEventListener("click",e=>{const b=e.target.closest("[data-wfset],[dat
   if(b.dataset.ans!=null){appAnswer(+b.dataset.ans);return}
   if(b.dataset.iv!=null){appCardAnswer(+b.dataset.iv,+b.dataset.o);return}
   if(a==="skip-iv"){APP.after.iv=null;const box=appRoot.querySelector("[data-ivbox]");if(box)box.innerHTML=appIVHTML();return}
-  if(a==="next-week"){appNextWeek();return}
+  if(a==="next-week"){mlWait(appNextWeek);return}
   if(a==="new-season"){sSeasonEnd(APP.W);wSave(APP.W);appHome();return}
   if(a==="export"){const blob=new Blob([wExport(APP.W)],{type:"application/json"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download=`mallang-fc-s${APP.W.season}w${APP.W.week}.json`;l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
   if(a==="reset"){if(confirm("지금 커리어를 지우고 새로 시작할까? (먼저 파일로 내보내 두면 나중에 불러올 수 있어)")){wReset();APP.W=null;appStart()}return}});

@@ -141,7 +141,7 @@ function cmHurt(p,load){const M=CM;if(!(typeof CM_INJ==="undefined"||CM_INJ)||!p
 function cmSubs(){const M=CM;if(!(typeof CM_SUBS==="undefined"||CM_SUBS))return;const now=M.clock,D=CFD.DUR;
   for(const T of M.teams){if(T.manual||!T.bench||!T.bench.length||T.subsLeft<=0)continue;let made=0;
     const on=M.ps.filter(q=>q.t===T.i&&!q.gk&&!q.red);const cand=[];
-    for(const p of on){let best=null,bg=-1;for(const b of T.bench){const ob=cPosOvr(b.st,p.pos);if(ob>bg){bg=ob;best=b}}if(!best)continue;
+    for(const p of on){let best=null,bg=-1;for(const b of T.bench){if(b.pos==="gk"||b.gk)continue;/* the reserve keeper stays on the bench: he is not an outfield option (he scored 1 in 11 games as a forward) */const ob=cPosOvr(b.st,p.pos);if(ob>bg){bg=ob;best=b}}if(!best)continue;
       if(p.inj){cand.push({p,b:best,g:9});continue}
       const pl=Math.max(20,now-(p.subIn||0)),rp=Math.max(.0005,((M.half===2&&!(p.subIn>D/2)?1.15:1)-p.sta)/pl),dr=st=>(1.4-cS(st.sta)*.65),rb=rp*dr(best.st)/dr(p.st),op=Math.max(cPosOvr(p.st,p.pos),bg)/* he picked the starter, so he rates him at least as high as the man on the bench: changes come from tiredness, not from second-guessing the team sheet */;
       if(cmSubPlan(p.sta,rp,rb,op,bg,now,D)===0)cand.push({p,b:best,g:bg-op*(1-.3*cFat(p))})}

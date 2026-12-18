@@ -37,27 +37,35 @@ function sTeamCfg(W,cid,L,meId){const c=W.clubs[cid],shape=sShape(c).map(s=>Obje
 function sStatsToday(p){const st=Object.assign({},p.st);const m=clamp(p.morale,0,1);st.com=Math.round(clamp(st.com+(m-.6)*10+(p.conf||0)*6-(1-(p.adapt??1))*10,20,99));return st}
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
 /* fitted on 450 engine matches between generated clubs (tools/jobs/qsfit.js, 2026-12-17): goals 1.29/match, draws 40% */
-const QS={a:-.354,b:.076,home:0};/* fitted on 450 engine matches at league level (lv 62~71): 1.56 goals a game, 32% draws */
+const QS={a:-.286,b:.080,home:0};/* fitted on 640 engine matches with real world line-ups (v108): 1.69 goals a game, 29% draws */
 function sTeamStr(W,cid){const L=sPickXI(W,cid);const ps=L.slots.filter(Boolean),xs=ps.map(p=>sSlotVal(p,p.pos)*sCond(p));const g=L.gk?wOvr(L.gk)*sCond(L.gk):50,avg=avgArr(xs);
-  /* a man far better than his team-mates makes chances on his own: measured in the engine, one forward +10 over a flat-75 side lifts its goals x1.40, +20 x1.92 - far more than the average moves. star = each player's share of the scoring times how far above the team he is */
-  const sw=ps.map(p=>S_SCW[p.pos]||1),swt=sw.reduce((a,b)=>a+b,0)||1;let star=0;ps.forEach((p,i)=>{star+=sw[i]/swt*Math.max(0,xs[i]-avg)});
+  /* a man far better than his team-mates makes chances on his own. star = each player's share of the scoring times how far above the team he is */
+  const sw=ps.map(p=>S_QW.g[p.pos]||.12),swt=sw.reduce((a,b)=>a+b,0)||1;let star=0;ps.forEach((p,i)=>{star+=sw[i]/swt*Math.max(0,xs[i]-avg)});
   return{str:avg*.85+g*.15,star,avg,xs,L}}
-/* how often each position scores, and how much more a man scores the better he is than his team: fitted to the engine (a +10 forward takes 44% of his side's goals, +20 takes 68%) */
-const S_SCW={fw:5,am:3.5,wg:3,cm:1.5,dm:.8,df:.6},S_SCK=.114,S_STAR=.134,S_STAR0=.89/* the typical side already has some spread: QS was fitted on those */;
+/* the quick sim, fitted to the engine (v108, /home/claude/work/cal: 640 engine matches with real line-ups + the one-star test):
+   who does what = position weight x exp(slope x skill) x exp(kappa x how far above the team); team totals = engine means and how they move with the strength gap */
+const S_QW={g:{df:.09,cm:.12,dm:.12,wg:.53,am:.51,fw:1},sh:{df:.12,cm:.18,dm:.18,wg:.58,am:.64,fw:1},a:{df:.25,cm:.5,dm:.5,wg:1,am:.8,fw:.9},kp:{df:.33,cm:.51,dm:.51,wg:1,am:.82,fw:.99},
+  tk:{df:.53,cm:1,dm:1,wg:.7,am:.99,fw:.67},it:{df:.76,cm:.97,dm:.97,wg:.8,am:1,fw:.94},dr:{df:.36,cm:.55,dm:.55,wg:.89,am:.85,fw:1}};
+const S_QSK={g:["sho",.021],sh:["sho",.001],a:["pas",.024],kp:["pas",.026],tk:["tac",.02],it:["int",0],dr:["dri",.04]};
+/* one forward +10 over his side scores 3x, +20 7x (engine); the same slope fits the forwards of real squads */
+const S_SCK=.09,S_STAR=.06,S_STAR0=.96/* the typical side already has some spread: QS was fitted on those */;
+/* team totals a game (engine): exp(a + b x strength gap) */
+const S_QT={sh:[1.417,.0482],kp:[.957,.0506],tk:[2.481,.0158],it:[2.136,.0035],dr:[1.999,.0225],sv:[.275,-.0418]},S_QAST=.614;
 function sPois(r,l){let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<12){k++;p*=l/k;s+=p}return k}
+function sQPas(p){return(p.st.vis+p.st.spa+(p.st.cro||p.st.lpa||60))/3}
+function sQW(k,p,rel){const [sk,sl]=S_QSK[k],v=sk==="pas"?sQPas(p):(p.st[sk]||60);return(S_QW[k][p.pos]||.3)*Math.exp(sl*(v-70))*(k==="g"||k==="sh"?Math.exp(S_SCK*rel):1)}
 function sQuick(W,f,r){const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.str-B.str;const lh=Math.exp(QS.a+QS.b*d+QS.home+S_STAR*(A.star-S_STAR0)),la=Math.exp(QS.a-QS.b*d+S_STAR*(B.star-S_STAR0));
-  const g=[sPois(r,lh),sPois(r,la)];/* scorers for the record: forwards most likely */
-  const sc=[];for(const [k,L,n] of [[0,A.L,g[0]],[1,B.L,g[1]]])for(let i=0;i<n;i++){const T=k?B:A,ps=L.slots.filter(Boolean),w=ps.map((p,j)=>(S_SCW[p.pos]||1)*(p.st.sho/60)*Math.exp(S_SCK*((T.xs[j]||T.avg)-T.avg)));let x=r()*w.reduce((a,b)=>a+b,0),pick=ps[0];for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0){pick=ps[j];break}}sc.push({t:k,pid:pick.id})}
-  /* the rest of the box score, so the stat tables mean something: who made it, who shot, who won it back, who saved it */
-  const st={},S=id=>st[id]||(st[id]={sh:0,kp:0,tk:0,it:0,sv:0,dr:0}),pick=(ps,w)=>{let x=r()*w.reduce((a,b)=>a+b,0);for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0)return ps[j]}return ps[ps.length-1]};
-  const shots=[0,0];[[0,A.L],[1,B.L]].forEach(([k,L])=>{const ps=L.slots.filter(Boolean);if(!ps.length)return;const n=g[k]+sPois(r,4.2+.06*(k?-d:d));shots[k]=n;
-    const wSh=ps.map(p=>({fw:5,am:3.5,wg:3,cm:1.5,dm:.8,df:.6}[p.pos]||1)*(p.st.sho/60)),wKp=ps.map(p=>({am:4.5,wg:4,cm:2.5,fw:2.2,dm:1.5,df:.9}[p.pos]||1)*Math.pow((p.st.vis+p.st.spa+(p.st.cro||p.st.lpa||60))/180,4));
-    for(const x of sc)if(x.t===k&&r()<.72){let a=pick(ps,wKp);if(a.id===x.pid)a=pick(ps,wKp);if(a.id!==x.pid){x.ast=a.id}}
-    for(let i=0;i<n-g[k];i++){S(pick(ps,wSh).id).sh++;if(r()<.7)S(pick(ps,wKp).id).kp++}
-    for(const x of sc)if(x.t===k){S(x.pid).sh++;if(x.ast)S(x.ast).kp++}
-    const wTk=ps.map(p=>({df:3,dm:3.5,cm:2.5,wg:1.2,am:1,fw:.6}[p.pos]||1)*(p.st.tac/60)),wIt=ps.map(p=>({df:3.2,dm:3.2,cm:2.2,wg:1,am:.9,fw:.5}[p.pos]||1)*(p.st.int/60)),wDr=ps.map(p=>({wg:4,am:3,fw:2.5,cm:1.2,dm:.6,df:.4}[p.pos]||1)*(p.st.dri/60));
-    for(let i=sPois(r,8);i>0;i--)S(pick(ps,wTk).id).tk++;for(let i=sPois(r,6);i>0;i--)S(pick(ps,wIt).id).it++;for(let i=sPois(r,4);i>0;i--)S(pick(ps,wDr).id).dr++});
-  [[0,A.L],[1,B.L]].forEach(([k,L])=>{if(!L.gk)return;const on=Math.max(g[1-k],Math.round(shots[1-k]*(.38+r()*.14)));S(L.gk.id).sv+=on-g[1-k]});
+  const g=[sPois(r,lh),sPois(r,la)];
+  const pick=(ps,w)=>{let x=r()*w.reduce((a,b)=>a+b,0);for(let j=0;j<ps.length;j++){x-=w[j];if(x<=0)return ps[j]}return ps[ps.length-1]};
+  const st={},S=id=>st[id]||(st[id]={sh:0,kp:0,tk:0,it:0,sv:0,dr:0}),sc=[];
+  [[0,A],[1,B]].forEach(([k,T])=>{const ps=T.L.slots.filter(Boolean);if(!ps.length)return;const rel=j=>(T.xs[j]||T.avg)-T.avg,dd=k?-d:d,W_=key=>ps.map((p,j)=>sQW(key,p,rel(j)));
+    const wG=W_("g"),wSh=W_("sh"),wA=W_("a"),wKp=W_("kp"),wTk=W_("tk"),wIt=W_("it"),wDr=W_("dr");
+    for(let i=0;i<g[k];i++){const s1=pick(ps,wG),x={t:k,pid:s1.id};if(r()<S_QAST){let a=pick(ps,wA);if(a.id===s1.id)a=pick(ps,wA);if(a.id!==s1.id)x.ast=a.id}sc.push(x);S(s1.id).sh++;if(x.ast)S(x.ast).kp++}
+    const T_=key=>sPois(r,Math.exp(S_QT[key][0]+S_QT[key][1]*dd));
+    const nSh=Math.max(0,T_("sh")-g[k]);for(let i=0;i<nSh;i++)S(pick(ps,wSh).id).sh++;
+    const nKp=Math.max(0,T_("kp")-sc.filter(x=>x.t===k&&x.ast).length);for(let i=0;i<nKp;i++)S(pick(ps,wKp).id).kp++;
+    for(let i=T_("tk");i>0;i--)S(pick(ps,wTk).id).tk++;for(let i=T_("it");i>0;i--)S(pick(ps,wIt).id).it++;for(let i=T_("dr");i>0;i--)S(pick(ps,wDr).id).dr++;
+    if(T.L.gk)S(T.L.gk.id).sv+=T_("sv")});
   return{g,sc,st,lineups:[A.L,B.L]}}
 /* ---- the week ---- */
 function sMaxWeek(W){let m=0;for(const f of W.fixtures)if(f.wk>m)m=f.wk;return m}
@@ -69,7 +77,7 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
   [f.h,f.a].forEach((cid,t)=>{const L=res.lineups[t],xi=new Set([L.gk,...L.slots.filter(Boolean)].map(p=>p.id)),played=res.played&&res.played[t]||xi;
     for(const pid of W.clubs[cid].squad){const p=W.players[pid];if(!p)continue;
       if(played.has(pid)){const pr=res.rt&&res.rt[pid],q=pr||(res.st&&res.st[pid])||{},gl=pr?(pr.goal||0):(res.sc||[]).filter(x=>x.pid===pid).length,as=pr?(pr.ast||0):(res.sc||[]).filter(x=>x.ast===pid).length,conc=res.g[1-t];
-        const rating=pr?pr.r:clamp(6.3+(won(t)?.3:drew?0:-.3)+(r()-.5)*.9+gl*.75+as*.45+(q.kp||0)*.15+((q.tk||0)+(q.it||0))*.07+(q.dr||0)*.06+(q.sv||0)*.2+(p.pos==="gk"||p.pos==="df"?(conc===0?.35:-.12*conc):0),4,10);
+        const rating=pr?pr.r:clamp(5.94+(won(t)?.22:drew?0:-.22)+(r()+r()+r()-1.5)*.88/* engine rating regression (v108): same weights, same spread */+gl*.92+as*.45+(q.kp||0)*.25+((q.tk||0)+(q.it||0))*.107+(q.dr||0)*.079+(q.sv||0)*.27+(p.pos==="gk"||p.pos==="df"?(conc===0?.42:-.23*conc):0)+(p.pos==="gk"?.09:p.pos==="fw"?-.26:p.pos==="wg"||p.pos==="am"?-.12:0),4,10);
         p.s.kp=(p.s.kp||0)+(q.kp||0);p.s.sh=(p.s.sh||0)+(q.sh||0);p.s.tk=(p.s.tk||0)+(q.tk||0);p.s.it=(p.s.it||0)+(q.it||0);p.s.sv=(p.s.sv||0)+(q.sv||0);p.s.dr=(p.s.dr||0)+(q.dr||0);if(conc===0&&(p.pos==="gk"||p.pos==="df"))p.s.cs=(p.s.cs||0)+1;
         if(!f.pomR||rating>f.pomR){f.pomR=rating;f.pom=pid}
         p.s.apps++;p.s.rsum+=rating;p.s.min+=pr&&pr.min!=null?pr.min:90;p.wkMin=(p.wkMin||0)+(pr&&pr.min!=null?pr.min:90);if(pr){p.s.goals+=pr.goal||0;p.s.ast+=pr.ast||0}p.form.push(+rating.toFixed(1));if(p.form.length>6)p.form.shift();
@@ -86,7 +94,7 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
 /* how much a man expects to play: 2 key man, 1 regular, 0 squad player (his rank at his position in the club) */
 function sExpectRole(W,p){const c=W.clubs[p.club];if(!c)return 0;const same=c.squad.map(id=>W.players[id]).filter(q=>q.pos===p.pos).sort((a,b)=>wOvr(b)-wOvr(a));const k=same.indexOf(p);const slots=sShape(c).filter(s=>s.pos===p.pos).length+(p.pos==="gk"?1:0);return k<Math.max(1,slots-1)?2:k<slots?1:0}
 function sNews(W,text,cid){/* the news that reaches us: our league and our own club (the rest of the world is quiet unless it is about us) */const my=W.me&&wMyClub(W);if(cid&&my&&W.clubs[cid]&&W.clubs[cid].league!==my.league&&!(W.me&&W.players[W.me.pid]&&text.includes(W.players[W.me.pid].name)))return;W.news.unshift({s:W.season,wk:W.week,text,cid:cid||null});if(W.news.length>80)W.news.length=80}
-function sPlayOthers(W){const r=wRng((W.seed|0)+W.season*7919+W.week*131);for(const f of W.fixtures)if(f.wk===W.week&&!f.g){const my=W.me&&wMyClub(W);if(my&&(f.h===my.id||f.a===my.id))continue;const q=sQuick(W,f,r);sApply(W,f,q)}}
+function sPlayOthers(W){if(typeof mlApplyReady==="function")mlApplyReady(W);const r=wRng((W.seed|0)+W.season*7919+W.week*131);for(const f of W.fixtures)if(f.wk===W.week&&!f.g){const my=W.me&&wMyClub(W);if(my&&(f.h===my.id||f.a===my.id))continue;const q=sQuick(W,f,r);sApply(W,f,q)}}
 /* growth, once a week, the same rule for everyone: age, playing time, character, distance to his ceiling */
 /* how far a player's overall moves for one unit of growth spread over his position's stats, scaled to an average outfielder (0.9 overall per unit) */
 const S_GEFF={};function sGrowEff(p,w){const key=p.pos+"|"+(p.var||"");if(S_GEFF[key]==null){const tot=Object.values(w).reduce((x,y)=>x+y,0),q={pos:p.pos,var:p.var,st:{}};for(const k of Object.keys(p.st))q.st[k]=60;for(const k in w)q.st[k]=60;const b=wOvr(q);for(const k in w)q.st[k]+=w[k]/tot*60;S_GEFF[key]=clamp(.9/Math.max(.2,(wOvr(q)-b)/10),.3,2)}return S_GEFF[key]}
