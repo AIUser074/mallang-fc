@@ -6,7 +6,7 @@ function mlPool(){if(ML.workers.length||typeof Worker==="undefined")return ML.wo
 function mlStart(W){try{if(!W||!W.me||W.seasonOver)return;const k=W.seed+"|"+W.season+"|"+W.week;if(ML.key===k)return;const my=wMyClub(W);if(!my)return;
   const pool=mlPool();ML.key=k;ML.jobs=[];ML.q=[];if(!pool.length)return;
   W.fixtures.filter(f=>f.wk===W.week&&!f.g&&W.clubs[f.h]&&W.clubs[f.h].league===my.league&&f.h!==my.id&&f.a!==my.id).forEach((f,i)=>{
-    const Lh=sPickXI(W,f.h),La=sPickXI(W,f.a),th=sTeamCfg(W,f.h,Lh),ta=sTeamCfg(W,f.a,La);ta.color=sAwayKit(th.color,ta.color);sRelNorm([th,ta],null);
+    sCtx(W,f);const Lh=sPickXI(W,f.h),La=sPickXI(W,f.a),th=sTeamCfg(W,f.h,Lh),ta=sTeamCfg(W,f.a,La);ta.color=sAwayKit(th.color,ta.color);sRelNorm([th,ta],null);
     const j={f,Lh,La,res:null,fail:0,msg:{key:i,seed:((W.seed|0)+W.season*100003+W.week*1009+i*7)>>>0,teams:JSON.parse(JSON.stringify([th,ta]))}};ML.jobs.push(j);ML.q.push(j)});
   mlPump()}catch(e){ML.jobs=[];ML.q=[]}}
 function mlPump(){for(const w of ML.workers){if(w.busy||w.dead)continue;const j=ML.q.shift();if(!j)return;const key=ML.key;w.busy=true;w.job=j;

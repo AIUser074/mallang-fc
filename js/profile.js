@@ -25,7 +25,8 @@ function pfPlayer(W,p){if(!p)return pfHead()+`<div class="dim">—</div>`;const 
   return pfHead()+`<div class="pf-h"><canvas data-pfp="${p.id}" width="120" height="120" style="border-radius:14px"></canvas><div style="flex:1;min-width:0"><h1 style="margin:0">${appFlag(p.nat)} ${esc(p.name)}</h1>
     <div class="row" style="gap:8px;margin:6px 0;flex-wrap:wrap">${appPosChip(p.pos)}${p.pos!=="gk"&&CPOS[p.pos]?`<span class="muted">${(CPOS[p.pos].vars.find(v=>v.k===p.var)||{}).n||""}</span>`:""}${appFeet(p.foot,p.wf,20)}<span class="num">#${p.num||"-"}</span><span>${p.age}살</span>${appMood(p)}</div>
     ${c?`<button class="pf-club" data-pc="${c.id}">${appBadge(c,22)} ${esc(c.name)} <span class="muted">${esc(wLeague(W,c.league).name)}</span></button>`:`<span class="dim">무소속</span>`}</div>
-    <div class="pf-ovr"><div class="num">${pfRangeTxt(orr)}</div><small>능력</small><div style="color:var(--club)">${"★".repeat(potS(pr[1]))}<span class="dim">${"★".repeat(5-potS(pr[1]))}</span></div>${known?"":`<small class="dim">🔍 ${Math.round(pfConf(W,p)*100)}%</small>`}</div></div>
+    <div class="pf-ovr"><div class="num">${pfRangeTxt(orr)}</div><div class="pf-st"><small>능력</small>${pfStars(W,(orr[0]+orr[1])/2,orr[0]!==orr[1])}</div><div class="pf-st"><small>잠재</small>${pfStars(W,(pr[0]+pr[1])/2,pr[0]!==pr[1])}</div>${known?"":`<small class="dim">🔍 ${Math.round(pfConf(W,p)*100)}%</small>`}</div></div>
+   ${pfTraits(W,p,known)}
    ${acts}
    <div class="kv" style="margin:12px 0"><div><b>${sMoney(sValue(p))}</b><small>몸값</small></div><div><b>${sMoney(p.contract&&p.contract.wage||cbSal(p))}</b><small>연봉</small></div><div><b>${p.contract?p.contract.until:"-"}</b><small>계약</small></div><div><b>${p.s.apps}·${p.s.goals}·${p.s.ast}</b><small>경기·골·도움</small></div></div>
    <div class="pf-ats">${attrs}</div>
@@ -53,3 +54,12 @@ document.addEventListener("click",e=>{if(!APP.W)return;const b=e.target.closest(
 #pf .mshape rect{fill:#2f7a3a;stroke:#fff9}#pf .mshape line{stroke:#fff6}#pf .mshape circle{fill:#fff}
 #pf .muted{color:#9fb0a6}#pf .dim{color:#7d8f85}
 #mfc [data-pp],#mfc [data-pc]{cursor:pointer}`;document.head.appendChild(st)})();
+
+/* FM-style stars: ability and potential against my own club's level (or his league's when I have none), half stars */
+function pfStars(W,v,fuzzy){const mc=pfMyClub(W),ref=mc?mc.lv:70,x=clamp(Math.round((v-(ref-14))/5*2)/2,.5,5);return`<span class="pf-stars${fuzzy?" fz":""}" data-tip="${x}"><i>★★★★★</i><b style="width:${x/5*100}%">★★★★★</b></span>`}
+/* style (seen on the pitch by anyone), character and quirk (only once known) */
+function pfTraits(W,p,known){const A=p.arch&&W_ARCH[p.arch],Q=p.quirk&&W_QUIRK[p.quirk];const ch=(i,n,cls)=>`<span class="pf-tr ${cls||""}">${i} ${n}</span>`;
+  const out=[];if(A)out.push(ch(A.i,A.n,"st"));if(known){for(const l of wPersLabel(p))out.push(ch(l.i,l.n));if(Q)out.push(ch(Q.i,Q.n,"q"))}else out.push(ch("🔒","성격 ?","dim"));
+  return out.length?`<div class="pf-trs">${out.join("")}</div>`:""}
+(function(){const st=document.createElement("style");st.textContent=`.pf-st{display:flex;align-items:center;gap:6px;justify-content:flex-end}.pf-stars{position:relative;display:inline-block;font-size:15px;letter-spacing:1px;line-height:1}.pf-stars i{font-style:normal;color:#3a4458}.pf-stars b{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:var(--club,#f5c542);font-weight:400}.pf-stars.fz b{opacity:.6}
+.pf-trs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.pf-tr{background:#253049;border-radius:999px;padding:3px 10px;font-size:13px}.pf-tr.st{background:#2b3f5c}.pf-tr.q{background:#4a3050}.pf-tr.dim{opacity:.6}`;document.head.appendChild(st)})();

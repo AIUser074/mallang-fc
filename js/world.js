@@ -27,21 +27,54 @@ function wLeagueLv(n,tier){const N=NM_NATS[n];return 50+14*N.econ+12*N.infra-(ti
 const W_SQUAD=["gk","gk","df","df","df","df","cm","cm","cm","wg","wg","wg","am","fw","fw","fw"];
 /* a squad is built for the way its manager plays: a keeper and a man for every slot of the shape, then a second keeper, a cover for every slot and one more defender and midfielder. A club playing without wingers does not keep three of them on the bench */
 function wSquadFor(shape){const sh=((typeof CSHAPES!=="undefined"&&CSHAPES[shape])||(typeof CSHAPE!=="undefined"?CSHAPE:null));if(!sh)return W_SQUAD;const o=sh.map(s=>s.pos).filter(p=>p!=="gk");return["gk",...o,"gk",...o,"df","cm"].slice(0,16)}
-const W_PERS=["prof","amb","temp","loy","conf"];/* 프로의식 · 야망 · 기분 기복 · 충성심 · 자존심 */
 function wRng(seed){let x=(seed>>>0)||1;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}}
 function wPick(r,a){return a[Math.floor(r()*a.length)]}
 function wName(r,used,nat){if(typeof nmGen==="function")return nmGen(r,nat||"KR",used);for(let i=0;i<40;i++){const n=wPick(r,W_SUR)+wPick(r,W_GIV1)+wPick(r,W_GIV2);if(!used||!used.has(n)){used&&used.add(n);return n}}return wPick(r,W_SUR)+wPick(r,W_GIV1)+wPick(r,W_GIV2)}
 /* ability by age: rises to a peak at 26–29, falls after 31 (pace first) */
 function wAgeK(a){return a<=17?.8:a<=21?.8+(a-17)*.04:a<=26?.96+(a-21)*.008:a<=30?1:1-(a-30)*.025}
-function wGenPlayer(r,W,club,pos,lv,age,nat){const id="p"+(W.nextId++),vr=pos==="gk"?"":CPOS[pos].vars[Math.floor(r()*2)].k,st=pos==="gk"?cGen("cm","metro",lv,r):cGen(pos,vr,lv*wAgeK(age)/wAgeK(27),r);
-  if(pos==="gk"){/* keepers: the engine reads hands (ctl), reactions and reading (com) and pace off the line (pac) */for(const k of ["ctl","com","pac"])st[k]=Math.round(clamp(lv*wAgeK(age)/wAgeK(27)+4+(r()-.5)*10,25,95))}
-  nat=nat||(typeof nmNatPick==="function"?nmNatPick(r):"KR");const NI=NM_NATS[nat]?NM_NATS[nat].infra:.6;/* how far a young player still grows: his country's youth development decides how much of his talent is brought out */
-  const pot=Math.round(clamp((pos==="gk"?lv:cOVR(st,pos))+Math.max(0,27-age)*(.5+Math.pow(r(),2)*2.1)*(.6+.6*NI),30,97));
-  const pers={};for(const k of W_PERS)pers[k]=Math.round(20+r()*60);
-  const rr=r(),P={id,name:wName(r,W.usedNames,nat),nat,age,pos,var:vr,foot:r()<.24?"L":"R",wf:rr<.04?1:rr<.36?2:rr<.8?3:rr<.96?4:5,st,pot,look:avGen(r),num:0,club:club?club.id:null,
+/* talent is not spread evenly: most players top out about where their club is, a few are far better. t = 0 for 92%, otherwise 4 + an exponential tail (mean 5): about 1 in 40 is +10 or more */
+function wTalent(r){return r()<.08?Math.min(22,4-5*Math.log(1-r()*.999)):0}
+/* playing styles: what makes one player unlike another of the same position and level. Stat spikes and weaknesses, and the habits that go with them (the engine's per-player instructions, used unless the manager sets his own) */
+const W_ARCH={
+  speed:{n:"스피드스터",i:"⚡",pos:["wg","fw","df","am"],up:{pac:10,acc:9},dn:{ctl:-5,vis:-5,hea:-4},pi:{ru:3}},
+  drib:{n:"드리블러",i:"🪄",pos:["wg","am","fw","cm"],up:{dri:9,ctl:8,acc:5},dn:{str:-7,hea:-6,tac:-4},pi:{dr:3}},
+  pm:{n:"플레이메이커",i:"🎯",pos:["cm","am","df"],up:{vis:9,spa:8,lpa:8},dn:{tac:-6,pac:-5,str:-4},pi:{th:3,rk:2}},
+  poach:{n:"골잡이",i:"🥅",pos:["fw","wg","am"],up:{sho:10,com:9},dn:{spa:-5,tac:-7,sta:-4},pi:{sh:3}},
+  longs:{n:"중거리 슈터",i:"💥",pos:["cm","am","wg","fw"],up:{sho:8,lpa:6,str:3},dn:{dri:-4,int:-4},pi:{sh:3}},
+  cross:{n:"크로스 장인",i:"🌀",pos:["wg","df","cm"],up:{cro:12,lpa:5,sta:3},dn:{sho:-5,dri:-3},pi:{cx:3}},
+  target:{n:"타깃맨",i:"🗼",pos:["fw"],up:{str:11,hea:11},dn:{acc:-7,dri:-6,pac:-4},pi:{hu:1}},
+  fighter:{n:"파이터",i:"🛡️",pos:["cm","df","am"],up:{tac:8,int:7,str:6,sta:5},dn:{ctl:-5,vis:-6,dri:-4},pi:{tk:3,cd:2}},
+  engine:{n:"엔진",i:"🔋",pos:["cm","wg","df","am"],up:{sta:14,acc:4},dn:{sho:-5,hea:-3},pi:{tb:3}},
+  brain:{n:"수비 지휘자",i:"🧠",pos:["df","cm"],up:{int:9,com:7,vis:5},dn:{pac:-6,acc:-5},pi:{}},
+  air:{n:"공중 지배",i:"☁️",pos:["df","fw"],up:{hea:12,str:8},dn:{acc:-6,dri:-6},pi:{}},
+  wingback:{n:"공격형 풀백",i:"🏃",pos:["df"],up:{sta:8,cro:8,pac:5},dn:{tac:-4,hea:-4},pi:{ov:1}},
+  sweepk:{n:"스위퍼 키퍼",i:"🧤",pos:["gk"],up:{pac:8,spa:8},dn:{},pi:{}},
+  wallk:{n:"선방 머신",i:"🧱",pos:["gk"],up:{ctl:5,com:5},dn:{pac:-6},pi:{}}};
+function wArchPick(r,pos){if(r()>.72)return null;const a=Object.keys(W_ARCH).filter(k=>W_ARCH[k].pos.includes(pos));return a.length?wPick(r,a):null}
+/* raise or lower every stat together until the overall is the target: spikes stay spikes */
+function wFitOvr(st,pos,target){const ov=()=>pos==="gk"?Math.round(st.ctl*.4+st.com*.4+st.pac*.2):cOVR(st,pos);for(let g=0;g<45;g++){const d=target-ov();if(!d)break;const s=d>0?1:-1;for(const k in st)if(typeof st[k]==="number")st[k]=clamp(st[k]+s,20,99)}return st}
+/* hidden personality (never shown as numbers; a label and habits show once the club knows him) and the odd quirk */
+const W_PERS=["prof","amb","temp","loy","conf","big","injp","adpt"];/* 프로의식 · 야망 · 기복 · 충성심 · 자존심 · 큰 경기 · 부상 경향 · 적응력 */
+const W_QUIRK={party:{n:"파티광",i:"🎉"},sns:{n:"SNS 논란꾼",i:"📱"},homesick:{n:"향수병",i:"🏠"},iron:{n:"철인",i:"💪"},glass:{n:"유리몸",i:"🩹"},jinx:{n:"징크스 신봉",i:"🍀"},student:{n:"축구 박사",i:"📚"},leader:{n:"라커룸 리더",i:"📣"},diva:{n:"디바",i:"👑"},joker:{n:"분위기 메이커",i:"🤡"}};
+function wPersGen(r){const pers={};for(const k of W_PERS)pers[k]=Math.round(clamp(50+(r()+r()+r()-1.5)*45,5,95));return pers}
+function wQuirkGen(r,pers){if(r()>.28)return null;const k=wPick(r,Object.keys(W_QUIRK));if(k==="iron")pers.injp=Math.min(pers.injp,30);if(k==="glass")pers.injp=Math.max(pers.injp,72);if(k==="leader")pers.prof=Math.max(pers.prof,60);if(k==="diva")pers.conf=Math.max(pers.conf,75);return k}
+function wGenPlayer(r,W,club,pos,lv,age,nat){const id="p"+(W.nextId++),vr=pos==="gk"?"":CPOS[pos].vars[Math.floor(r()*2)].k;
+  nat=nat||(typeof nmNatPick==="function"?nmNatPick(r):"KR");const NI=NM_NATS[nat]?NM_NATS[nat].infra:.6;
+  /* ability now: the club's level by age, plus his own talent. A young talent shows only part of it yet; how much more is still to come grows with how young he is and how good his country's youth development is */
+  const t=wTalent(r),aged=clamp((age-17)/7,0,1),ca=Math.round(clamp(lv*wAgeK(age)/wAgeK(27)+t*aged,25,97));
+  const arch=wArchPick(r,pos);let st=pos==="gk"?cGen("cm","metro",ca,r):cGen(pos,vr,ca,r);
+  if(pos==="gk")for(const k of ["ctl","com","pac"])st[k]=Math.round(clamp(ca+4+(r()-.5)*10,25,95));
+  if(arch){const A=W_ARCH[arch];for(const k in A.up)st[k]=clamp(st[k]+A.up[k]+Math.round((r()-.5)*4),20,99);for(const k in A.dn)st[k]=clamp(st[k]+A.dn[k],20,99)}
+  wFitOvr(st,pos,pos==="gk"?Math.round(clamp(ca+4,25,97)):ca);
+  const ovr=pos==="gk"?Math.round(st.ctl*.4+st.com*.4+st.pac*.2):cOVR(st,pos);
+  const pot=Math.round(clamp(ovr+Math.max(0,27-age)*(.5+Math.pow(r(),2)*2.1)*(.6+.6*NI)+t*(1-aged),30,99));
+  const pers=wPersGen(r),quirk=wQuirkGen(r,pers);
+  const rr=r(),P={id,name:wName(r,W.usedNames,nat),nat,age,pos,var:vr,foot:r()<.24?"L":"R",wf:rr<.04?1:rr<.36?2:rr<.8?3:rr<.96?4:5,st,pot,arch,quirk,look:avGen(r),num:0,club:club?club.id:null,
     contract:{until:W.season+1+Math.floor(r()*3),wage:Math.round(lv*lv/40)},pers,morale:.65+r()*.2,fit:1,inj:0,form:[],
     s:{apps:0,goals:0,ast:0,rsum:0,min:0},car:[]};
   W.players[id]=P;return P}
+/* old saves: players made before hidden personality and styles get theirs the first time the world is opened */
+function wPersFill(W){let r=null;for(const p of Object.values(W.players)){if(p.pers&&p.pers.big!=null)continue;r=r||wRng((W.seed|0)^0x5a5a);p.pers=p.pers||{};const g=wPersGen(r);for(const k of W_PERS)if(p.pers[k]==null)p.pers[k]=g[k];if(p.quirk===undefined)p.quirk=wQuirkGen(r,p.pers);if(p.arch===undefined)p.arch=null}}
 /* a club's overall level from its squad: the best 7 by position */
 function wClubLv(W,c){const ps=c.squad.map(id=>W.players[id]).filter(p=>p.pos!=="gk").map(p=>cOVR(p.st,p.pos)).sort((a,b)=>b-a);return ps.length?ps.slice(0,6).reduce((a,b)=>a+b,0)/Math.min(6,ps.length):50}
 /* who a club at this level signs from abroad: every country weighted by how many footballers it has and how likely one of them is this good */
@@ -64,10 +97,14 @@ function wNewWorld(seed,opt){opt=opt||{};const r=wRng(seed),W={v:3,seed,season:1
         wSquadFor(c.shape).forEach((pos,j)=>{const age=17+Math.floor(r()*16),pn=r()<dom?n:wForeign(r,n,lv);const p=wGenPlayer(r,W,c,pos,lv+(j<7?2:-2)+(r()-.5)*6,age,pn);c.squad.push(p.id)});
         wNumbers(W,c)}
       W.fixtures.push(...wSchedule(r,L.clubs,1,lid))}}
-  wStars(W,r);if(typeof cbInit==="function")cbInit(W);delete W.usedNames;return W}
-/* the world's few true stars: talent is not spread evenly, a handful of players are a level above everyone. The strongest clubs of the strongest leagues have them (that is where they have been bought to); one attacking starter each, 8-15 above his club */
-function wStars(W,r){const cl=Object.values(W.clubs).sort((a,b)=>b.lv-a.lv).slice(0,14);for(const c of cl){const ps=c.squad.slice(0,7).map(id=>W.players[id]).filter(p=>p&&["fw","wg","am","cm"].includes(p.pos));if(!ps.length)continue;const p=wPick(r,ps);
-  const goal=Math.round(Math.min(96,c.lv+8+7*Math.pow(r(),2)));/* a level above his own team-mates, not a fixed number: in the engine a man +20 over his side scores 2.3 a game, +10 about one */for(let g=0;g<40&&wOvr(p)<goal;g++)for(const k in p.st)if(typeof p.st[k]==="number"&&p.st[k]<99)p.st[k]++;p.pot=Math.max(p.pot,wOvr(p)+(p.age<26?Math.round(r()*3):0));p.star=1;p.age=Math.max(p.age,20)}}
+  wPreMarket(W,r);if(typeof cbInit==="function")cbInit(W);delete W.usedNames;return W}
+/* the world did not start today: the market has already moved most of the talent up. A player far better than his club (+6) has usually been bought by a stronger club his region scouts - he swaps places with that club's weakest man in his position. About a quarter are still hidden gems */
+function wPreMarket(W,r){const ps=Object.values(W.players).filter(p=>p.club&&wOvr(p)>=W.clubs[p.club].lv+(p.pos==="gk"?10:6)).sort((a,b)=>wOvr(b)-wOvr(a));const cl=Object.values(W.clubs);
+  for(const p of ps){if(r()<.25)continue;const from=W.clubs[p.club],o=wOvr(p),reg=W_REG[p.nat]||"eu";
+    const tg=cl.filter(c=>c!==from&&c.lv>from.lv+3&&c.lv>=o-12&&(W_PROX[W_REG[c.nat]||"eu"]||{})[reg]>=.25).sort((a,b)=>b.lv-a.lv).slice(0,6);if(!tg.length)continue;const to=wPick(r,tg);
+    const q=to.squad.map(id=>W.players[id]).filter(x=>x&&x.pos===p.pos).sort((a,b)=>wOvr(a)-wOvr(b))[0];if(!q||wOvr(q)>=o)continue;
+    from.squad.splice(from.squad.indexOf(p.id),1,q.id);to.squad.splice(to.squad.indexOf(q.id),1,p.id);p.club=to.id;q.club=from.id}
+  for(const c of cl)wNumbers(W,c)}
 function wLeague(W,lid){return W.leagues.find(l=>l.id===lid)}
 function wClubLeague(W,c){return wLeague(W,c.league)}
 function wNumbers(W,c){const used=new Set();const ps=c.squad.map(id=>W.players[id]);for(const p of ps)if(p.num)used.add(p.num);
@@ -102,3 +139,12 @@ function wFromV2(o,seed){const W=wNewWorld(seed),q=o.players[o.me.pid];if(!q)ret
   const p=wGenPlayer(r,W,null,q.pos,50,q.age||18,nat);const keep=["name","var","foot","wf","st","pot","look","num","age","pers","morale","form","s","car","conf"];for(const k of keep)if(q[k]!=null)p[k]=JSON.parse(JSON.stringify(q[k]));p.nat=nat;p.car=[];
   const ovr=wOvr(p),c=Object.values(W.clubs).filter(x=>x.nat===nat).sort((a,b)=>Math.abs(a.lv-ovr+1)-Math.abs(b.lv-ovr+1))[0];
   c.squad.push(p.id);p.club=c.id;wNumbers(W,c);W.me={pid:p.id,club:c.id,trust:o.me.trust??.5,fame:o.me.fame??.1,ups:[]};W.oldGames=(o.games||[]).slice(-15);return W}
+
+/* what a club learns about a man's character once he is theirs (or scouted): a label or two and his quirk, never the numbers */
+function wPersLabel(p){const P=p.pers||{},L=[],v=k=>P[k]??50;
+  if(v("prof")>=75&&v("temp")<=45)L.push(["🎖️","모범 프로",v("prof")]);else if(v("prof")<=28)L.push(["😴","게으름",100-v("prof")]);
+  if(v("amb")>=75)L.push(["🚀","야심가",v("amb")]);if(v("loy")>=76)L.push(["❤️","원클럽맨 기질",v("loy")]);else if(v("loy")<=24)L.push(["🧳","떠돌이",100-v("loy")]);
+  if(v("temp")>=72)L.push(["🎢","기복형",v("temp")]);else if(v("temp")<=22)L.push(["📏","꾸준함",100-v("temp")]);
+  if(v("big")>=74)L.push(["🏟️","큰 경기 체질",v("big")]);else if(v("big")<=26)L.push(["😰","큰 경기 약함",100-v("big")]);
+  if(v("conf")>=76)L.push(["🦁","자존심 강함",v("conf")]);if(v("adpt")>=76)L.push(["🌍","적응 빠름",v("adpt")]);
+  L.sort((a,b)=>b[2]-a[2]);return L.slice(0,2).map(x=>({i:x[0],n:x[1]}))}

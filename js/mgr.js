@@ -138,7 +138,7 @@ function mgrSell(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p||p.club!==
 /* ---------- match: watch from the touchline, change it at the stoppages ---------- */
 function mgrPlay(quick){const W=APP.W,f=sMyFixture(W);if(!f)return;const c=mgClub(),oppId=f.h===c.id?f.a:f.h,opp=W.clubs[oppId];
   if(quick){const q=sQuick(W,f,wRng(W.week*977+W.season));sApply(W,f,q);APP.after={f,M:null,res:q};return mgrResult()}
-  const Lm=sPickXI(W,c.id),Lo=sPickXI(W,oppId),tm=sTeamCfg(W,c.id,Lm),to=sTeamCfg(W,oppId,Lo);if(f.h===c.id)to.color=sAwayKit(tm.color,to.color);else tm.color=sAwayKit(to.color,tm.color);
+  sCtx(W,f);const Lm=sPickXI(W,c.id),Lo=sPickXI(W,oppId),tm=sTeamCfg(W,c.id,Lm),to=sTeamCfg(W,oppId,Lo);if(f.h===c.id)to.color=sAwayKit(tm.color,to.color);else tm.color=sAwayKit(to.color,tm.color);
   APP.live={f,Lm,Lo,home:f.h===c.id,oppId,mgr:1};sRelNorm([tm,to],null);cmNew({seed:(Math.random()*1e9)|0,rec:true,me:null,teams:[tm,to]});CAR.op={name:opp.name};
   CM.teams[0].manual=true;CM.meOff=3;CM.watch={pad:160};CM.mgrQ=[];
   if(typeof fx!=="undefined")fx.length=0;CAR.on=true;CAR.match=true;CAR.paused=false;CAR.acc=1/240;CAR.watching=false;appRoot.hidden=true;carRoot.hidden=true;carHud.hidden=false;carFF(false);
@@ -274,7 +274,7 @@ function mgrPress(out){const W=APP.W,c=mgClub();scShow({bg:"press",L:{name:"기�
     {tone:"쓴소리",t:"몇몇은 정신 차려야 합니다",go:()=>{for(const id of c.squad){const p=W.players[id];p.morale=clamp(p.morale+(p.pers&&p.pers.prof>60?.02:-.04),0,1)}return{who:"L",text:"선수들 반응이 궁금하네요.",chips:["💪 프로 선수 ↑","😠 나머지 ↓"],next:null}}}]}})}
 
 /* my club's match setup: my board positions, my player instructions */
-{const _tc=sTeamCfg;sTeamCfg=function(W,cid,L,meId){const o=_tc(W,cid,L,meId),c=W.clubs[cid];if(c&&c.mgr&&c.mgr.me&&W.me){if(W.me.tc&&W.me.tc[c.shape]){const T=W.me.tc[c.shape];o.shape=sShape(c).map((s2,i)=>Object.assign({},s2,T.def[i]||{}));o.shapeA=T.atk.map(a=>({u:a.u,v:a.v}))}o.pi=(W.me.pi||[]).map(x=>Object.assign({},x||{}))}return o}}
+{const _tc=sTeamCfg;sTeamCfg=function(W,cid,L,meId){const o=_tc(W,cid,L,meId),c=W.clubs[cid];if(c&&c.mgr&&c.mgr.me&&W.me){if(W.me.tc&&W.me.tc[c.shape]){const T=W.me.tc[c.shape];o.shape=sShape(c).map((s2,i)=>Object.assign({},s2,T.def[i]||{}));o.shapeA=T.atk.map(a=>({u:a.u,v:a.v}))}o.pi=(o.slotsP||[]).map((_,i)=>Object.assign({},(o.tpi&&o.tpi[i])||{},(W.me.pi||[])[i]||{}))}return o}}
 (function(){const st=document.createElement("style");st.textContent=`
 #mfc .tbtn.wide{flex-direction:row;padding:8px 14px}
 #mfc .mslot canvas.f-g{box-shadow:0 0 0 2px #5fe08a}#mfc .mslot canvas.f-y{box-shadow:0 0 0 2px #ffd23f}#mfc .mslot canvas.f-r{box-shadow:0 0 0 2px #ff6b6b}#mfc .mslot.on canvas{box-shadow:0 0 0 4px #fff}
@@ -537,7 +537,7 @@ function mgrSquad(){APP.tab="squad";const W=APP.W,c=mgClub(),L=sPickXI(W,c.id),x
   const ps=c.squad.map(id=>W.players[id]).filter(Boolean).sort(key);
   const grp=srt==="pos"?[["🧤",["gk"]],["🛡️",["df"]],["⚙️",["cm","am"]],["⚡",["wg","fw"]]].map(([i,k])=>[i,ps.filter(p=>k.includes(p.pos))]):[["",ps]];
   const card=p=>{const pot=clamp(Math.round((p.pot-wOvr(p))/4),0,5),o=wOvr(p),st=p.inj>0?["inj","🩹"+p.inj]:xi.has(p.id)?["xi",""]:bn.has(p.id)?["bn",""]:["out",""],rt=p.s.apps?(p.s.rsum/p.s.apps).toFixed(1):"–";
-    return`<div class="sqc st-${st[0]}" data-pp="${p.id}"><div class="sqtop"><canvas data-mpv="${p.id}" width="46" height="46"></canvas><div class="sqn"><b>${appFlag(p.nat)} ${esc(p.name)}</b><span>${appPosChip(p.pos)} <i class="age">${p.age}</i> ${appMood(p)} ${st[1]}</span></div><span class="sqo num" style="color:${appStatCol(o)}">${o}</span></div>
+    return`<div class="sqc st-${st[0]}" data-pp="${p.id}"><div class="sqtop"><canvas data-mpv="${p.id}" width="46" height="46"></canvas><div class="sqn"><b>${appFlag(p.nat)} ${esc(p.name)}</b><span>${appPosChip(p.pos)} <i class="age">${p.age}</i> ${p.arch&&W_ARCH[p.arch]?`<i data-tip="${W_ARCH[p.arch].n}" style="font-style:normal">${W_ARCH[p.arch].i}</i>`:""}${p.quirk&&W_QUIRK[p.quirk]?`<i data-tip="${W_QUIRK[p.quirk].n}" style="font-style:normal">${W_QUIRK[p.quirk].i}</i>`:""} ${appMood(p)} ${st[1]}</span></div><span class="sqo num" style="color:${appStatCol(o)}">${o}</span></div>
      <div class="sqmid"><span class="pot">${"★".repeat(pot)}<span class="dim">${"★".repeat(5-pot)}</span></span><span class="sqrt" data-tip="평점">⭐${rt}</span><span class="sqga" data-tip="골·도움">⚽${p.s.goals} 🅰️${p.s.ast}</span></div>
      <div class="sqbar" data-tip="체력"><i style="width:${Math.round(p.fit*100)}%;background:${mgFitCol(p.fit)}"></i></div>
      <div class="sqbot"><span data-tip="연봉">💵${sMoney(p.contract&&p.contract.wage||cbSal(p))}</span><span data-tip="몸값">🏷️${sMoney(sValue(p))}</span>${win?`<button class="btn sm" data-msell="${p.id}">💸</button>`:""}</div></div>`};
@@ -621,7 +621,7 @@ function mgrPromiseTalk(pid){const W=APP.W,c=mgClub(),p=W.players[pid];W.me.talk
   if(best)(W.mgrBids=W.mgrBids||[]).push({pid:id,cid:best.id,fee:Math.round(sValue(p)*.85/100)*100})}}}catch(e){}return r}}
 /* contracts: from week 10 the men whose deals end this season are up for talks; the ones I leave go free */
 function mgExpiring(W,c){return c.squad.map(id=>W.players[id]).filter(p=>p&&p.contract&&p.contract.until<=W.season&&!p.leaving)}
-function mgrRenewTalk(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p)return;const base=cbSal(p,c,W),amb=(p.pers&&p.pers.amb)||50,old=p.contract.wage||base,ask=Math.round(Math.max(base,old)*(1+(amb-50)/250+(wOvr(p)>c.lv?.1:0))/10)*10,yrs=p.age<29?3:p.age<32?2:1;
+function mgrRenewTalk(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p)return;const base=cbSal(p,c,W),amb=(p.pers&&p.pers.amb)||50,old=p.contract.wage||base,ask=Math.round(Math.max(base,old)*(1+(amb-50)/250-((p.pers&&p.pers.loy||50)-50)/350/* a loyal man asks less to stay */+(wOvr(p)>c.lv?.1:0))/10)*10,yrs=p.age<29?3:p.age<32?2:1;
   const sign=(w,y)=>{p.contract.wage=w;p.contract.until=W.season+y;p.leaving=0;wSave(W);return{who:"R",text:"좋습니다, 계약하죠.",chips:[`✍️ ${y}년 · 💵${sMoney(w)}`],next:null}};
   scShow({bg:"office",L:mgMe(),R:mgAgent(p),onClose:()=>{wSave(W);mgrHome()},node:{who:"R",html:`<b>${esc(p.name)}</b> ${appPosChip(p.pos)} 재계약 원하면 연봉 ${sMoney(ask)}, ${yrs}년입니다.`,chips:[`💵 지금 ${sMoney(old)}`,`💪 ${wOvr(p)}`,`🎂 ${p.age}`],
     opts:[{tone:"수락",t:`💵 ${sMoney(ask)} · ${yrs}년`,go:()=>sign(ask,yrs)},

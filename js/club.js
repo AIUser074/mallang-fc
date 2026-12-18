@@ -30,7 +30,7 @@ function cbNewMgr(r,W,c,q){const s1=wPick(r,W_SHAPES);let s2=wPick(r,W_SHAPES);f
     youth:Math.round(r()*100)/100,form:Math.round(r()*100)/100,q:Math.round(clamp((q??c.lv)+(r()-.5)*14,35,95)),since:W.season,sw:W.week}}
 
 /* every club gets an owner, a manager and books. Safe to call on an old save: only what is missing is made */
-function cbInit(W){const r=wRng((W.seed|0)^0x3c3c+(W.season|0));let made=0;
+function cbInit(W){if(typeof wPersFill==="function")wPersFill(W);const r=wRng((W.seed|0)^0x3c3c+(W.season|0));let made=0;
   for(const c of Object.values(W.clubs)){
     if(!c.own){c.own=cbNewOwner(r,W,c);made++}
     if(!c.mgr){c.mgr=cbNewMgr(r,W,c);/* a club that already has its own way of playing keeps it: the manager is the one who brought it */c.mgr.shapes[0]=c.shape;c.mgr.phil=c.phil;c.mgr.since=W.season-Math.floor(r()*4);c.mgr.keepTac=!!(c.tac||c.pi)}

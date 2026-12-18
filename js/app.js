@@ -235,7 +235,7 @@ function appRenderCreate(){const d=APP.draft,base=appBase(d.pos,d.var),st=appSta
   </div></div></div>`;appPaint();const nm=appRoot.querySelector("[data-a=name]");if(APP.focusName){nm.focus();nm.setSelectionRange(nm.value.length,nm.value.length);APP.focusName=false}}
 /* the first contract: the world is made, the player exists, and clubs at his level in his own country make offers - a first-team place at a smaller club, or a big club's academy */
 function appDebut(){const d=APP.draft,seed=(Date.now()%1e9)|0,W=wNewWorld(seed),r=wRng(seed^0x5a5a);
-  const p=wGenPlayer(r,W,null,d.pos,50,18,d.nat||"KR");Object.assign(p,{name:d.name.trim(),nat:d.nat||"KR",var:d.var,foot:d.foot,wf:d.wf,st:appStats(d),look:d.look,num:d.num,morale:.75,pot:Math.max(78,cOVR(appStats(d),d.pos)+20+Math.floor(r()*8)),pers:Object.assign(p.pers,{prof:60,amb:70}),contract:{until:2,wage:6}});
+  const p=wGenPlayer(r,W,null,d.pos,50,18,d.nat||"KR");Object.assign(p,{arch:null,name:d.name.trim(),nat:d.nat||"KR",var:d.var,foot:d.foot,wf:d.wf,st:appStats(d),look:d.look,num:d.num,morale:.75,pot:Math.max(78,cOVR(appStats(d),d.pos)+20+Math.floor(r()*8)),pers:Object.assign(p.pers,{prof:60,amb:70}),contract:{until:2,wage:6}});
   W.me={pid:p.id,club:null,trust:.45,fame:.1,ups:[]};W.week=1;APP.W=W;APP.offers=sStartOffers(W,p);APP.bodyRun=false;appOffers()}
 function appFacStars(f){const n=Math.max(1,Math.round(1+(f||0)*4));return`<span title="훈련 시설 · 어린 선수 성장 속도" style="color:var(--club);letter-spacing:1px">${"★".repeat(n)}<span class="dim">${"★".repeat(5-n)}</span></span>`}
 /* the club's shape with my place in it: my slots big and gold, the rest small */
@@ -339,9 +339,9 @@ function appRec(){APP.tab="rec";const W=APP.W,p=W.players[W.me.pid],gs=(W.games|
 function appPlay(){const W=APP.W,f=sMyFixture(W);if(!f)return;const c=wMyClub(W),me=W.players[W.me.pid],oppId=f.h===c.id?f.a:f.h,opp=W.clubs[oppId];
   const Lm=sPickXI(W,c.id,{me:W.me}),Lo=sPickXI(W,oppId),inXI=Lm.slots.some(p=>p&&p.id===me.id),onB=Lm.bench.some(p=>p.id===me.id);
   if(!inXI&&!onB){/* not in the squad: the result comes in from the stands */const q=sQuick(W,f,wRng(W.week*977+W.season));sApply(W,f,q);appAfter(f,null,q);return}
-  const tm=sTeamCfg(W,c.id,Lm,inXI?me.id:null),to=sTeamCfg(W,oppId,Lo);if(f.h===c.id)to.color=sAwayKit(tm.color,to.color);else tm.color=sAwayKit(to.color,tm.color);
+  sCtx(W,f);const tm=sTeamCfg(W,c.id,Lm,inXI?me.id:null),to=sTeamCfg(W,oppId,Lo);if(f.h===c.id)to.color=sAwayKit(tm.color,to.color);else tm.color=sAwayKit(to.color,tm.color);
   const gr=W.grudge&&W.grudge[oppId];if(gr&&gr.s===W.season){/* they read what I said: harder and dirtier */const b=CPHIL[opp.phil]||{};const pr=(opp.tac&&opp.tac.press!=null?opp.tac.press:b.press!=null?b.press:1);to.tac=Object.assign({},opp.tac||{},{press:Math.min(3,pr+1),foul:2})}
-  const meCfg=inXI?{pid:me.id,name:me.name,look:me.look,pos:sShape(c)[tm.slotsP.findIndex(p=>p&&p.id===me.id)].pos,var:me.var,foot:me.foot,wf:me.wf,stats:sStatsToday(me),num:me.num,conf:me.conf||0}:null;
+  const meCfg=inXI?{pid:me.id,name:me.name,look:me.look,pos:sShape(c)[tm.slotsP.findIndex(p=>p&&p.id===me.id)].pos,var:me.var,foot:me.foot,wf:me.wf,stats:sStatsToday(me),num:me.num,conf:me.conf||0,injK:sInjK(me)}:null;
   APP.live={f,Lm,Lo,home:f.h===c.id,oppId};sRelNorm([tm,to],meCfg);
   cmNew({seed:(Math.random()*1e9)|0,rec:true,me:meCfg,teams:[tm,to]});CAR.op={name:opp.name};
   if(!inXI)CM.meOff=3;/* on the bench: the loop turns on the whole-pitch view and fast-forward */
