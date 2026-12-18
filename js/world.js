@@ -25,6 +25,8 @@ function wNatTop(n){const N=NM_NATS[n];return 52+(N?N.infra:.5)*26}
 function wLeagueLv(n,tier){const N=NM_NATS[n];return 50+14*N.econ+12*N.infra-(tier-1)*5}
 /* a 16-man squad by position: two keepers, then outfield cover for every shape */
 const W_SQUAD=["gk","gk","df","df","df","df","cm","cm","cm","wg","wg","wg","am","fw","fw","fw"];
+/* a squad is built for the way its manager plays: a keeper and a man for every slot of the shape, then a second keeper, a cover for every slot and one more defender and midfielder. A club playing without wingers does not keep three of them on the bench */
+function wSquadFor(shape){const sh=((typeof CSHAPES!=="undefined"&&CSHAPES[shape])||(typeof CSHAPE!=="undefined"?CSHAPE:null));if(!sh)return W_SQUAD;const o=sh.map(s=>s.pos).filter(p=>p!=="gk");return["gk",...o,"gk",...o,"df","cm"].slice(0,16)}
 const W_PERS=["prof","amb","temp","loy","conf"];/* 프로의식 · 야망 · 기분 기복 · 충성심 · 자존심 */
 function wRng(seed){let x=(seed>>>0)||1;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}}
 function wPick(r,a){return a[Math.floor(r()*a.length)]}
@@ -59,7 +61,7 @@ function wNewWorld(seed,opt){opt=opt||{};const r=wRng(seed),W={v:3,seed,season:1
         Object.assign(c,{id:"c"+(ci++),nat:n,league:lid,lv:Math.round(lv*10)/10,fac:clamp((lv-50)/28,0,1),squad:[],budget:Math.round(Math.pow(Math.max(1,lv-40),2)*20)});W.clubs[c.id]=c;L.clubs.push(c.id);
         /* how many of the squad are from the country itself: the first division's share, lower divisions mostly local */
         const dom=N.dom+(1-N.dom)*.5*(tier-1);
-        W_SQUAD.forEach((pos,j)=>{const age=17+Math.floor(r()*16),pn=r()<dom?n:wForeign(r,n,lv);const p=wGenPlayer(r,W,c,pos,lv+(j<9?2:-2)+(r()-.5)*6,age,pn);c.squad.push(p.id)});
+        wSquadFor(c.shape).forEach((pos,j)=>{const age=17+Math.floor(r()*16),pn=r()<dom?n:wForeign(r,n,lv);const p=wGenPlayer(r,W,c,pos,lv+(j<7?2:-2)+(r()-.5)*6,age,pn);c.squad.push(p.id)});
         wNumbers(W,c)}
       W.fixtures.push(...wSchedule(r,L.clubs,1,lid))}}
   if(typeof cbInit==="function")cbInit(W);delete W.usedNames;return W}

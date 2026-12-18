@@ -112,7 +112,7 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   /* retirements (never me) and youth intake, so squads hold their size. The academy's boys are mostly local, and how good they can become is their country's youth development plus the club's own facilities */
   W.usedNames=new Set(ps.map(q=>q.name));
   for(const c of Object.values(W.clubs)){for(const id of c.squad.slice()){const p=W.players[id];if(W.me&&p.id===W.me.pid)continue;if(p.age>=33&&r()<(p.age-32)*.28){c.squad.splice(c.squad.indexOf(id),1);p.club=null;p.retired=W.season;sNews(W,`${p.name}(${c.short}) 은퇴`,c.id)}}
-    while(c.squad.length<16){const need=["gk","df","cm","wg","fw","df","cm","am"].find(pos=>c.squad.map(i=>W.players[i]).filter(q=>q.pos===pos).length<(pos==="gk"?2:pos==="df"?4:2))||wPick(r,["df","cm","wg","fw"]);
+    while(c.squad.length<16){const want=wSquadFor(c.shape),cnt={};for(const pos of want)cnt[pos]=(cnt[pos]||0)+1;/* the academy fills the position the manager's shape is shortest of */const need=Object.keys(cnt).map(pos=>[pos,cnt[pos]-c.squad.filter(i=>W.players[i]&&W.players[i].pos===pos).length]).sort((a,b)=>b[1]-a[1])[0][0];
       const nat=c.nat;const p=wGenPlayer(r,W,c,need,c.lv-8,16+Math.floor(r()*2),nat);p.pot=Math.round(clamp(p.pot+r()*3+(c.fac||0)*3,40,97));c.squad.push(p.id);sNews(W,`${c.short} 유스 ${p.name}(${p.age}) 1군 합류`,c.id)}
     wNumbers(W,c)}
   delete W.usedNames;
