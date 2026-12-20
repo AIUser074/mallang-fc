@@ -252,7 +252,7 @@ function appOffers(){const W=APP.W,p=W.players[W.me.pid],ovr=wOvr(p);appSetClub(
     const chip=ac?`<span class="rchip ac">유소년</span>`:role==="starter"?`<span class="rchip st">주전</span>`:`<span class="rchip bk">후보</span>`;
     return`<div class="panel offer"><div class="ohead">${appBadge(c,40)}<div style="flex:1;min-width:0"><div class="oname">${esc(c.name)}</div><div class="muted">${N.f} ${esc(L.name)}</div></div>${chip}</div>
       <div class="obody">${appOfferPitch(c,p.pos,role)}<div class="oright">${appLvTrack(c,ovr,p.id)}<div class="ofac">🏋️ ${appFacStars(c.fac)}</div></div>
-      <button class="btn main" data-sign="${i}">입단</button></div></div>`}).join("")}</div></div>`;appPaint()}
+      <button class="btn main" data-sign="${i}">입단</button></div></div>`}).join("")}</div></div>`;appPaint();window.scrollTo(0,0);if(typeof appRoot!=='undefined'&&appRoot)appRoot.scrollTop=0}
 function appSign(i){const W=APP.W,o=APP.offers[i],c=W.clubs[o.cid],p=W.players[W.me.pid];
   c.squad.push(p.id);p.club=c.id;p.academy=o.kind==="academy";const want=p.num;const taken=c.squad.map(id=>W.players[id]).find(q=>q.num===want&&q!==p);if(taken)taken.num=0;wNumbers(W,c);
   W.me.club=c.id;W.me.trust=o.kind==="academy"?.3:.45;W.me.watch=sWatchers(W);APP.draft=null;APP.offers=null;appSetClub(c);

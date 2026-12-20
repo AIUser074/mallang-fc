@@ -556,11 +556,11 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 #mfc .sqo{font-size:26px;flex:none}
 #mfc .sqmid{display:flex;align-items:center;gap:10px;font-size:12px;margin:6px 0 4px}#mfc .sqmid .pot{color:#ffd23f;letter-spacing:-1px}#mfc .sqmid .sqga{margin-left:auto}
 #mfc .sqbar{height:5px;border-radius:3px;background:#0005;overflow:hidden}#mfc .sqbar i{display:block;height:100%}
-#mfc .sqbot{display:flex;gap:10px;align-items:center;font-size:12px;margin-top:6px;opacity:.85}#mfc .sqbot .btn.sm{margin-left:auto;padding:2px 10px}
+#mfc .sqbot{display:flex;gap:10px;align-items:center;font-size:12px;margin-top:6px;opacity:.85}#mfc .sqbot>span[data-tip]{white-space:nowrap}#mfc .sqbot .btn.sm{margin-left:auto;padding:2px 10px}
 @media(max-width:640px){#mfc .sqsorts button span{display:none}#mfc .sqgrid{grid-template-columns:1fr}}`;document.head.appendChild(st)}
 
 /* ===== v99: market — scouting all season, shortlist, window clock ===== */
-function mgMarketCand(W,c,fp,win){const cand=[];for(const p of Object.values(W.players)){if(!p.club||p.club===c.id||(fp!=="all"&&p.pos!==fp))continue;if(W.me.pid===p.id)continue;const conf=sScoutConf(W,c,p);if(conf<.12)continue;const per=sPerceived(W,c,p);if(per<c.lv-10)continue;const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),cost=fee+cbSal(p,c,W)*.5,bud=Math.max(1,c.budget||0);if(cost>bud*2.5)continue;cand.push({p,per,ok:cost<=bud})}cand.sort((a,b)=>(b.ok-a.ok)||b.per-a.per);return cand.slice(0,40)}
+function mgMarketCand(W,c,fp,win){const cand=[];for(const p of Object.values(W.players)){if(!p.club||p.club===c.id||(fp!=="all"&&p.pos!==fp))continue;if(W.me.pid===p.id)continue;const conf=sScoutConf(W,c,p);if(conf<.12)continue;const per=sPerceived(W,c,p);if(per<c.lv-10)continue;const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),cost=fee+cbSal(p,c,W)*.5,bud=Math.max(1,c.budget||0);if(cost>bud*2.5)continue;cand.push({p,per,ok:cost<=bud,sure:per-(1-Math.min(1,conf))*8-(1-sAdaptStart(p,c))*3})}cand.sort((a,b)=>(b.ok-a.ok)||b.sure-a.sure);return cand.slice(0,40)}
 function mgrMarket(){APP.tab="market";const W=APP.W,c=mgClub(),win=mgWin(W),fp=APP.mpos||"all",view=APP.mview||"find";W.me.short=W.me.short||[];const sq=W.me.scoutQ||[];
   const weeks=18,track=Array.from({length:weeks},(_,i)=>{const w=i+1,open=w<=2||w===10||w===11;return`<i class="${open?"op":""} ${w===W.week?"now":""}" data-tip="${w}주"></i>`}).join("");
   const nextOpen=W.week<10?10-W.week:weeks+1-W.week;

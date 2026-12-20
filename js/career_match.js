@@ -100,7 +100,7 @@ const cFlat=v=>{const st={};for(const [k] of CSTATS)st[k]=v;return st};
 // colours: how far apart two kits look (weighted RGB), a contrasting headband, keepers unlike both teams
 function cHex(c){const h=c.replace("#","");return[0,2,4].map(i=>parseInt(h.substr(i,2),16))}
 function cColDist(a,b){const x=cHex(a),y=cHex(b),r=(x[0]+y[0])/2,dr=x[0]-y[0],dg=x[1]-y[1],db=x[2]-y[2];return Math.sqrt((2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db)}
-function cTxt(c){const [r,g,b]=cHex(c);return(r*.3+g*.59+b*.11)<70?"#c9c9da":c}
+function cTxt(c){const [r,g,b]=cHex(c),l=r*.3+g*.59+b*.11;if(l>=150)return c;const t=(150-l)/(255-l),m=v=>Math.round(v+(255-v)*t);return`rgb(${m(r)},${m(g)},${m(b)})`}
 function cBand(c){const [r,g,b]=cHex(c);return(r*.3+g*.59+b*.11)>200?"#2b2240":"#ffffff"}
 const C_GK=["#2b2b3a","#2ce0c0","#ff8c1a","#f4f4f8","#9aa0b4","#c8f03c"];
 function cGkCol(teams,t){const used=teams.map(x=>x.color);const sc=c=>Math.min(...used.map(u=>cColDist(c,u)),cColDist(c,"#4fb15a"));const order=C_GK.slice().sort((a,b)=>sc(b)-sc(a));return order[t]}

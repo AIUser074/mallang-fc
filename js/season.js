@@ -167,10 +167,12 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   W.season++;W.week=1;W.seasonOver=false;W.fixtures=[];for(const l of W.leagues)W.fixtures.push(...wSchedule(r,l.clubs,W.season,l.id));if(typeof cbSeasonStart==="function")cbSeasonStart(W);sWindow(W,"여름");if(W.me)W.me.watch=sWatchers(W);return sum}
 /* ---- the first contract: clubs in his own country at his level offer a first-team place; the biggest club there that would take him offers its academy. A country with no club near his level: the nearest ones in his region */
 /* where a player would stand at a club: how many places his position has in its shape, and how many there are better than him */
+/* the same pick the manager will make on matchday (form, his view of youth, my standing), with me in the squad */
+function sWouldStart(W,c,p,trust){const had=c.squad.includes(p.id);if(!had)c.squad.push(p.id);let r=false;try{const L=sPickXI(W,c.id,{lite:1,me:{pid:p.id,trust}});r=[L.gk,...L.slots].some(q=>q&&q.id===p.id)}finally{if(!had)c.squad.splice(c.squad.indexOf(p.id),1)}return r}
 function sRoleAt(W,c,p){const sl=p.pos==="gk"?1:sShape(c).filter(x=>x.pos===p.pos).length;if(!sl)return{slots:0,rank:99,role:"none"};const o=wOvr(p),rank=c.squad.map(id=>W.players[id]).filter(q=>q!==p&&q.pos===p.pos&&wOvr(q)>o).length;return{slots:sl,rank,role:rank<sl?"starter":rank<sl+1?"backup":"reserve"}}
 function sStartOffers(W,p){const ovr=wOvr(p),home=NM_NATS[p.nat]&&!NM_NATS[p.nat].hide?p.nat:"KR",cl=Object.values(W.clubs),out=[];
   /* a first-team offer only comes from a club whose shape has his position and where he would start or be the first man in: no club offers a place it cannot use */
-  const fits=c=>sRoleAt(W,c,p).role==="starter";
+  const fits=c=>sRoleAt(W,c,p).role==="starter"&&sWouldStart(W,c,p,.45);
   let first=cl.filter(c=>c.nat===home&&Math.abs(ovr-c.lv)<=8&&fits(c));if(first.length<2)first=first.concat(cl.filter(c=>c.nat!==home&&Math.abs(ovr-c.lv)<=8&&wProx(c.nat,home)>=.5&&fits(c)));
   first.sort((a,b)=>b.lv-a.lv);const pick=[];if(first.length){pick.push(first[0]);if(first.length>2)pick.push(first[Math.floor(first.length/2)]);if(first.length>1)pick.push(first[first.length-1])}
   for(const c of pick)out.push({cid:c.id,kind:"first",role:sRoleAt(W,c,p).role});

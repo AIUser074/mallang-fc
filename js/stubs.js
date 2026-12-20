@@ -8,3 +8,5 @@ function toast(){}
 function charEditor(){return document.createElement("div")}
 function hostAddBot(){}
 function renderSettings(){}
+/* Esc outside a match: step back out of the profile screen (the lobby's own Esc handler is not here) */
+function uiEscape(){const E=typeof document!=="undefined"&&document.getElementById("pf");if(E&&!E.hidden&&typeof pfBack==="function"){pfBack();return true}return false}

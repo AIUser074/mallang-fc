@@ -92,6 +92,8 @@ const carCol=v=>v>=75?"#2fbf62":v>=65?"#9ccc3a":v>=55?"#ffc02e":v>=45?"#ff9440":
 #career .grow{background:#e9ffe9;border:3px solid #000;border-radius:14px;padding:8px 12px;margin-top:10px}
 #carHud{position:absolute;inset:0;pointer-events:none;z-index:7}
 #carHud[hidden]{display:none}
+.cmrot .wrap{position:fixed!important;left:0;top:0;width:100vh;height:100vw;width:100dvh;height:100dvw;max-width:none!important;max-height:none!important;margin:0!important;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);z-index:20}
+.cmrot .rotate{display:none!important}
 #carHud .cx{pointer-events:auto;position:absolute;left:50%;transform:translateX(-50%);bottom:8px;font:14px Jua,sans-serif;background:rgba(18,13,34,.75);color:#fff;border:2px solid #000;border-radius:12px;padding:5px 12px;cursor:pointer;display:none}
 .touch #carHud .cx{display:block;top:14%;bottom:auto;left:max(12px,3%);transform:none}
 #carHud .pad{display:none}
@@ -276,9 +278,11 @@ addEventListener("blur",()=>{if(CAR.match&&!CAR.paused)carSetPause(true)});
 
 /* ---------- touch pad ---------- */
 {const joy=carHud.querySelector(".joy"),ring=joy.querySelector(".ring"),knob=joy.querySelector(".knob");let jid=null,ox=0,oy=0;
-  const set=(x,y)=>{const dx=x-ox,dy=y-oy,l=Math.hypot(dx,dy),R=55,k=Math.min(1,l/R);const nx=l?dx/l:0,ny=l?dy/l:0;knob.style.left=ox-joy.getBoundingClientRect().left+nx*k*R+"px";knob.style.top=oy-joy.getBoundingClientRect().top+ny*k*R+"px";
+  /* portrait phones: the stage is turned 90° (cmrot), so screen points go into the stage's own axes */
+  const loc=(x,y)=>document.documentElement.classList.contains("cmrot")?{x:y,y:innerWidth-x}:{x,y},jo=()=>{const r=joy.getBoundingClientRect();return document.documentElement.classList.contains("cmrot")?{x:r.top,y:innerWidth-r.right}:{x:r.left,y:r.top}};
+  const set=(x0,y0)=>{const q=loc(x0,y0),x=q.x,y=q.y,dx=x-ox,dy=y-oy,l=Math.hypot(dx,dy),R=55,k=Math.min(1,l/R);const nx=l?dx/l:0,ny=l?dy/l:0,o=jo();knob.style.left=ox-o.x+nx*k*R+"px";knob.style.top=oy-o.y+ny*k*R+"px";
     if(k<.18){CK.jx=CK.jy=CK.jm=0}else{CK.jx=nx;CK.jy=ny;CK.jm=k}};
-  joy.addEventListener("pointerdown",e=>{e.preventDefault();jid=e.pointerId;joy.setPointerCapture(jid);ox=e.clientX;oy=e.clientY;const r=joy.getBoundingClientRect();ring.style.left=knob.style.left=ox-r.left+"px";ring.style.top=knob.style.top=oy-r.top+"px";ring.style.display=knob.style.display="block";set(ox,oy)});
+  joy.addEventListener("pointerdown",e=>{e.preventDefault();jid=e.pointerId;joy.setPointerCapture(jid);const q=loc(e.clientX,e.clientY);ox=q.x;oy=q.y;const r=jo();ring.style.left=knob.style.left=ox-r.x+"px";ring.style.top=knob.style.top=oy-r.y+"px";ring.style.display=knob.style.display="block";set(e.clientX,e.clientY)});
   joy.addEventListener("pointermove",e=>{if(e.pointerId===jid)set(e.clientX,e.clientY)});
   const end=e=>{if(e.pointerId!==jid)return;jid=null;CK.jx=CK.jy=CK.jm=0;ring.style.display=knob.style.display="none"};joy.addEventListener("pointerup",end);joy.addEventListener("pointercancel",end);
   for(const b of carHud.querySelectorAll(".bt")){const k=b.dataset.k;
@@ -290,3 +294,7 @@ addEventListener("blur",()=>{if(CAR.match&&!CAR.paused)carSetPause(true)});
   const lb=document.createElement("span");lb.className="lbl";lb.textContent=" 커리어";b.appendChild(lb);b.style.background="#3fd16a";
   b.addEventListener("click",()=>carOpen());tools.insertBefore(b,tools.firstChild)}}
 carRoot.addEventListener("change",e=>{const t=e.target;if(t&&t.matches&&t.matches("[data-test]")){CAR_TEST=t.checked;try{localStorage.setItem("kk-car-test",CAR_TEST?"1":"0")}catch(_){}}});
+
+/* phone held upright during a match: turn the pitch sideways instead of shrinking it */
+function carRot(){const on=!!(CAR.match&&innerHeight>innerWidth*1.05&&document.documentElement.classList.contains("touch"));if(document.documentElement.classList.contains("cmrot")!==on){document.documentElement.classList.toggle("cmrot",on);if(typeof fitCanvas==="function")setTimeout(fitCanvas,50)}}
+addEventListener("resize",carRot);setInterval(carRot,400);
