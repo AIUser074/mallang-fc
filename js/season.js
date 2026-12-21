@@ -106,7 +106,7 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
   if(res.inj)for(const [pid,wk] of res.inj){const p=W.players[pid];if(p){p.inj=Math.max(p.inj||0,wk);sNews(W,`${p.name} 부상 · ${wk}주 결장`,p.club)}}}
 /* how much a man expects to play: 2 key man, 1 regular, 0 squad player (his rank at his position in the club) */
 function sExpectRole(W,p){const c=W.clubs[p.club];if(!c)return 0;const same=c.squad.map(id=>W.players[id]).filter(q=>q.pos===p.pos).sort((a,b)=>wOvr(b)-wOvr(a));const k=same.indexOf(p);const slots=sShape(c).filter(s=>s.pos===p.pos).length+(p.pos==="gk"?1:0);return k<Math.max(1,slots-1)?2:k<slots?1:0}
-function sNews(W,text,cid){/* the news that reaches us: our league and our own club (the rest of the world is quiet unless it is about us) */const my=W.me&&wMyClub(W);if(cid&&my&&W.clubs[cid]&&W.clubs[cid].league!==my.league&&!(W.me&&W.players[W.me.pid]&&text.includes(W.players[W.me.pid].name)))return;W.news.unshift({s:W.season,wk:W.week,text,cid:cid||null});if(W.news.length>80)W.news.length=80}
+function sNews(W,text,cid){/* the news that reaches us: our league and our own club (the rest of the world is quiet unless it is about us) */const my=W.me&&wMyClub(W);if(cid&&my&&W.clubs[cid]&&W.clubs[cid].league!==my.league&&!(W.me&&W.players[W.me.pid]&&text.includes(W.players[W.me.pid].name)))return;W.news.unshift({s:W.season,wk:(typeof sRd==="function"?Math.min(sRd(W),18):W.week),text,cid:cid||null});if(W.news.length>80)W.news.length=80}
 function sPlayOthers(W){if(typeof mlApplyReady==="function")mlApplyReady(W);const r=wRng((W.seed|0)+W.season*7919+W.week*131);for(const f of W.fixtures)if(f.wk===W.week&&!f.g){/* our own match is normally played by now; if it somehow was not, it still gets a result */const q=sQuick(W,f,r);sApply(W,f,q)}}
 /* growth, once a week, the same rule for everyone: age, playing time, character, distance to his ceiling */
 /* how far a player's overall moves for one unit of growth spread over his position's stats, scaled to an average outfielder (0.9 overall per unit) */
@@ -229,7 +229,7 @@ function sWatchers(W){const p=W.players[W.me.pid],mine=wMyClub(W);if(!p||!mine)r
   return out.sort((a,b)=>W.clubs[b.cid].lv-W.clubs[a.cid].lv).slice(0,5)}
 
 /* ---- 기록실: my career as a chronicle (debut, first goal, moves, seasons, awards, nicknames) ---- */
-function sChron(W,text,ico){if(!W.me)return;(W.me.chron=W.me.chron||[]).push({s:W.season,wk:W.week,text,ico:ico||"•"});if(W.me.chron.length>300)W.me.chron.shift()}
+function sChron(W,text,ico){if(!W.me)return;(W.me.chron=W.me.chron||[]).push({s:W.season,wk:(typeof sRd==="function"?Math.min(sRd(W),18):W.week),text,ico:ico||"•"});if(W.me.chron.length>300)W.me.chron.shift()}
 /* a nickname earns itself from the season's pattern, and only the strongest one sticks */
 function sNickname(W,me,st){const L=[];const lg=st.late||0,g=me.s.goals,a=me.s.ast,r=me.s.apps?me.s.rsum/me.s.apps:0,c=wMyClub(W);
   if(lg>=3&&lg>=g*.5)L.push(["막판의 사나이",lg*2]);if(g>=10)L.push(["골 기계",g]);if(a>=8)L.push(["도우미",a*1.2]);if(me.s.apps>=8&&r>=7.4)L.push(["에이스",(r-7)*20]);if(c&&c.nat!==me.nat&&me.s.apps>=8)L.push([`${NM_NATS[c.nat].n}의 ${NM_NATS[me.nat].n}인`,6]);if((st.subGoals||0)>=3)L.push(["슈퍼 서브",st.subGoals*2.5]);

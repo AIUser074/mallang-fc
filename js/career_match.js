@@ -107,7 +107,7 @@ function cGkCol(teams,t){const used=teams.map(x=>x.color);const sc=c=>Math.min(.
 const cU=(t,x)=>t===0?(x-CFD.X0)/CFD.L:(CFD.X1-x)/CFD.L,cX=(t,u)=>t===0?CFD.X0+u*CFD.L:CFD.X1-u*CFD.L;
 const cSg=t=>t===0?1:-1,cGX=t=>t===0?CFD.X1:CFD.X0,cOX=t=>t===0?CFD.X0:CFD.X1; // attack direction, goal I attack, goal I defend
 const cDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function cmNew(o){const rnd=cRng(o.seed||Date.now());
+function cmNew(o){const rnd=cRng(o.seed||Date.now());/* a wet pitch: the ball skids on, rolling resistance ~1.1 m/s² instead of 1.4 - the same physics feeds every judgement */GA=o.wet?44:56;GC=Math.sqrt(GK/GA);GW=Math.sqrt(GA*GK);
   const M={rec:!!o.rec,log:[],smp:[],open:null,rnd,clock:0,score:[0,0],phase:"ko",rs:null,ps:[],t:0,half:1,msg:null,ev:[],
     ball:{x:CFD.MX,y:CFD.GC,z:0,vx:0,vy:0,vz:0,own:null,last:null,lastT:-1,rk:false,spin:0},
     teams:o.teams.map((tm,i)=>({i,name:tm.name,color:tm.color,band:cBand(tm.color),phil:tm.phil,tac:cTacFix(Object.assign({},CTAC_DEF,CPHIL[tm.phil]||CPHIL.pulse,tm.tac||{})),gk:null})),
@@ -317,7 +317,7 @@ function cmRestartTick(dt){const M=CM,rs=M.rs,B=M.ball,tk=rs.taker;
     // opponents give 80 px of room
     for(const p of M.ps){if(p.t===rs.t||p.gk)continue;const d=cDist(p,B);if(d<90){p.x=B.x+(p.x-B.x)/(d||1)*90;p.y=B.y+(p.y-B.y)/(d||1)*90}}
     const wait=M.clock-rs.readyT,ws=rs.type!=="pk"&&rs.type!=="ko"&&cWaste(rs.t);let lim=rs.type==="ko"?.6:.45+M.rnd()*.35;if(rs.type==="gk"&&(M.teams[rs.t].tac.gkd|0)===1)lim=.2;if(ws){lim=Math.max(lim,3+(rs.t0%1)*1.2);if(!rs.wb&&wait>3.6){rs.wb=1;if(M_r()<.2&&!tk.gk)cmBook(tk,"시간 지연")}}
-    if(!tk.human&&wait>lim&&!(rs.wl&&!rs.wok&&wait<2.5))cmAIRestart(tk,rs);else if(tk.human&&wait>3.5)cmAIRestart(tk,rs)}}
+    if(!tk.human&&wait>lim&&!(rs.wl&&!rs.wok&&wait<2.5))cmAIRestart(tk,rs);else if(tk.human&&wait>(cmSetAim(tk)?6:3.5))cmAIRestart(tk,rs)}}
 /* direct free kick. The wall: opponents must stand 5 yards off (FA mini-soccer); the end man lines up ball-near post and the others
    stack inward until about half the goal is hidden. The keeper takes the half the wall leaves open. */
 function cmFKWall(rs){const M=CM,t=rs.t,gx=cGX(t),dx=gx-rs.x,dy=CFD.GC-rs.y,dist=Math.hypot(dx,dy);if(!(typeof CM_FKW==="undefined"||CM_FKW)||dist>960||dist<200||Math.abs(rs.y-CFD.GC)>Math.abs(dx)*.9)return null;
@@ -1465,6 +1465,9 @@ function cmThroughPlan(p,pw,dir){const M=CM,B=M.ball,d=dir||cmAim(p);
   const D=200+pw*400;const tg=cIn(B.x+d.x*D,B.y+d.y*D);return{x:tg.x,y:tg.y,k:"t",v0:clamp(cDist(B,tg)*1.45,560,1700),q:null,snap:0}}
 const cThPow=h=>clamp(h/1,.06,1);
 // a button press, in context (ball / defending / teammate on the ball / loose)
+/* a penalty or a shot from a free kick taken by me: a mark sweeps the goal mouth, slower for a calm taker; D strikes at where it is (the usual power meter and error still apply) */
+function cmSetAim(p){const M=CM;if(M.phase!=="restart"||!M.rs||M.rs.taker!==p||!M.rs.ready||!p.human)return null;const ty=M.rs.type;if(ty!=="pk"&&!(ty==="fk"&&Math.hypot(cGX(p.t)-M.ball.x,CFD.GC-M.ball.y)<960))return null;
+  if(typeof CK!=="undefined"&&CK.hold&&CK.hold.d>0&&M.aimY!=null)return{x:cGX(p.t),y:M.aimY};/* the mark stops while the power is being built */const per=2.2-1.1*clamp((p.st.com||60)/100,0,1),ph=(M.clock-M.rs.readyT)/per*Math.PI*2,y=CFD.GC+Math.sin(ph)*(CFD.GH/2+18);M.aimY=y;return{x:cGX(p.t),y}}
 function cmHumanAct(p,a,hold,oneTouch){const M=CM,B=M.ball,sg=cSg(p.t);if(p.red)return;
   if(M.phase!=="play"&&!(M.phase==="restart"&&M.rs.taker===p&&M.rs.ready))return;
   const restart=M.phase==="restart"?M.rs.type:null;
@@ -1473,7 +1476,7 @@ function cmHumanAct(p,a,hold,oneTouch){const M=CM,B=M.ball,sg=cSg(p.t);if(p.red)
       else{const d=cmAim(p),r=a==="w"?560:380;const tg=cIn(B.x+d.x*r,B.y+d.y*r);cmPassTo(p,tg.x,tg.y,a==="w"?"t":"g")}if(oneTouch)popup(p.x,p.y-90,"원터치!","#7be07a");return}
     if(a==="a"&&cInCrossZone(p.t,p.x,p.y)){const cr=cmCrossPlan(p);if(cr){cmCross(p,cr.x,cr.y,cr.q);return}const sp=cmBoxSpots(p.t,p.y)[2];cmCross(p,sp.x,sp.y,null);return}
     if(a==="a"){const q=cmHumanTarget(p,.2);if(q){let tg={x:q.x,y:q.y};for(let i=0;i<3;i++){const T=.55+cDist(B,tg)/1600+.12;tg=cIn(q.x+q.vx*T*.9,q.y+q.vy*T*.9)}cmPassTo(p,tg.x,tg.y,"l",q)}else{const d=cmAim(p);const tg=cIn(B.x+d.x*480,B.y+d.y*480);cmPassTo(p,tg.x,tg.y,"l")}return}
-    if(a==="d"){if(restart==="ki"||restart==="ck"||restart==="gk")return;const pw=oneTouch?.75:clamp(hold/.9,.12,1),perfect=!oneTouch&&pw>=cmGreen(p)[0]&&pw<=cmGreen(p)[1];cmShoot(p,cmAim(p),pw,perfect);if(oneTouch)popup(p.x,p.y-90,"원터치!","#7be07a");return}
+    if(a==="d"){if(restart==="ki"||restart==="ck"||restart==="gk")return;const pw=oneTouch?.75:clamp(hold/.9,.12,1),perfect=!oneTouch&&pw>=cmGreen(p)[0]&&pw<=cmGreen(p)[1];{const sa=cmSetAim(p);cmShoot(p,sa?cmNorm({x:sa.x-M.ball.x,y:sa.y-M.ball.y}):cmAim(p),pw,perfect)}if(oneTouch)popup(p.x,p.y-90,"원터치!","#7be07a");return}
     return}
   // header: ball in the air right next to me
   if(!B.own&&B.z>20&&B.z<90&&cDist(p,B)<44&&(a==="s"||a==="d")){if(B.z>30){p.jmp=M.clock-.15;p.jmpH=26+cS(p.st.hea)*30}const d=a==="d"?cmNorm({x:cGX(p.t)-B.x,y:CFD.GC+(M_r()-.5)*200-B.y}):cmAim(p),v=(a==="d"?900:600)*(.7+p.st.hea/300);B.own=null;cmRelease(p,d.x*v,d.y*v,60,a==="d"?"s":"g");popup(p.x,p.y-90,"헤딩!","#fff");return}
@@ -1548,6 +1551,7 @@ function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
   if(me&&cU(me.t,me.x)>.6){const defs=M.ps.filter(q=>q.t!==me.t).map(q=>cU(me.t,q.x)).sort((a,c)=>c-a),u=Math.max(defs[1]||0,2/3),x=cX(me.t,u);ctx.save();ctx.strokeStyle="rgba(255,90,110,.75)";ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(x,CFD.Y0);ctx.lineTo(x,CFD.Y1);ctx.stroke();ctx.restore()}
   const list=M.ps.filter(p=>!p.red).map(p=>({k:p.y,p}));list.push({k:B.y+(B.own&&B.own.dir.y>-.35?12:0),b:1});list.sort((a,c)=>a.k-c.k);
   for(const it of list){if(it.b)cmDrawBall(B);else cmDrawPlayer(it.p,t)}
+  if(me&&!M.watch){const sa=cmSetAim(me);if(sa){ctx.save();ctx.strokeStyle="rgba(255,210,63,.35)";ctx.lineWidth=3;ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(sa.x,sa.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#ffd23f";ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.beginPath();ctx.arc(sa.x,sa.y,14,0,7);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(sa.x,sa.y,5,0,7);ctx.fillStyle="#000";ctx.fill();ctx.restore()}}
   for(const p of M.ps)if(!p.red)cmDrawLeg(p);
   for(const p of M.ps)if(!p.red)cmDrawLabel(p);
   cmDrawGoalsTop();
@@ -1586,7 +1590,7 @@ function cmHUD(t){const M=CM,me=M.me;ctx.textAlign="center";
   if(M.msg&&M.clock-M.msg.t<(M.msg.sub?2.6:1.6)){bigText(M.msg.text,H/2-80,"#fff",Math.min(52,W*1.6/Math.max(6,M.msg.text.length)));if(M.msg.sub)bigText(M.msg.sub,H/2-28,M.msg.sub.startsWith("🟥")?"#ff6b6b":"#ffd23f",Math.min(30,W*1.5/M.msg.sub.length))}
   cmSubBoard();
   if(M.phase==="goal"){bigText(`⚽ 골!! ${M.goalBy?M.goalBy.name:"자책골"}`,H/2-30,M.teams[M.goalTeam].color,58)}
-  if(M.phase==="restart"&&M.rs.taker===me&&M.rs.ready){const left=Math.max(0,3.5-(M.clock-M.rs.readyT));outlined(ctx,`${RS_NAME[M.rs.type]} · S 패스  W 스루  A 띄우기${M.rs.type==="fk"||M.rs.type==="pk"?"  D 슛":""}  (${left.toFixed(1)})`,W/2,H-90,"#fff",22,FONT_B,5)}
+  if(M.phase==="restart"&&M.rs.taker===me&&M.rs.ready){const left=Math.max(0,(cmSetAim(me)?6:3.5)-(M.clock-M.rs.readyT));outlined(ctx,`${RS_NAME[M.rs.type]} · S 패스  W 스루  A 띄우기${M.rs.type==="fk"||M.rs.type==="pk"?"  D 슛":""}  (${left.toFixed(1)})`,W/2,H-90,"#fff",22,FONT_B,5)}
   const hint=!me?"":M.ball.own===me?"S 패스 · W 꾹 스루(+A 로빙) · A 띄우기 · D 꾹 슛 · Q+방향 제치기 · E 질주":M.ball.own&&M.ball.own.t!==me.t?"S 태클 (가까우면 발 태클 · 달리며 멀면 슬라이딩) · A 꾹 따라붙기 · E 질주":M.ball.own?"S 패스 요청 · W 침투 요청 · E 질주":"공에 닿으면 내 공 · 도착 직전 S/D = 원터치";
   if(!CAR_TOUCH){ctx.fillStyle="rgba(18,13,34,.8)";ctx.font=`16px ${FONT_B}`;const w=ctx.measureText(hint).width+36;roundRect(ctx,W/2-w/2,H-44,w,32,12);ctx.fill();ctx.fillStyle="#f4eefc";ctx.fillText(hint,W/2,H-22)}}
 function cmMini(){const M=CM,mw=220,s=mw/CFD.WW,mh=CFD.WH*s,x0=W-mw-16,y0=16;ctx.fillStyle="#000";roundRect(ctx,x0-4,y0-4,mw+8,mh+8,10);ctx.fill();ctx.fillStyle="#3f9a4b";roundRect(ctx,x0,y0,mw,mh,7);ctx.fill();
