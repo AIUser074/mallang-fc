@@ -51,11 +51,11 @@ function faSign(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p||p.club||!c
     {tone:"취소",t:"다시 생각해보죠",go:()=>null}]}})}
 function faLoan(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p||!c)return;const from=W.clubs[p.club];if(!faLoanOK(W,c,p)||!mgWin(W))return;const cost=faLoanCost(W,p,c);
   if(c.squad.length>=20){APP.note="✖ 선수단 20명";return mgrMarket()}if(cost>(c.budget||0)){APP.note="💰 부족";return mgrMarket()}
-  const go=promise=>{from.squad=from.squad.filter(id=>id!==p.id);c.squad.push(p.id);p.club=c.id;p.loan={from:from.id,s:W.season};p.adapt=sAdaptStart(p,c);if(promise)p.promise={role:"starter",s:W.season};
+  const go=promise=>{from.squad=from.squad.filter(id=>id!==p.id);c.squad.push(p.id);p.club=c.id;p.loan={from:from.id,s:W.season,prom:promise?1:0};p.adapt=sAdaptStart(p,c);if(promise)p.promise={role:"starter",s:W.season};
     c.budget=Math.max(0,(c.budget||0)-cost);if(c.cash!=null)c.cash-=cost;from.cash=(from.cash||0)+faLoanFee(p);wNumbers(W,c);wNumbers(W,from);if(from.squad.length<16){const q=wGenPlayer(wRng(W.week*7+W.season),W,from,p.pos,from.lv-4,17,from.nat);from.squad.push(q.id);wNumbers(W,from)}
     W.me.xi=null;sChron(W,`임대 영입: ${p.name} (${from.name})`,"🔁");sNews(W,`${p.name} ${from.short} → ${c.name} 임대`,c.id);return{who:"R",text:"잘 키워서 돌려보내 주세요.",chips:[`🔁 ${p.name}`,`🏷️ ${sMoney(faLoanFee(p))}`,`💵 ½`],next:null}};
   scShow({bg:"office",L:mgMe(),R:mgDir(from),onClose:()=>{wSave(W);mgrMarket()},node:{who:"R",text:`${p.name}요? 경기만 뛰게 해준다면 보내드리죠.`,chips:[`🏷️ ${sMoney(faLoanFee(p))}`,`💵 ${sMoney(Math.round(cbSal(p,c,W)*.5))}`,`📅 시즌 끝까지`],opts:[
-    {tone:"약속",t:"주전으로 쓰겠습니다",go:()=>go(true)},
+    {tone:"약속",t:"주전으로 쓰겠습니다",go:()=>typeof trDoubt==="function"&&trDoubt(W,p)?{who:"R",text:"감독님 약속은 좀… 소문이 있어서요.",chips:["💔 신뢰 부족"],next:null}:go(true)},
     {tone:"로테이션",t:"기회는 주겠습니다",go:()=>pfHash(p.id+"ln"+W.season)<.55?go(false):{who:"R",text:"그럼 곤란합니다.",chips:["✖ 결렬"],next:null}},
     {tone:"취소",t:"다음에 하죠",go:()=>null}]}})}
 function faRange(W,p){const o=wOvr(p);return W.known&&W.known[p.id]?String(o):`${o-3}~${o+3}`}
