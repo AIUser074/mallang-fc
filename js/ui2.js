@@ -33,6 +33,13 @@
 #mfc .board .foot{border-top:0;background:rgba(255,255,255,.03)}
 #mfc .tbtn{border:0;background:rgba(238,243,236,.06);transition:background .15s,transform .15s}
 #mfc .tbtn:hover{background:rgba(238,243,236,.11)}
+ #mfc .trn .tfx{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#mfc .trn .tfx.int{margin-top:8px}
+#mfc .trn .tchip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;background:rgba(238,243,236,.06);color:var(--chalk2)}
+#mfc .trn .tchip i{width:7px;height:7px;border-radius:50%}
+#mfc .trn .tchip.up{background:rgba(255,210,63,.12);color:#f4f7ef}#mfc .trn .tchip.up b:last-child{color:#ffd23f;font-size:10px;letter-spacing:-2px}
+#mfc .trn .tchip.all b,#mfc .trn .tchip.rest{color:var(--chalk3)}#mfc .trn .tchip.all{color:#f4f7ef}
+#mfc .trn .tchip.good{color:var(--win)}#mfc .trn .tchip.bad{color:var(--loss)}
  /* training: seven focus tiles in one row, the load as one segmented bar */
 #mfc .trn .tfoc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 #mfc .trn .tfoc .tbtn{min-width:0;padding:10px 2px 8px;border-radius:12px}
@@ -141,5 +148,12 @@ function uiTitleRun(){const cv=document.getElementById("ttlcv");if(!cv)return;co
 {const _h=window.appHome;if(typeof _h==="function"){appHome=function(){uiTitleStop();return _h.apply(this,arguments)}}}
 
 /* training panel: same buttons, same data attributes, laid out as a strip and a segmented bar */
-if(typeof appTrainHTML==="function")appTrainHTML=function(W){const f=W.me.focus||"bal",n=W.me.int??1;return`<div class="panel trn"><h2>훈련</h2><div class="tfoc">${Object.entries(S_TRAIN).map(([k,t])=>`<button class="tbtn ${f===k?"on":""}" data-train="${k}" data-tip="${esc(t.n)}"><span>${t.ico}</span><small>${esc(t.n)}</small></button>`).join("")}</div>
-  <div class="tint">${S_INT.map((t,i)=>`<button class="tbtn sm ${n===i?"on":""}" data-tint="${i}"><span>${t.ico}</span><small>${esc(t.n)}</small></button>`).join("")}</div>${appPpmHTML(W)}</div>`};
+if(typeof appTrainHTML==="function")appTrainHTML=function(W){const f=W.me.focus||"bal",n=W.me.int??1;return`<div class="panel trn"><h2>훈련</h2><div class="tfoc">${Object.entries(S_TRAIN).map(([k,t])=>`<button class="tbtn ${f===k?"on":""}" data-train="${k}" data-tip="${esc(t.k.length?t.k.map(x=>UI_SN[x]||x).join(" · "):"전 능력치")}"><span>${t.ico}</span><small>${esc(t.n)}</small></button>`).join("")}</div>
+  ${uiTrainFx(W,f)}<div class="tint">${S_INT.map((t,i)=>`<button class="tbtn sm ${n===i?"on":""}" data-tint="${i}"><span>${t.ico}</span><small>${esc(t.n)}</small></button>`).join("")}</div>${uiIntFx(S_INT[n])}${appPpmHTML(W)}</div>`};
+/* what the pick does: the abilities it grows, with where they are now; the rest grow at half speed */
+const UI_SN=Object.fromEntries(CSTATS);
+function uiTrainFx(W,f){const p=W.players[W.me.pid],F=S_TRAIN[f];if(!p)return"";
+  if(p.pos==="gk")return`<div class="tfx"><span class="tchip">🧤 GK</span></div>`;
+  if(!F||!F.k.length)return`<div class="tfx"><span class="tchip all">⚖️ 전 능력치 <b>▲</b></span></div>`;
+  return`<div class="tfx">${F.k.map(k=>{const v=Math.round(p.st[k]||0);return`<span class="tchip up"><i style="background:${appStatCol(v)}"></i>${esc(UI_SN[k]||k)} <b class="num">${v}</b><b>▲▲</b></span>`}).join("")}<span class="tchip rest">나머지 ▲</span></div>`}
+function uiIntFx(I){return`<div class="tfx int"><span class="tchip">📈 ×${I.g}</span><span class="tchip ${I.fit<0?"bad":I.fit>0?"good":""}">🔋 ${I.fit>0?"+":""}${Math.round(I.fit*100)}</span>${I.inj?`<span class="tchip bad">🩹 ${(I.inj*100).toFixed(1)}%</span>`:""}</div>`}
