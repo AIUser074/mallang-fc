@@ -443,7 +443,7 @@ function appCardAnswer(i,j){const W=APP.W,cd=W.cards[i],o=cd.opts[j],me=W.player
   else msg="회피 · 기자가 다음에 또 물어볼 거야";
   W.quotes.push({pid:me.id,s:W.season,wk:W.week,text:o.text,kind:o.k});W.cards[i]={type:"info",k:cd.where,text:msg};wSave(W);appHome()}
 /* ---------- season end ---------- */
-function appSeasonEnd(){const W=APP.W,T=wTable(W,sMyLeague(W)),c=wMyClub(W),me=W.players[W.me.pid],pos=T.findIndex(t=>t.id===c.id)+1,ps=Object.values(W.players).filter(p=>p.club);
+function appSeasonEnd(){const W=APP.W,T=wTable(W,sMyLeague(W)),c=wMyClub(W),me=W.players[W.me.pid],pos=T.findIndex(t=>t.id===c.id)+1,inL=new Set(wLeague(W,sMyLeague(W)).clubs),ps=Object.values(W.players).filter(p=>p.club&&inL.has(p.club));/* the awards of my league, not the world */
   const top=ps.slice().sort((a,b)=>b.s.goals-a.s.goals)[0],mvp=ps.filter(p=>p.s.apps>=8).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0];
   appRoot.innerHTML=appTop()+`<div class="page" style="max-width:860px"><h1>시즌 ${W.season} 종료</h1><p class="sub">${esc(W.clubs[T[0].id].name)} 우승 · ${esc(c.short)} ${pos}위</p>
   <div class="grid"><div class="panel">${appTable(T)}</div><div class="stack"><div class="panel"><h2>시상</h2><div>득점왕 <b>${esc(top.name)}</b> <span class="muted">${esc(W.clubs[top.club].short)} · ${top.s.goals}골</span></div>${mvp?`<div>MVP <b>${esc(mvp.name)}</b> <span class="muted">${esc(W.clubs[mvp.club].short)} · 평점 ${(mvp.s.rsum/mvp.s.apps).toFixed(2)}</span></div>`:""}</div>
