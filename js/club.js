@@ -100,12 +100,13 @@ function cbSeasonEnd(W){const out={};for(const L of W.leagues){const T=wTable(W,
     const down=cbDrop(W,L)>0&&i+1>cbSafe(W,L);/* relegation: most owners change the manager, the patient ones sometimes keep him */
     if(!fresh&&gap>=2+Math.round(c.own.pat*3))cbSack(W,c,`시즌 ${i+1}위 · 목표 ${c.own.target}위`);
     else if(!fresh&&down&&pfHash(c.id+"rel"+W.season)>c.own.pat*.6+c.own.mood*.3)cbSack(W,c,`강등 · 시즌 ${i+1}위`);
+    else if(!fresh&&!down&&i+1===T.length&&pfHash(c.id+"last"+W.season)>c.own.pat*.5+c.own.mood*.4)cbSack(W,c,`시즌 꼴찌`);/* the foot of the table, even with nowhere to fall */
     else if(gap<=-2){c.own.mood=clamp(c.own.mood+.2,0,1)}
     /* contracts that run out are renewed at what he is worth now */
     const mine=c.mgr&&c.mgr.me&&W.mode==="manager";for(const id of c.squad.slice()){const p=W.players[id];if(!p||!p.contract)continue;if(mine&&(p.leaving||p.contract.until<=W.season)){c.squad=c.squad.filter(x=>x!==id);p.club=null;p.leaving=0;(W.cbCards=W.cbCards||[]).push({ico:"👋",k:"자유계약",text:p.name});if(typeof sChron==="function")sChron(W,`자유계약으로 떠남: ${p.name}`,"👋");continue}if(p.contract.until<=W.season){p.contract.until=W.season+(p.age<30?3:1);p.contract.wage=cbSal(p,c,W)}}})}
   return out}
 /* a new season: targets from the new pecking order, the window's money, each manager's shape */
-function cbSeasonStart(W){for(const L of W.leagues)cbTargets(W,L);for(const c of Object.values(W.clubs)){c.budget=cbBudget(c);cbPickShape(W,c)}
+function cbSeasonStart(W){for(const L of W.leagues)cbTargets(W,L);for(const c of Object.values(W.clubs))if(c.own)c.own.mood=Math.round((.55+(c.own.mood-.55)*.4)*100)/100;/* a new season, new expectations: last year's credit (or blame) carries over only in part */for(const c of Object.values(W.clubs)){c.budget=cbBudget(c);cbPickShape(W,c)}
   if(W.me){const c=wMyClub(W);if(c&&c.own)(W.cbCards=W.cbCards||[]).push({k:"구단주",ico:CB_OWN[c.own.type].ico,text:`🎯 ${c.own.target}위 이내 · ${c.cash<0?"🔻 적자":`💰 ${sMoney(c.budget)}`}`})}}
 
 /* what a selling club asks: a fund sells anyone at his value, others want more for a man who starts; a club in the red takes what it can get */

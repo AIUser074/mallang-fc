@@ -165,7 +165,7 @@ function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),
   for(const l of W.leagues)for(const id of l.clubs){const c=W.clubs[id];c.lv=Math.round((c.lv*.85+(wLeagueLv(l.nat,l.tier)+(5-rank[id])*.5)*.15)*10)/10;c.fac=clamp((c.lv-50)/28,0,1)}
   if(typeof cbSeasonStart!=="function")for(const c of Object.values(W.clubs))c.budget=Math.round((c.budget||0)*.5+Math.pow(Math.max(1,c.lv-40),2)*20);
   /* men without a club at the end of a season (retired, or let go and not picked up) leave the game's world */
-  for(const id in W.players){const p=W.players[id];if(!p.club&&!(W.me&&id===W.me.pid))delete W.players[id]}
+  for(const id in W.players){const p=W.players[id];if(!p.club&&!(W.me&&id===W.me.pid)&&!(p.freeS>=W.season&&p.retired==null))delete W.players[id]}/* a man let go this season stays one more, a free agent */
   W.season++;W.week=1;W.seasonOver=false;W.fixtures=[];for(const l of W.leagues)W.fixtures.push(...wSchedule(r,l.clubs,W.season,l.id));if(typeof cbSeasonStart==="function")cbSeasonStart(W);sWindow(W,"여름");if(W.me)W.me.watch=sWatchers(W);return sum}
 /* ---- the first contract: clubs in his own country at his level offer a first-team place; the biggest club there that would take him offers its academy. A country with no club near his level: the nearest ones in his region */
 /* where a player would stand at a club: how many places his position has in its shape, and how many there are better than him */
