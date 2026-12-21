@@ -44,13 +44,14 @@ function faSign(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p||p.club||!c
   if(c.squad.length>=20){APP.note="✖ 선수단 20명";return mgrMarket()}
   if(bonus>(c.budget||0)){APP.note="💰 부족";return mgrMarket()}
   if(!faWants(W,p,c)){APP.note=`✖ ${p.name}: 거절`;return mgrMarket()}
+  if(faPayAfter(W,c,p,wage)>faPayCap(W,c)){APP.note="💰 연봉 한도";return mgrMarket()}
   const done=(w,yrs)=>{p.contract={until:W.season+yrs,wage:w};sMove(W,p,c,0,wRng(W.week*53+W.season));c.budget=Math.max(0,(c.budget||0)-bonus);if(c.cash!=null)c.cash-=bonus;W.me.xi=null;sChron(W,`자유계약 영입: ${p.name}`,"🆓");return{who:"R",text:"계약서 주세요.",chips:[`🆓 ${p.name}`,`💵 ${sMoney(w)}`,`✍️ ${sMoney(bonus)}`],next:null}};
   scShow({bg:"office",L:mgMe(),R:mgAgent(p),onClose:()=>{wSave(W);mgrMarket()},node:{who:"R",text:`${p.age}살, 몸 상태 좋습니다. 이 정도는 받아야죠.`,chips:[`💵 ${sMoney(wage)}`,`✍️ ${sMoney(bonus)}`,`📅 ${p.age<30?2:1}년`],opts:[
     {tone:"수락",t:"그 조건으로 하죠",go:()=>done(wage,p.age<30?2:1)},
     {tone:"깎기",t:"15% 낮춰서 1년",go:()=>{const ok=faWeeks(W,p)>=4||pfHash(p.id+"fa"+W.week)<.5;return ok?done(Math.round(wage*.85),1):{who:"R",text:"다른 데 알아보겠습니다.",chips:["✖ 결렬"],next:null}}},
     {tone:"취소",t:"다시 생각해보죠",go:()=>null}]}})}
 function faLoan(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p||!c)return;const from=W.clubs[p.club];if(!faLoanOK(W,c,p)||!mgWin(W))return;const cost=faLoanCost(W,p,c);
-  if(c.squad.length>=20){APP.note="✖ 선수단 20명";return mgrMarket()}if(cost>(c.budget||0)){APP.note="💰 부족";return mgrMarket()}
+  if(c.squad.length>=20){APP.note="✖ 선수단 20명";return mgrMarket()}if(cost>(c.budget||0)){APP.note="💰 부족";return mgrMarket()}if(faPayAfter(W,c,p,Math.round(cbSal(p,c,W)*.5))>faPayCap(W,c)){APP.note="💰 연봉 한도";return mgrMarket()}
   const go=promise=>{from.squad=from.squad.filter(id=>id!==p.id);c.squad.push(p.id);p.club=c.id;p.loan={from:from.id,s:W.season,prom:promise?1:0};p.adapt=sAdaptStart(p,c);if(promise)p.promise={role:"starter",s:W.season};
     c.budget=Math.max(0,(c.budget||0)-cost);if(c.cash!=null)c.cash-=cost;from.cash=(from.cash||0)+faLoanFee(p);wNumbers(W,c);wNumbers(W,from);if(from.squad.length<16){const q=wGenPlayer(wRng(W.week*7+W.season),W,from,p.pos,from.lv-4,17,from.nat);from.squad.push(q.id);wNumbers(W,from)}
     W.me.xi=null;sChron(W,`임대 영입: ${p.name} (${from.name})`,"🔁");sNews(W,`${p.name} ${from.short} → ${c.name} 임대`,c.id);return{who:"R",text:"잘 키워서 돌려보내 주세요.",chips:[`🔁 ${p.name}`,`🏷️ ${sMoney(faLoanFee(p))}`,`💵 ½`],next:null}};
@@ -58,14 +59,17 @@ function faLoan(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p||!c)return;
     {tone:"약속",t:"주전으로 쓰겠습니다",go:()=>typeof trDoubt==="function"&&trDoubt(W,p)?{who:"R",text:"감독님 약속은 좀… 소문이 있어서요.",chips:["💔 신뢰 부족"],next:null}:go(true)},
     {tone:"로테이션",t:"기회는 주겠습니다",go:()=>pfHash(p.id+"ln"+W.season)<.55?go(false):{who:"R",text:"그럼 곤란합니다.",chips:["✖ 결렬"],next:null}},
     {tone:"취소",t:"다음에 하죠",go:()=>null}]}})}
+/* the wage bill a club can carry: what the league's TV money and the gate bring in (the same 0.8 the wages were set from, with a little room) */
+function faPayCap(W,c){const L=wLeague(W,c.league);return L?Math.round((cbTV(L)*1.15+cbGate(c))*.95):1e12}
+function faPayAfter(W,c,p,wage){let out=0;if(c.squad.length>=16){const q=c.squad.map(id=>W.players[id]).filter(x=>x&&x.pos===p.pos&&!(W.me&&x.id===W.me.pid)).sort((a,b)=>wOvr(a)-wOvr(b))[0];if(q)out=(q.contract&&q.contract.wage)||cbSal(q)}return cbWages(W,c)-out+wage}
 function faRange(W,p){const o=wOvr(p);return W.known&&W.known[p.id]?String(o):`${o-3}~${o+3}`}
 function faMarketFree(){APP.tab="market";const W=APP.W,c=mgClub(),fp=APP.mpos||"all";
   const list=faPool(W).filter(p=>(fp==="all"||p.pos===fp)&&wOvr(p)>=c.lv-12).sort((a,b)=>faWants(W,b,c)-faWants(W,a,c)||wOvr(b)-wOvr(a)).slice(0,40);
-  const card=p=>{const wage=faWage(W,p,c),bonus=faBonus(W,p,c),can=bonus<=(c.budget||0)&&faWants(W,p,c),wk=faWeeks(W,p),o=wOvr(p);
+  const card=p=>{const wage=faWage(W,p,c),bonus=faBonus(W,p,c),pay=faPayAfter(W,c,p,wage)<=faPayCap(W,c),can=bonus<=(c.budget||0)&&faWants(W,p,c)&&pay,wk=faWeeks(W,p),o=wOvr(p);
     return`<div class="mkc ${can?"":"poor"}"><div class="sqtop"><canvas data-mpv="${p.id}" width="46" height="46"></canvas><div class="sqn"><b>${appFlag(p.nat)} ${esc(p.name)}</b><span>${appPosChip(p.pos)} <i class="age">${p.age}</i> <span class="from">🆓 ${wk}주</span></span></div><span class="sqo num" style="color:${appStatCol(o)}">${faRange(W,p)}</span></div>
-     <div class="sqbot"><span data-tip="계약금">✍️${sMoney(bonus)}</span><span data-tip="연봉">💵${sMoney(wage)}</span><span class="acts">${faWants(W,p,c)?"":`<span data-tip="관심 없음">🙅</span>`}${can?`<button class="ib main" data-mfree="${p.id}" data-tip="계약">🖊️</button>`:""}</span></div></div>`};
+     <div class="sqbot"><span data-tip="계약금">✍️${sMoney(bonus)}</span><span data-tip="연봉">💵${sMoney(wage)}</span><span class="acts">${faWants(W,p,c)?"":`<span data-tip="관심 없음">🙅</span>`}${pay?"":`<span data-tip="연봉 한도">💰</span>`}${can?`<button class="ib main" data-mfree="${p.id}" data-tip="계약">🖊️</button>`:""}</span></div></div>`};
   appRoot.innerHTML=mgrTop()+`<div class="page">${APP.note?`<div class="card" style="margin-bottom:12px">${esc(APP.note)}</div>`:""}
-   <div class="mkhead"><span class="pill on">🆓</span><span class="dim">${faPool(W).length}</span><span class="mkb">💰 ${sMoney(c.budget||0)}</span></div>
+   <div class="mkhead"><span class="pill on">🆓</span><span class="dim">${faPool(W).length}</span><span class="mkb">💰 ${sMoney(c.budget||0)}</span><span class="mkb" data-tip="연봉 총액 / 한도">💵 ${sMoney(cbWages(W,c))} / ${sMoney(faPayCap(W,c))}</span></div>
    <div class="sqsorts"><button data-mview="find">🔎<span>찾기</span></button><button data-mview="short">⭐<span>관심 ${(W.me.short||[]).length}</span></button><button class="on" data-mview="free">🆓<span>자유계약</span></button>${MG_POS.map(k=>`<button class="${fp===k?"on":""}" data-mpos="${k}">${k==="all"?"전체":k==="gk"?"GK":CPOS[k].ab}</button>`).join("")}</div>
    <div class="sqgrid">${list.map(card).join("")||`<div class="dim" style="padding:24px;font-size:30px;text-align:center">🆓</div>`}</div></div>`;APP.note=null;mgPaint()}
 {const _m=mgrMarket;mgrMarket=function(){const W=APP.W;if(APP.mview==="free")return faMarketFree();_m();const c=mgClub();if(!c)return;
@@ -80,3 +84,8 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 {const _nw=wNewWorld;wNewWorld=function(seed,opt){const W=_nw(seed,opt),r=wRng((seed|0)+4242);W.usedNames=new Set(Object.values(W.players).map(p=>p.name));const P=["gk","df","df","cm","cm","wg","am","fw"];
   for(const c of Object.values(W.clubs)){if(r()>.4)continue;const p=wGenPlayer(r,W,c,P[Math.floor(r()*P.length)],c.lv-4+r()*6,23+Math.floor(r()*10),r()<.8?c.nat:undefined);p.club=null;p.freeS=0;p.freeW=17;delete p.contract}
   delete W.usedNames;return W}}
+
+/* free men do not wait for the window: every week a few clubs with a hole call the best one that fits */
+{const _we=sWeekEnd;sWeekEnd=function(W){const out=_we.apply(this,arguments);try{const r=wRng((W.seed|0)+W.season*733+W.week*41),pool=faPool(W).filter(p=>p.age<=34).sort((a,b)=>wOvr(b)-wOvr(a));if(!pool.length)return out;
+  for(const c of Object.values(W.clubs)){if(c.mgr&&c.mgr.me&&W.mode==="manager")continue;if(r()>.07)continue;const nd=sNeed(W,c);if(!nd)continue;const p=pool.find(q=>!q.club&&q.pos===nd.pos&&wOvr(q)>=nd.cur+3&&wOvr(q)<=c.lv+6);if(!p)continue;
+    p.contract={until:W.season+1+(p.age<30?1:0),wage:cbSal(p,c,W)};sMove(W,p,c,0,r)}}catch(e){console.error(e)}return out}}
