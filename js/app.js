@@ -125,10 +125,10 @@ const APP={W:null,tab:"home",draft:null,last:null};
 #mfc .posrow{display:flex;gap:18px;align-items:center}
 #mfc .ppick{width:min(46vw,210px);height:auto;flex:none}
 #mfc .footpick{display:flex;gap:12px}
-#mfc .foot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 16px;min-width:130px;border-radius:12px;background:var(--turf2);border:1.5px solid var(--line);color:var(--chalk);cursor:pointer}
-#mfc .foot.on{border-color:var(--club)}
-#mfc .foot .fl{font-weight:700}
-#mfc .foot .fs{font-size:13px;color:var(--club)}
+#mfc .footpick .foot{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 16px;min-width:130px;border-radius:12px;background:var(--turf2);border:1.5px solid var(--line);color:var(--chalk);cursor:pointer}
+#mfc .footpick .foot.on{border-color:var(--club)}
+#mfc .footpick .foot .fl{font-weight:700}
+#mfc .footpick .foot .fs{font-size:13px;color:var(--club)}
 #mfc .stars i{font-style:normal;font-size:19px;color:var(--chalk3);padding:0 1px;cursor:pointer}
 #mfc .stars i.on{color:var(--club)}
 #mfc .stats2{display:grid;grid-template-columns:1fr 1fr;gap:2px 22px}
@@ -288,7 +288,7 @@ function appHome(){APP.tab="home";const W=APP.W,me=W.players[W.me.pid],c=wMyClub
     <div class="panel"><div class="row" style="gap:14px;align-items:center"><canvas data-pv="${me.id}" width="64" height="64" style="border-radius:10px"></canvas><div style="flex:1;min-width:0"><b style="font-size:17px">${esc(me.name)}</b> <span class="muted">${me.age}살 · ${CPOS[me.pos].n} · #${me.num}</span><div class="mebars">${[["🔋",me.fit,"컨디션 "+fitTxt],["😊",me.morale,"기분 "+morTxt],["🤝",trust,"감독 신뢰: "+trTxt]].map(([i,v,t])=>`<div class="mbr" data-tip="${t}"><i>${i}</i><span><u style="width:${Math.round(clamp(v,0,1)*100)}%;background:${v>.7?"#5fe08a":v>.45?"#ffd23f":"#ff6b6b"}"></u></span></div>`).join("")}</div></div><div style="text-align:right"><div class="num" style="font-size:30px;line-height:1">${wOvr(me)}</div><small class="dim">능력</small></div></div>
       ${W.me.ups&&W.me.ups.length?`<div style="margin-top:10px;font-size:14px">이번 주 성장: ${appUps(W.me.ups)}</div>`:""}</div>
     <div class="panel"><h2>리그 소식</h2><div class="news">${W.news.slice(0,6).map(n=>`<div><span class="dim">${n.s}시즌 ${n.wk}주</span> ${esc(n.text)}</div>`).join("")||`<div class="dim">아직 소식이 없어</div>`}</div></div></div>
-    <div class="stack">${appTrainHTML(W)}<h2 style="margin:0">이번 주</h2>${cards||`<div class="card dim">할 일 없음</div>`}
+    <div class="stack">${appTrainHTML(W)}${cards?`<h2 style="margin:0">이번 주</h2>${cards}`:""}
     <div class="panel"><h2>순위</h2>${appTable(T,5)}<button class="btn" data-tab="league" style="margin-top:10px;width:100%">전체 순위</button></div></div></div></div>`;APP.note=null;appPaint()}
 function appUps(ups){const c={};for(const k of ups)c[k]=(c[k]||0)+1;return Object.entries(c).map(([k,n])=>`<b>${CSTATS.find(s=>s[0]===k)[1]} +${n}</b>`).join(" · ")}
 function appSlotName(L,me){const c=wMyClub(APP.W),sh=sShape(c),i=L.slots.findIndex(p=>p&&p.id===me.id);const s=sh[i];return s?(s.ab||CPOS[s.pos].ab)+" 자리":""}
@@ -385,9 +385,9 @@ function appHL(which){const M=APP.after&&APP.after.M;if(!M||RP.M!==M)return;cons
   CM=M;CAR.match=true;CAR.paused=false;appRoot.hidden=true;carHud.hidden=true;try{carPause.hidden=true}catch(e){}
   rpStart(M,clips,1,()=>{CAR.match=false;appResult()})}
 function appResult(){const A=APP.after,W=APP.W,me=W.players[W.me.pid],c=A.f.nt?cuClub(W,cuNTId(me.nat)):wMyClub(W),r=A.res.rt&&A.res.rt[me.id],home=A.f.h===c.id;
-  const hc=cuClub(W,A.f.h),ac=cuClub(W,A.f.a),sc=(A.f.sc||[]).map(x=>`<div class="${x.t===(home?0:1)?"":"muted"}">${x.min}′ ${esc(x.name)} <span class="dim">${esc((x.t===0?hc:ac).short)}</span></div>`).join("");
+  const hc=cuClub(W,A.f.h),ac=cuClub(W,A.f.a),sc=(A.f.sc||[]).map(x=>`<div class="${x.t===(home?0:1)?"":"muted"}">${x.min!=null?x.min+"′ ":"⚽ "}${esc(x.name||(W.players[x.pid]||{}).name||"")} <span class="dim">${esc((x.t===0?hc:ac).short)}</span></div>`).join("");
   const rate=r?r.r:null,rc=rate==null?"":rate>=7.5?"w":rate>=6.5?"":rate>=6?"d":"l";
-  appRoot.hidden=false;appRoot.innerHTML=appTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>${esc(cuLabel(W,A.f))} · 경기 종료${A.f.pen?` · 승부차기 ${A.f.pen[0]}:${A.f.pen[1]}`:""}</span><span class="${A.out}">${{w:"승리",d:"무승부",l:"패배"}[A.out]}</span></div>
+  appRoot.hidden=false;appRoot.innerHTML=appTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>${esc(cuLabel(W,A.f))} · 경기 종료${A.f.pen?` · 승부차기 ${A.f.pen[0]}:${A.f.pen[1]}`:""}</span>${A.out==="d"&&A.f.pen&&A.f.win?(((A.f.win===A.f.h)===home)?`<span class="w">승부차기 승</span>`:`<span class="l">승부차기 패</span>`):`<span class="${A.out}">${{w:"승리",d:"무승부",l:"패배"}[A.out]}</span>`}</div>
     <div class="vs"><div class="side">${appBadge(hc,46)}<b>${esc(hc.name)}</b></div><div class="mid score">${A.f.g[0]} : ${A.f.g[1]}</div><div class="side">${appBadge(ac,46)}<b>${esc(ac.name)}</b></div></div>
     ${sc?`<div class="foot" style="display:block;font-size:14px">${sc}</div>`:""}</div>${appHLHTML(A.M)}
   <div class="grid" style="margin-top:16px"><div class="stack"><div class="panel"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">내 경기</h2><div class="muted">${r?[r.min+"분",r.goal?r.goal+"골":"",r.ast?r.ast+"도움":""].filter(Boolean).join(" · "):"출전 안 함"}</div></div><div class="num ${rc}" style="font-size:48px;line-height:1">${rate!=null?rate.toFixed(1):"-"}</div></div>
@@ -405,6 +405,7 @@ function appMakeIV(f,M,res,x){const W=APP.W,me=x.me,r=x.r,next=wNextFixture(W,wM
   else if(r.goal>=1){q=x.out==="w"?`오늘 ${r.goal>1?r.goal+"골":"결승골 같은 골"}이 터졌네요. 소감 한마디?`:`골은 넣었는데 팀이 ${x.out==="d"?"비겼어요":"졌어요"}. 어떤 기분이에요?`;ctx="goal"}
   else if(x.out==="l"){q=`${x.opp.short}에 졌어요. 뭐가 문제였다고 봐요?`;ctx="loss"}
   else if(x.out==="w"){q=`좋은 승리였어요. 다음 상대${nOpp?" "+nOpp.short:""}전은 어떻게 봐요?`;ctx="win"}
+  else if(f.pen&&f.win){const won=f.win===me.club||f.nt&&f.win===cuNTId(me.nat);q=won?`승부차기 끝에 올라갔어요. 그 순간 어땠어요?`:`승부차기에서 떨어졌어요. 어떤 기분이에요?`;ctx=won?"win":"loss"}
   else{q=`무승부예요. 아쉬운 쪽이에요, 만족하는 쪽이에요?`;ctx="draw"}
   const mate=(()=>{const c=wMyClub(W);let best=null,bv=0;for(const id of c.squad){if(id===me.id)continue;const pr=res.rt&&res.rt[id];if(pr&&pr.r>bv){bv=pr.r;best=W.players[id]}}return best})();
   const worst=(()=>{const c=wMyClub(W);let w=null,wv=99;for(const id of c.squad){if(id===me.id)continue;const pr=res.rt&&res.rt[id];if(pr&&pr.min>30&&pr.r<wv){wv=pr.r;w=W.players[id]}}return wv<6.2?w:null})();
@@ -435,7 +436,7 @@ function appMakeCards(W){const me=W.players[W.me.pid],c=wMyClub(W),cards=[];W.ca
     const oppId=f.h===c.id?f.a:f.h,opp=W.clubs[oppId],q=(W.quotes||[]).filter(x=>x.vs===oppId&&x.s===W.season&&!x.done&&(x.kind==="taunt"||x.kind==="promise")).pop();
     if(q)cards.push({type:"iv",who:"리그 TV 리포터",where:"경기 전 인터뷰",q:q.kind==="taunt"?`지난번 ${opp.short} 보고 “우리 상대가 아니다”라고 했죠. 그쪽은 단단히 벼르고 있던데요?`:`이번 ${opp.short}전은 이긴다고 했잖아요. 아직 자신 있어요?`,
       opts:[{tone:"한발 물러서기",text:`${opp.short}도 좋은 팀이에요. 존중합니다.`,k:"back",vs:oppId},{tone:"밀어붙이기",text:"말한 그대로예요. 경기장에서 보여줄게요.",k:"double",vs:oppId},{tone:"회피",text:"경기 얘기는 경기 끝나고 해요.",k:"dodge"}]})}
-  if(W.me.ups&&W.me.ups.length)cards.push({type:"info",k:"훈련 리포트",text:"이번 주 성장 있음"});}
+  }
 function appCardAnswer(i,j){const W=APP.W,cd=W.cards[i],o=cd.opts[j],me=W.players[W.me.pid];let msg="";
   if(o.k==="tr_yes"||o.k==="tr_no"){if(o.k==="tr_yes"){const b=W.clubs[o.cid];sMove(W,me,b,o.fee,wRng(W.week*7+W.season));W.me.club=b.id;W.me.trust=.4;W.me.watch=sWatchers(W);W.cards=W.cards.filter(x=>x===cd||!(x.opts&&x.opts[0]&&x.opts[0].k==="tr_yes"));appSetClub(b);W.cards[W.cards.indexOf(cd)]={type:"info",k:"이적",text:`${b.name} 이적 완료 · ${me.adapt<1?"적응 기간 시작":"말이 통하는 곳"}`}}else{me.morale=clamp(me.morale-.02,0,1);W.cards[i]={type:"info",k:"이적 제안",text:"거절했어 · 지금 팀에서 증명하기로"}}wSave(W);appHome();return}
   if(o.k==="back"){if(W.grudge)delete W.grudge[o.vs];for(const q of W.quotes)if(q.vs===o.vs&&!q.done)q.done=true;W.me.fame=clamp(W.me.fame-.01,0,1);W.me.trust=clamp(W.me.trust+.02,0,1);msg="한발 물러섰어 · 상대도 조금 누그러짐 · 감독 신뢰 ↑"}

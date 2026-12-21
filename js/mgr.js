@@ -68,7 +68,7 @@ function mgrHome(){APP.tab="home";const W=APP.W;if(W.me.fired)return mgrFired();
     <div class="row" style="gap:8px;margin-top:4px"><span>${O.ico} 🎯 ${c.own.target}위</span><span class="dim">지금 ${rank}위</span></div><div class="row" style="gap:8px;margin-top:4px"><span class="dim">입지</span><div class="meter" style="width:140px"><i style="width:${Math.round(sec*100)}%;background:${secC}"></i></div></div></div>
     <div style="text-align:right"><div class="num" style="font-size:22px">${c.cash<0?"-":""}${sMoney(Math.abs(c.cash))}</div><small class="dim">💰 ${sMoney(c.budget||0)}</small></div></div></div>
    <div class="panel"><h2>리그 소식</h2><div class="news">${W.news.slice(0,6).map(n=>`<div><span class="dim">${n.s}시즌 ${n.wk}주</span> ${esc(n.text)}</div>`).join("")||`<div class="dim">—</div>`}</div></div></div>
-   <div class="stack"><h2 style="margin:0">이번 주</h2>${cards||`<div class="card dim">—</div>`}<div class="panel"><h2>순위</h2>${appTable(T,6)}</div></div></div></div>`;APP.note=null;mgPaint()}
+   <div class="stack">${cards?`<h2 style="margin:0">이번 주</h2>${cards}`:""}<div class="panel"><h2>순위</h2>${appTable(T,6)}</div></div></div></div>`;APP.note=null;mgPaint()}
 
 /* ---------- tactics: 라인업 · 배치 · 팀 지시 · 개인 지시 ---------- */
 const MG_TG=[["⚽","공격 시",["tempo","pas","chan","side","width","runs","thru","cross","crt","crp","shoot","combo","screen","pivot","overload","rotate","crea"]],
@@ -166,8 +166,8 @@ function mgrOnEnd(M){const W=APP.W,L=APP.live;mgHudBtn(false);mgPanel(false);con
   const res={g,lineups:L.home?[L.Lm,L.Lo]:[L.Lo,L.Lm],played,rt,inj,sc:[]};sApply(W,f,res);f.sc=sc;APP.after={f,M,res};setTimeout(()=>{CAR.match=false;carHud.hidden=true;carPause.hidden=true;mgrResult()},1600)}
 function mgrResult(){const A=APP.after,W=APP.W,c=mgClub(),f=A.f,home=f.h===c.id,hc=W.clubs[f.h],ac=W.clubs[f.a],gf=home?f.g[0]:f.g[1],ga=home?f.g[1]:f.g[0],out=gf>ga?"w":gf<ga?"l":"d";
   if(!A.logged){A.logged=1;W.me.rec=W.me.rec||{};const k=W.season;const R=W.me.rec[k]=W.me.rec[k]||{w:0,d:0,l:0,gf:0,ga:0};R[out]++;R.gf+=gf;R.ga+=ga}
-  const sc=(f.sc||[]).map(x=>`<div class="${x.t===(home?0:1)?"":"muted"}">${x.min}′ ${esc(x.name)}</div>`).join("");
-  appRoot.hidden=false;appRoot.innerHTML=mgrTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>${esc(cuLabel(W,f))}${f.pen?` · 승부차기 ${f.pen[0]}:${f.pen[1]}`:""}</span><span class="${out}">${{w:"승리",d:"무승부",l:"패배"}[out]}</span></div>
+  const sc=(f.sc||[]).map(x=>`<div class="${x.t===(home?0:1)?"":"muted"}">${x.min!=null?x.min+"′ ":"⚽ "}${esc(x.name||(W.players[x.pid]||{}).name||"")}</div>`).join("");
+  appRoot.hidden=false;appRoot.innerHTML=mgrTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>${esc(cuLabel(W,f))}${f.pen?` · 승부차기 ${f.pen[0]}:${f.pen[1]}`:""}</span>${out==="d"&&f.pen&&f.win?(((f.win===f.h)===home)?`<span class="w">승부차기 승</span>`:`<span class="l">승부차기 패</span>`):`<span class="${out}">${{w:"승리",d:"무승부",l:"패배"}[out]}</span>`}</div>
    <div class="vs"><div class="side">${appBadge(hc,46)}<b>${esc(hc.name)}</b></div><div class="mid score">${f.g[0]} : ${f.g[1]}</div><div class="side">${appBadge(ac,46)}<b>${esc(ac.name)}</b></div></div>${sc?`<div class="foot" style="display:block;font-size:14px">${sc}</div>`:""}</div>${appHLHTML(A.M)}
    <div class="row" style="margin:14px 0;gap:8px">${A.pressed?"":`<button class="btn" data-m="press">🎤 기자회견</button>`}<button class="btn main" data-m="next">다음 주 ▶</button></div>
    ${A.M&&A.M.pstats&&typeof cstTable==="function"?`<div class="panel" style="overflow:auto"><h2>선수 평점</h2>${cstTable(A.M.pstats,A.M.teams)}</div>`:""}</div>`;if(A.M&&A.M.pstats&&typeof cstEnsureCSS==="function")cstEnsureCSS()}

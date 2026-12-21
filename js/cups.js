@@ -66,7 +66,7 @@ function cuMyNT(W){const id=W.me&&W.me.pid;if(!id||!W.ntfx||W.mode==="manager")r
 function cuPens(W,f){const r=wRng((W.seed|0)+W.season*77+W.week*13+(f.h.charCodeAt(2)|0));const side=id=>{const ids=cuNTNat(id)?(f.sq&&f.sq[id])||[]:(W.clubs[id]?W.clubs[id].squad:[]);const ps=ids.map(x=>W.players[x]).filter(p=>p&&!(p.inj>0));const gk=ps.filter(p=>p.pos==="gk").sort((a,b)=>wOvr(b)-wOvr(a))[0];return{sh:ps.filter(p=>p.pos!=="gk").sort((a,b)=>(b.st.sho+b.st.com)-(a.st.sho+a.st.com)).slice(0,5),gk}};
   const A=side(f.h),B=side(f.a),pk=(S,O,i)=>{const p=S.sh[i%Math.max(1,S.sh.length)],sk=p?(p.st.sho+p.st.com)/2:60,g=O.gk?wOvr(O.gk):60;return r()<clamp(.76+(sk-70)*.004-(g-70)*.004,.55,.92)};
   let a=0,b=0;for(let i=0;i<5;i++){a+=pk(A,B,i);b+=pk(B,A,i)}let i=5;while(a===b&&i<30){const x=pk(A,B,i),y=pk(B,A,i);a+=x;b+=y;i++}if(a===b)a++;return[a,b]}
-function cuDecide(W,f){if(!f.cup||!f.g)return;if(f.g[0]!==f.g[1]){f.win=f.g[0]>f.g[1]?f.h:f.a;return}f.pen=cuPens(W,f);f.win=f.pen[0]>f.pen[1]?f.h:f.a}
+function cuDecide(W,f){if(!f.cup||!f.g)return;if(f.g[0]!==f.g[1]){f.win=f.g[0]>f.g[1]?f.h:f.a;return}f.pen=f.pen||cuPens(W,f);f.win=f.pen[0]>f.pen[1]?f.h:f.a}
 /* national matches go into the caps book, not the club season */
 function cuApplyNT(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;const me=W.me&&W.me.pid;
   [f.h,f.a].forEach((id,t)=>{const L=res.lineups[t];if(!L)return;const xi=new Set([L.gk,...L.slots.filter(Boolean)].filter(Boolean).map(p=>p.id)),played=res.played&&res.played[t]||xi;
