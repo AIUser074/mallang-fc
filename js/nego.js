@@ -7,7 +7,10 @@ const NG_FACE=g=>g<=0?"😊":g<.07?"🙂":g<.14?"😐":"😠";
 function ngRun(o){const R=v=>Math.max(o.rnd,Math.round(v/o.rnd)*o.rnd);let cur=R(o.ask),pat=o.pat??3;const P0=pat;const lim=o.lim,tol=o.tol??.18,pay=o.mode==="pay";
   const gap=v=>pay?(lim-v)/lim:(v-lim)/lim;/* >0: outside their number */
   const unit=o.unit||"💰";
-  const ask=(text,face)=>({who:"R",html:text,chips:[`${unit} ${sMoney(cur)}`,face?face:"",`⏳ ${"●".repeat(Math.max(0,pat))}${"○".repeat(Math.max(0,P0-pat))}`,...(o.chips||[])].filter(Boolean),opts:(pay?[[.8,"낮게"],[.88,"조금 낮게"],[.95,"거의"],[1,"그대로"]]:[[1,"수락"],[1.08,"조금 더"],[1.18,"더"],[1.32,"크게"]]).map(([k,tn])=>{const v=R(cur*k);return{tone:tn,t:`${unit} ${sMoney(v)}`,dis:o.cap&&pay&&v>o.cap,go:()=>offer(v)}}).concat(o.extra||[],[{tone:"포기",t:"그만두기",go:()=>o.fail("quit")}])});
+  const ask=(text,face)=>{const lo=pay?R(cur*.6):cur,hi0=pay?cur:R(cur*1.5),hi=pay&&o.cap?Math.max(lo,Math.min(hi0,R(o.cap))):hi0,v0=Math.min(hi,R(pay?cur*.9:cur*1.1));
+    return{who:"R",html:`${text}<div class="ngsl"><input type="range" id="ngsl" min="${lo}" max="${hi}" step="${o.rnd}" value="${v0}" data-base="${cur}" data-u="${unit}" style="--f:${(v0-lo)/(hi-lo||1)*100}%" oninput="ngSl(this)"><div class="ngv"><b id="ngv">${unit} ${sMoney(v0)}</b><small id="ngp">${Math.round(v0/cur*100)}%</small></div></div>`,
+      chips:[`${unit} ${sMoney(cur)}`,face?face:"",`⏳ ${"●".repeat(Math.max(0,pat))}${"○".repeat(Math.max(0,P0-pat))}`,...(o.chips||[])].filter(Boolean),
+      opts:[{tone:"제안",t:"💬 이 금액으로",go:()=>{const el=document.getElementById("ngsl");return offer(R(el?+el.value:v0))}},{tone:pay?"그대로":"수락",t:`${unit} ${sMoney(cur)}`,dis:o.cap&&pay&&cur>o.cap,go:()=>offer(cur)}].concat(o.extra||[],[{tone:"포기",t:"그만두기",go:()=>o.fail("quit")}])}};
   const offer=v=>{const g=gap(v);
     if(g<=0||(pay?v>=cur:v<=cur))return o.done(pay?Math.min(v,cur):Math.max(v,cur));
     if(g>tol)return o.fail("insult",NG_FACE(g));
@@ -81,3 +84,10 @@ lgContractScene=function(){const W=APP.W,me=W.players[W.me.pid],c=wMyClub(W),off
   scShow({bg:"office",L:lgMe(W),R:lgDirector(W),onClose:()=>appHome(),node:ngRun({mode:"get",ask:off,lim,tol:.15,pat:3,rnd:10,unit:"💵",title:`계약이 이번 시즌까지지. 연봉 <b>${sMoney(off)}</b>, ${yrs}년.`,chips:[`📅 ${yrs}년`],
     extra:[{tone:"시장",t:"다른 팀도 알아볼게요",go:market}],done:w=>lgSign(W,w,yrs,w>off?"…알았어. 그만큼 해줘야 해.":null),
     fail:k=>{if(k==="quit")return null;W.me.trust=clamp((W.me.trust||.5)-.04,0,1);return{who:"R",text:"그건 어려워. 원래 조건이 최선이야.",chips:["🤝 감독 신뢰 ↓"],opts:[{tone:"수락",t:`원래 조건 💵 ${sMoney(off)}`,go:()=>lgSign(W,off,yrs)},{tone:"시장",t:"밖에서 알아볼게요",go:market}]}}})})};
+
+function ngSl(el){const v=+el.value,b=+el.dataset.base,u=el.dataset.u;const V=document.getElementById("ngv"),P=document.getElementById("ngp");if(V)V.textContent=`${u} ${sMoney(v)}`;if(P)P.textContent=`${Math.round(v/b*100)}%`;el.style.setProperty("--f",`${(v-el.min)/(el.max-el.min||1)*100}%`)}
+{const st=document.createElement("style");st.textContent=`#scene .ngsl{margin-top:14px;display:flex;align-items:center;gap:14px}
+#scene .ngsl input{flex:1;-webkit-appearance:none;appearance:none;height:10px;border-radius:6px;background:linear-gradient(90deg,#ffd23f var(--f,50%),#d8d2e4 var(--f,50%));outline:none;cursor:pointer}
+#scene .ngsl input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#ffd23f;border:3px solid #2a2340;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+#scene .ngsl input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#ffd23f;border:3px solid #2a2340}
+#scene .ngv{display:flex;flex-direction:column;align-items:flex-end;min-width:96px;line-height:1.1}#scene .ngv b{font-size:18px;color:#2a2340}#scene .ngv small{color:#7a7090;font-size:12px}`;document.head.appendChild(st)}
