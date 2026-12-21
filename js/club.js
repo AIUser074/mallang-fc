@@ -42,7 +42,12 @@ function cbInit(W){if(typeof wPersFill==="function")wPersFill(W);const r=wRng((W
   return made}
 
 /* the owner's target: where the club's level says it should finish, moved by how ambitious he is */
-function cbTargets(W,L){const ord=L.clubs.slice().sort((a,b)=>W.clubs[b].lv-W.clubs[a].lv);ord.forEach((id,i)=>{const c=W.clubs[id];c.own.target=clamp(i+1+CB_OWN[c.own.type].amb,1,10);c.own.exp=i+1})}
+/* the places that go down: the bottom two, when there is a division below */
+function cbDrop(W,L){return W.leagues.some(x=>x.nat===L.nat&&x.tier===L.tier+1)?2:0}
+function cbSafe(W,L){return L.clubs.length-cbDrop(W,L)}
+/* the target: where the club's money puts it, nudged by the owner's ambition, and never worse than staying up - no owner signs off on relegation */
+function cbTargets(W,L){const ord=L.clubs.slice().sort((a,b)=>W.clubs[b].lv-W.clubs[a].lv),safe=cbSafe(W,L);ord.forEach((id,i)=>{const c=W.clubs[id];c.own.target=clamp(i+1+CB_OWN[c.own.type].amb,1,Math.min(safe,L.clubs.length-2));c.own.exp=i+1})}
+function cbGoalName(W,c){const L=wLeague(W,c.league),t=c.own.target,n=L?L.clubs.length:10;return t===1?"우승":t<=3?"상위권":L&&t>=cbSafe(W,L)?"잔류":t<=Math.ceil(n/2)?"중상위":"중위권"}
 /* what the manager may spend this window: the share of the club's cash its owner lets go, and nothing when the books are in the red */
 function cbBudget(c){const O=CB_OWN[c.own?c.own.type:"local"];return c.cash>0?Math.round(c.cash*O.spend):0}
 function cbCrisis(c){return c.cash<0}
@@ -52,10 +57,18 @@ function cbShapeScore(W,c,sh){const keep=c.shape;c.shape=sh;const L=sPickXI(W,c.
 function cbPickShape(W,c){const m=c.mgr;if(!m||m.me)return false;const a=cbShapeScore(W,c,m.shapes[0]),b=cbShapeScore(W,c,m.shapes[1]),want=b>a+6?m.shapes[1]:m.shapes[0];if(want!==c.shape){const from=c.shape;c.shape=want;return from}return false}
 
 /* how the owner feels about the manager, each week from mid-season: where they stand against the target, weighed by his patience */
-function cbOwnerWeek(W,L,T){const n=T.length;T.forEach((x,i)=>{const c=W.clubs[x.id];if(!c.own||!c.mgr)return;const gap=(i+1)-c.own.target,played=x.w+x.d+x.l;
-  c.own.mood=clamp(c.own.mood+(gap<=0?.03:-.025*gap*(1-c.own.pat)),0,1);
-  const fresh=(W.season-c.mgr.since)*20+(W.week-(c.mgr.sw||1))<8;
-  if(played>=6&&!fresh&&c.own.mood<.18&&gap>=2+Math.round(c.own.pat*4))cbSack(W,c,`리그 ${i+1}위 · 목표 ${c.own.target}위`)})}
+/* the owner's week: where we stand against the target, the drop zone (it hurts whatever the target), the last five games.
+   He sacks when his patience runs out: mood on the floor and clearly short of the target, or stuck in the drop zone, or a team that has stopped winning */
+function cbOwnerWeek(W,L,T){const n=T.length,safe=cbSafe(W,L),dz=cbDrop(W,L)>0;T.forEach((x,i)=>{const c=W.clubs[x.id];if(!c.own||!c.mgr)return;const pos=i+1,gap=pos-c.own.target,played=x.w+x.d+x.l,pat=c.own.pat;
+  const l5=(x.last||[]).slice(-5),p5=l5.reduce((a,r)=>a+(r==="W"?3:r==="D"?1:0),0),ppg=played?(x.pts/played):1.5;
+  let d=gap<=0?.03:-.025*gap*(1-pat);
+  if(played>=4&&pos>n-2)d-=(dz&&pos>safe?.04:.025)*(1-pat*.5);/* the bottom two: the drop zone, or the foot of a league with nowhere to fall - no owner likes it */
+  if(played>=8&&ppg<.6)d-=.02*(1-pat*.3);
+  if(l5.length>=5)d+=p5>=10?.02:p5<=1?-.035*(1-pat*.4):0;
+  c.own.mood=clamp(c.own.mood+d,0,1);c.own.p5=p5;
+  const fresh=(W.season-c.mgr.since)*20+(W.week-(c.mgr.sw||1))<8;if(played<6||fresh)return;
+  const why=gap>=2+Math.round(pat*4)&&c.own.mood<.18?`리그 ${pos}위 · 목표 ${c.own.target}위`:dz&&pos>safe&&c.own.mood<.12?`리그 ${pos}위 · 강등권`:played>=8&&ppg<.45&&c.own.mood<.15||played>=10&&ppg<.3&&c.own.mood<.35?`${x.w}승 ${x.d}무 ${x.l}패`:null;
+  if(why)cbSack(W,c,why)})}
 
 /* a manager sacked: the owner brings in another of about the club's level (a tycoon pays for a better one), who brings his own shapes */
 function cbSack(W,c,why){const r=wRng((W.seed|0)+W.season*733+W.week*97+(parseInt(c.id.slice(1))||0));const old=c.mgr,O=CB_OWN[c.own.type];if(old&&old.me&&W.me){/* it is me who is sacked */W.me.fired={cid:c.id,why,s:W.season,wk:W.week};W.me.club=null;(W.me.hist=W.me.hist||[]).push({s:W.season,cid:c.id,fired:why});sChron(W,`${c.name} 경질 · ${why}`,"🚪")}
@@ -84,7 +97,9 @@ function cbSeasonEnd(W){const out={};for(const L of W.leagues){const T=wTable(W,
     c.fans=Math.round(clamp(c.fans+((c.own.exp||5)-(i+1))*.015+(i===0?.05:0),.05,1)*100)/100;
     if(c.cash<0)sNews(W,`${c.name} 재정 적자 · 다음 이적 시장에서 선수 판매 압박`,c.id);
     const gap=(i+1)-c.own.target,fresh=(W.season-c.mgr.since)*20+(W.week-(c.mgr.sw||1))<10;out[c.id]=gap;
+    const down=cbDrop(W,L)>0&&i+1>cbSafe(W,L);/* relegation: most owners change the manager, the patient ones sometimes keep him */
     if(!fresh&&gap>=2+Math.round(c.own.pat*3))cbSack(W,c,`시즌 ${i+1}위 · 목표 ${c.own.target}위`);
+    else if(!fresh&&down&&pfHash(c.id+"rel"+W.season)>c.own.pat*.6+c.own.mood*.3)cbSack(W,c,`강등 · 시즌 ${i+1}위`);
     else if(gap<=-2){c.own.mood=clamp(c.own.mood+.2,0,1)}
     /* contracts that run out are renewed at what he is worth now */
     const mine=c.mgr&&c.mgr.me&&W.mode==="manager";for(const id of c.squad.slice()){const p=W.players[id];if(!p||!p.contract)continue;if(mine&&(p.leaving||p.contract.until<=W.season)){c.squad=c.squad.filter(x=>x!==id);p.club=null;p.leaving=0;(W.cbCards=W.cbCards||[]).push({ico:"👋",k:"자유계약",text:p.name});if(typeof sChron==="function")sChron(W,`자유계약으로 떠남: ${p.name}`,"👋");continue}if(p.contract.until<=W.season){p.contract.until=W.season+(p.age<30?3:1);p.contract.wage=cbSal(p,c,W)}}})}
