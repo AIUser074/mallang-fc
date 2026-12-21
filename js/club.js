@@ -75,7 +75,7 @@ function cbCoach(c){const m=c&&c.mgr;return m?.9+.2*clamp((m.q-40)/50,0,1):1}
 
 /* a week: each manager settles his shape for the coming game; from the sixth week the owners start counting */
 function cbWeek(W){for(const c of Object.values(W.clubs)){const from=cbPickShape(W,c);if(from&&W.me&&W.me.club===c.id){(W.cbCards=W.cbCards||[]).push({k:"포메이션",ico:"📋",text:`${from} ➜ ${c.shape}`})}}
-  if(W.week>=6)for(const L of W.leagues)cbOwnerWeek(W,L,wTable(W,L.id))}
+  if(sRd(W)>=6)for(const L of W.leagues)cbOwnerWeek(W,L,wTable(W,L.id))}
 
 /* the books at the end of a season: TV, gate, prize money and the owner's money in; wages out (fees were counted when they were paid).
    The crowd follows results against what was expected, and the owner gives his verdict on the manager */

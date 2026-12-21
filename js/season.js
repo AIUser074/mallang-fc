@@ -46,7 +46,7 @@ function sDayForm(p){const P=p.pers||{},W=S_CTX.W;let f=0;if(P.temp!=null&&W)f+=
 /* injury proneness: x0.5 for the iron men, x2 for the glass ones */
 function sInjK(p){const v=p.pers&&p.pers.injp!=null?p.pers.injp:50;return clamp(.5+v/66,.5,2)*(p.quirk==="iron"?.6:p.quirk==="glass"?1.4:1)}
 /* a big match: both sides in their league's top three, or the same city */
-function sBigMatch(W,f){const a=W.clubs[f.h],b=W.clubs[f.a];if(!a||!b)return 0;if(a.short&&a.short===b.short)return 1;if(a.league!==b.league||W.week<4)return 0;const T=wTable(W,a.league),ia=T.findIndex(x=>x.id===a.id),ib=T.findIndex(x=>x.id===b.id);return ia>=0&&ib>=0&&ia<3&&ib<3?1:0}
+function sBigMatch(W,f){const a=W.clubs[f.h],b=W.clubs[f.a];if(!a||!b)return 0;if(a.short&&a.short===b.short)return 1;if(!a.league||a.league!==b.league||(typeof sRd==='function'?sRd(W):W.week)<4)return 0;const T=wTable(W,a.league),ia=T.findIndex(x=>x.id===a.id),ib=T.findIndex(x=>x.id===b.id);return ia>=0&&ib>=0&&ia<3&&ib<3?1:0}
 function sCtx(W,f){S_CTX={big:f?sBigMatch(W,f):0,home:f?f.h:-1,W}}
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
 /* fitted on 450 engine matches between generated clubs (tools/jobs/qsfit.js, 2026-12-17): goals 1.29/match, draws 40% */
@@ -81,7 +81,7 @@ function sQuick(W,f,r){sCtx(W,f);const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.s
     if(T.L.gk)S(T.L.gk.id).sv+=T_("sv")});
   return{g,sc,st,lineups:[A.L,B.L]}}
 /* ---- the week ---- */
-function sMaxWeek(W){let m=0;for(const f of W.fixtures)if(f.wk>m)m=f.wk;return m}
+function sMaxWeek(W){if(W.cal)return W.cal.length;let m=0;for(const f of W.fixtures)if(f.wk>m)m=f.wk;return m}
 function sMyLeague(W){const c=W.me&&wMyClub(W);return c?c.league:W.leagues[0].id}
 function sMyFixture(W){const c=wMyClub(W);return W.fixtures.find(f=>f.wk===W.week&&(f.h===c.id||f.a===c.id))||null}
 /* a finished match goes into the books: result, appearances, goals, ratings, form, fitness, morale, knocks */
@@ -107,7 +107,7 @@ function sApply(W,f,res){f.g=res.g.slice();f.sc=res.sc||[];f.rt=res.rt||null;con
 /* how much a man expects to play: 2 key man, 1 regular, 0 squad player (his rank at his position in the club) */
 function sExpectRole(W,p){const c=W.clubs[p.club];if(!c)return 0;const same=c.squad.map(id=>W.players[id]).filter(q=>q.pos===p.pos).sort((a,b)=>wOvr(b)-wOvr(a));const k=same.indexOf(p);const slots=sShape(c).filter(s=>s.pos===p.pos).length+(p.pos==="gk"?1:0);return k<Math.max(1,slots-1)?2:k<slots?1:0}
 function sNews(W,text,cid){/* the news that reaches us: our league and our own club (the rest of the world is quiet unless it is about us) */const my=W.me&&wMyClub(W);if(cid&&my&&W.clubs[cid]&&W.clubs[cid].league!==my.league&&!(W.me&&W.players[W.me.pid]&&text.includes(W.players[W.me.pid].name)))return;W.news.unshift({s:W.season,wk:W.week,text,cid:cid||null});if(W.news.length>80)W.news.length=80}
-function sPlayOthers(W){if(typeof mlApplyReady==="function")mlApplyReady(W);const r=wRng((W.seed|0)+W.season*7919+W.week*131);for(const f of W.fixtures)if(f.wk===W.week&&!f.g){const my=W.me&&wMyClub(W);if(my&&(f.h===my.id||f.a===my.id))continue;const q=sQuick(W,f,r);sApply(W,f,q)}}
+function sPlayOthers(W){if(typeof mlApplyReady==="function")mlApplyReady(W);const r=wRng((W.seed|0)+W.season*7919+W.week*131);for(const f of W.fixtures)if(f.wk===W.week&&!f.g){/* our own match is normally played by now; if it somehow was not, it still gets a result */const q=sQuick(W,f,r);sApply(W,f,q)}}
 /* growth, once a week, the same rule for everyone: age, playing time, character, distance to his ceiling */
 /* how far a player's overall moves for one unit of growth spread over his position's stats, scaled to an average outfielder (0.9 overall per unit) */
 const S_GEFF={};function sGrowEff(p,w){const key=p.pos+"|"+(p.var||"");if(S_GEFF[key]==null){const tot=Object.values(w).reduce((x,y)=>x+y,0),q={pos:p.pos,var:p.var,st:{}};for(const k of Object.keys(p.st))q.st[k]=60;for(const k in w)q.st[k]=60;const b=wOvr(q);for(const k in w)q.st[k]+=w[k]/tot*60;S_GEFF[key]=clamp(.9/Math.max(.2,(wOvr(q)-b)/10),.3,2)}return S_GEFF[key]}
@@ -135,8 +135,10 @@ function sQuirks(W){const r=wRng((W.seed|0)+W.season*6007+W.week*331),lift={};fo
   for(const cid in lift)for(const id of W.clubs[cid].squad){const q=W.players[id];if(q)q.morale=clamp(q.morale+lift[cid],0,1)}}
 /* learning a trait with the coaches: 6-9 weeks, faster for a professional; a clashing habit is dropped when the new one sticks */
 function sPpmLearn(W){const L=W.me&&W.me.learn;if(!L||!W.me.pid)return;const p=W.players[W.me.pid];if(!p)return;L.p=Math.min(1,L.p+.11+((p.pers&&p.pers.prof||50)/100)*.06);if(L.p>=1){const T=W_PPM[L.k];p.ppm=(p.ppm||[]).filter(k=>k!==T.x);if(!p.ppm.includes(L.k))p.ppm.push(L.k);W.me.learn=null;if(typeof sChron==="function")sChron(W,`${T.i} 특성 습득: ${T.n}`,"🧠")}}
-function sWeekEnd(W){sPlayOthers(W);sSulk(W);sQuirks(W);sGrow(W);sPpmLearn(W);for(const p of Object.values(W.players)){p.fit=clamp(p.fit+.42+(W.me&&p.id===W.me.pid?S_INT[W.me.int??1].fit:0),0,1);if(W.me&&p.id===W.me.pid&&S_INT[W.me.int??1].inj&&!p.inj&&Math.random()<S_INT[W.me.int??1].inj*sInjK(p)){p.inj=1+Math.floor(Math.random()*2);sNews(W,`${p.name} 훈련 중 부상 · ${p.inj}주`,p.club)}if(p.inj>0)p.inj--;p.morale=clamp(p.morale+(.62-p.morale)*.05,0,1);if(p.adapt!=null&&p.adapt<1){/* settling in: a new language and a new life take a few months; while he is still finding his feet he is a little down */p.adapt=Math.min(1,p.adapt+(.06+.05*((p.pers&&p.pers.prof||50)/100))*(.5+((p.pers&&p.pers.adpt)??50)/100)*(p.quirk==="homesick"?.5:1));p.morale=clamp(p.morale-(1-p.adapt)*(p.quirk==="homesick"?.05:.02),0,1)}}
-  if(typeof cbWeek==="function")cbWeek(W);W.week++;if(W.week>sMaxWeek(W))W.seasonOver=true;if(W.week===10)sWindow(W,"겨울");if(W.me&&W.week%3===0)W.me.watch=sWatchers(W)}
+function sWeekEnd(W){if(typeof cuWt==="function"&&!cuWt(W)){/* a midweek slot: the matches and a short recovery; the week itself goes on */sPlayOthers(W);if(typeof cuPlayNTs==="function")cuPlayNTs(W);if(typeof cuAdvance==="function")cuAdvance(W);for(const p of Object.values(W.players))p.fit=clamp(p.fit+.2,0,1);sNextSlot(W);return}
+  sPlayOthers(W);if(typeof cuAdvance==="function")cuAdvance(W);sSulk(W);sQuirks(W);sGrow(W);sPpmLearn(W);for(const p of Object.values(W.players)){p.fit=clamp(p.fit+.42+(W.me&&p.id===W.me.pid?S_INT[W.me.int??1].fit:0),0,1);if(W.me&&p.id===W.me.pid&&S_INT[W.me.int??1].inj&&!p.inj&&Math.random()<S_INT[W.me.int??1].inj*sInjK(p)){p.inj=1+Math.floor(Math.random()*2);sNews(W,`${p.name} 훈련 중 부상 · ${p.inj}주`,p.club)}if(p.inj>0)p.inj--;p.morale=clamp(p.morale+(.62-p.morale)*.05,0,1);if(p.adapt!=null&&p.adapt<1){/* settling in: a new language and a new life take a few months; while he is still finding his feet he is a little down */p.adapt=Math.min(1,p.adapt+(.06+.05*((p.pers&&p.pers.prof||50)/100))*(.5+((p.pers&&p.pers.adpt)??50)/100)*(p.quirk==="homesick"?.5:1));p.morale=clamp(p.morale-(1-p.adapt)*(p.quirk==="homesick"?.05:.02),0,1)}}
+  if(typeof cbWeek==="function")cbWeek(W);sNextSlot(W)}
+function sNextSlot(W){W.week++;if(W.week>sMaxWeek(W)){W.seasonOver=true;return}const s=typeof cuSlot==="function"?cuSlot(W):null;if(s?(s.t==="L"&&s.rd===10):W.week===10)sWindow(W,"겨울");if(W.me&&W.week%3===0)W.me.watch=sWatchers(W);if(typeof cuSlotStart==="function")cuSlotStart(W)}
 /* season over: awards, everyone a year older, the old leave, the young arrive, a new fixture list */
 function sSeasonEnd(W){const r=wRng((W.seed|0)+W.season*31337),lid=sMyLeague(W),T=wTable(W,lid),L=wLeague(W,lid),mine=new Set(L.clubs),ps=Object.values(W.players).filter(p=>p.club),lp=ps.filter(p=>mine.has(p.club));
   const top=lp.slice().sort((a,b)=>b.s.goals-a.s.goals||b.s.ast-a.s.ast)[0],mvp=lp.filter(p=>p.s.apps>=8).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0],young=lp.filter(p=>p.age<=21&&p.s.apps>=6).sort((a,b)=>b.s.rsum/b.s.apps-a.s.rsum/a.s.apps)[0];
@@ -185,7 +187,10 @@ function sStartOffers(W,p){const ovr=wOvr(p),home=NM_NATS[p.nat]&&!NM_NATS[p.nat
 function sLeagueVis(W,lid){const L=wLeague(W,lid);if(!L)return .1;W._vis=W._vis||{};if(W._vis[lid]&&W._vis[lid].s===W.season)return W._vis[lid].v;const v=clamp((avgArr(L.clubs.map(id=>W.clubs[id].lv))-50)/25,.08,1);W._vis[lid]={s:W.season,v};return v}
 function sScoutConf(W,buyer,p){const c=W.clubs[p.club];if(!c)return .5;if(c.league===buyer.league)return .9;const L=wLeague(W,c.league),ev=clamp(((p.s.apps||0)+((p.car[p.car.length-1]||{}).apps||0))/12,0,1);
   /* a club knows its own country's football best */const px=L.nat===buyer.nat?1.5:wProx(buyer.nat,L.nat);
-  return clamp(px*(.3+.7*sLeagueVis(W,c.league))*(.35+.65*ev),.03,.95)}
+  const base=clamp(px*(.3+.7*sLeagueVis(W,c.league))*(.35+.65*ev),.03,.95);
+  /* numbers are public: a man who scores or rates far above his league gets talked about, and everyone looks closer */
+  const ap=p.s.apps||0;if(ap<4)return base;const avg=p.s.rsum/ap,gpg=p.s.goals/ap,perf=clamp(Math.max((avg-6.9)/1.1,(gpg-.45)/.9),0,1)*clamp(ap/10,0,1);
+  return clamp(base+(.9-base)*perf*.8,.03,.95)}
 function sPerceived(W,buyer,p){const c=W.clubs[p.club],prior=c?c.lv:wOvr(p)-4;return prior+(wOvr(p)-prior)*sScoutConf(W,buyer,p)}
 function sValue(p){const o=wOvr(p),a=p.age;let v=Math.pow(Math.max(0,o-45),2)*12;if(a<=23)v*=1+Math.max(0,(p.pot||o)-o)/30;else if(a>=30)v*=Math.max(.25,1-(a-29)*.15);return Math.round(v)}
 /* adjusting to a new country: a different language starts from nothing, the same one from most of the way */

@@ -8,7 +8,7 @@ const MG_POS=["all","gk","df","cm","wg","am","fw"];
 function mgOn(){return APP.W&&APP.W.mode==="manager"}
 function mgClub(){const W=APP.W;return W&&W.me&&W.me.club?W.clubs[W.me.club]:null}
 function mgTacNow(c){return Object.assign({},CTAC_DEF,CPHIL[c.phil]||CPHIL.pulse,c.tac||{})}
-function mgWin(W){return !W.seasonOver&&(W.week<=2||(W.week>=10&&W.week<=11))}
+function mgWin(W){const w=sRd(W);return !W.seasonOver&&(w<=2||(w>=10&&w<=11))}
 function mgPos(p){return p.pos==="gk"?"GK":CPOS[p.pos].ab}
 
 /* ---------- my eleven: what I set, checked against who is fit; anything missing filled the way any manager would ---------- */
@@ -52,12 +52,12 @@ function mgrTake(cid){const W=APP.W,c=W.clubs[cid],old=c.mgr;const alt=W_SHAPES.
 
 /* ---------- the hub ---------- */
 function mgrTop(){const W=APP.W,c=mgClub(),T=wTable(W,c.league),pos=T.findIndex(t=>t.id===c.id)+1;const tabs=[["home","홈"],["tac","전술"],["squad","선수단"],["market","이적"],["league","리그"],["rec","기록"]];
-  return`<div class="top"><div class="club">${appBadge(c)}<span>${esc(c.name)}</span></div><nav>${tabs.map(([k,n])=>`<button class="${APP.tab===k?"on":""}" data-tab="${k}">${n}${k==="market"&&mgWin(W)?" 🟢":""}</button>`).join("")}</nav><div class="when">시즌 ${W.season} · ${W.seasonOver?"시즌 종료":W.week+"주차"} · <span class="num">${pos}</span>위</div></div>`}
+  return`<div class="top"><div class="club">${appBadge(c)}<span>${esc(c.name)}</span></div><nav>${tabs.map(([k,n])=>`<button class="${APP.tab===k?"on":""}" data-tab="${k}">${n}${k==="market"&&mgWin(W)?" 🟢":""}</button>`).join("")}</nav><div class="when">시즌 ${W.season} · ${W.seasonOver?"시즌 종료":sRd(W)+"주차"} · <span class="num">${pos}</span>위</div></div>`}
 function mgrRender(){const t=APP.tab;if(t==="tac")mgrTac();else if(t==="squad")mgrSquad();else if(t==="market")mgrMarket();else if(t==="league")appLeague();else if(t==="rec")mgrRec();else mgrHome()}
 function mgrHome(){APP.tab="home";const W=APP.W;if(W.me.fired)return mgrFired();const c=mgClub();if(W.seasonOver)return mgrSeasonEnd();if(typeof mlStart==="function")mlStart(W);if(!APP.noTalk&&W.week<=1&&mgrOwnerTalk())return;
   const f=sMyFixture(W),T=wTable(W,c.league),tr=id=>T.find(t=>t.id===id),rank=T.findIndex(t=>t.id===c.id)+1;let board="";
-  if(f){const home=f.h===c.id,opp=W.clubs[home?f.a:f.h];const side=cl=>{const t=tr(cl.id),pos=T.indexOf(t)+1;return`<div class="side">${appBadge(cl,46)}<b>${esc(cl.name)}</b><small>${pos}위 · ${t.pts}점</small><span class="form">${t.last.slice(-5).map(x=>`<i class="${x}">${{W:"승",D:"무",L:"패"}[x]}</i>`).join("")}</span></div>`};
-    board=`<div class="board"><div class="comp"><span>${esc(wLeague(W,c.league).name)} ${W.week}라운드</span><span>${home?"홈":"원정"} · ${esc(opp.shape)}</span></div><div class="vs">${side(home?c:opp)}<div class="mid">VS</div>${side(home?opp:c)}</div>
+  if(f){const home=f.h===c.id,opp=W.clubs[home?f.a:f.h];const side=cl=>{const t=tr(cl.id),pos=T.indexOf(t)+1;if(!t){const ol=wLeague(W,cl.league);return`<div class="side">${appBadge(cl,46)}<b>${esc(cl.name)}</b><small>${NM_NATS[cl.nat]?NM_NATS[cl.nat].f:""} ${ol?esc(ol.name):""}</small></div>`}return`<div class="side">${appBadge(cl,46)}<b>${esc(cl.name)}</b><small>${pos}위 · ${t.pts}점</small><span class="form">${t.last.slice(-5).map(x=>`<i class="${x}">${{W:"승",D:"무",L:"패"}[x]}</i>`).join("")}</span></div>`};
+    board=`<div class="board"><div class="comp"><span>${esc(cuLabel(W,f))}</span><span>${home?"홈":"원정"} · ${esc(opp.shape)}</span></div><div class="vs">${side(home?c:opp)}<div class="mid">VS</div>${side(home?opp:c)}</div>
      <div class="foot"><div class="sel">${appMiniShape(c.shape,true)}</div><div class="row" style="gap:8px"><button class="btn" data-m="quick">⏩</button><button class="btn main" data-m="play">▶ 경기</button></div></div></div>`}
   const sec=clamp(c.own.mood,0,1),secC=sec>.5?"var(--win)":sec>.3?"var(--draw)":"var(--loss)",O=CB_OWN[c.own.type];
   const bids=(W.mgrBids||[]).filter(b=>W.players[b.pid]&&W.players[b.pid].club===c.id&&W.clubs[b.cid]);
@@ -126,7 +126,7 @@ function mgrMarket(){APP.tab="market";const W=APP.W,c=mgClub(),win=mgWin(W),fp=A
   let rows="";if(win){const t0=performance.now();const cand=[];for(const p of Object.values(W.players)){if(!p.club||p.club===c.id||(fp!=="all"&&p.pos!==fp))continue;if(W.me.pid===p.id)continue;const conf=sScoutConf(W,c,p);if(conf<.12)continue;const per=sPerceived(W,c,p);if(per<c.lv-10)continue;const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2);if(fee+cbSal(p)*.5>(c.budget||0))continue;cand.push({p,per,conf})}
     cand.sort((a,b)=>b.per-a.per);const top=cand.slice(0,40);
     rows=top.map(({p,per,conf})=>{const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),wage=cbSal(p,c,W),can=fee+wage*.5<=(c.budget||0);return`<tr class="${can?"":"dimrow"}"><td><canvas data-mpv="${p.id}" width="32" height="32" style="border-radius:6px"></canvas></td><td data-pp="${p.id}">${appFlag(p.nat)} <b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${appBadge(from,14)} ${esc(from.short)}</div></td><td>${appPosChip(p.pos)}</td><td class="n">${p.age}</td><td class="n num">${pfRangeTxt(pfRange(W,p,"ovr",wOvr(p)))}</td><td class="n">${sMoney(fee)}</td><td class="n">${sMoney(wage)}</td><td>${can?`<button class="btn main" data-mbuy="${p.id}">💬</button>`:""}</td></tr>`}).join("")}
-  appRoot.innerHTML=mgrTop()+`<div class="page">${APP.note?`<div class="card" style="margin-bottom:12px">${esc(APP.note)}</div>`:""}<div class="row" style="gap:16px;align-items:center;margin-bottom:12px"><span class="pill ${win?"on":"off"}">${win?"이적 시장 열림":"이적 시장 닫힘"}</span><span>💰 ${sMoney(c.budget||0)}</span><span class="dim">${win?"":`다음: ${W.week<10?"10주차":"다음 시즌"}`}</span></div>
+  appRoot.innerHTML=mgrTop()+`<div class="page">${APP.note?`<div class="card" style="margin-bottom:12px">${esc(APP.note)}</div>`:""}<div class="row" style="gap:16px;align-items:center;margin-bottom:12px"><span class="pill ${win?"on":"off"}">${win?"이적 시장 열림":"이적 시장 닫힘"}</span><span>💰 ${sMoney(c.budget||0)}</span><span class="dim">${win?"":`다음: ${sRd(W)<10?"10주차":"다음 시즌"}`}</span></div>
    ${win?`<div class="trow" style="margin-bottom:10px">${MG_POS.map(k=>`<button class="tbtn sm ${fp===k?"on":""}" data-mpos="${k}"><small>${k==="all"?"전체":k==="gk"?"GK":CPOS[k].ab}</small></button>`).join("")}</div><div class="panel" style="overflow:auto"><table><tr><th></th><th>이름</th><th></th><th class="n">나이</th><th class="n">능력</th><th class="n">이적료</th><th class="n">연봉</th><th></th></tr>${rows}</table></div>`:""}</div>`;APP.note=null;mgPaint()}
 function mgrBuy(pid){const W=APP.W,c=mgClub(),p=W.players[pid],from=W.clubs[p.club];if(!p||!from)return;const fee=cbAsk(W,from,p,sExpectRole(W,p)===2);if(fee+cbSal(p)*.5>(c.budget||0)){APP.note="💰 부족";return mgrMarket()}
   const ad=sAdaptStart(p,c),step=from.nat===c.nat?-1:ad>0?2:3,role=sRoleAt(W,c,p).role,wants=c.lv>=from.lv+step||sExpectRole(W,p)===0||p.sulk||(role==="starter"&&c.lv>=from.lv-1);
@@ -167,11 +167,11 @@ function mgrOnEnd(M){const W=APP.W,L=APP.live;mgHudBtn(false);mgPanel(false);con
 function mgrResult(){const A=APP.after,W=APP.W,c=mgClub(),f=A.f,home=f.h===c.id,hc=W.clubs[f.h],ac=W.clubs[f.a],gf=home?f.g[0]:f.g[1],ga=home?f.g[1]:f.g[0],out=gf>ga?"w":gf<ga?"l":"d";
   if(!A.logged){A.logged=1;W.me.rec=W.me.rec||{};const k=W.season;const R=W.me.rec[k]=W.me.rec[k]||{w:0,d:0,l:0,gf:0,ga:0};R[out]++;R.gf+=gf;R.ga+=ga}
   const sc=(f.sc||[]).map(x=>`<div class="${x.t===(home?0:1)?"":"muted"}">${x.min}′ ${esc(x.name)}</div>`).join("");
-  appRoot.hidden=false;appRoot.innerHTML=mgrTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>${esc(wLeague(W,f.comp).name)} ${f.wk}라운드</span><span class="${out}">${{w:"승리",d:"무승부",l:"패배"}[out]}</span></div>
+  appRoot.hidden=false;appRoot.innerHTML=mgrTop()+`<div class="page" style="max-width:860px"><div class="board"><div class="comp"><span>${esc(cuLabel(W,f))}${f.pen?` · 승부차기 ${f.pen[0]}:${f.pen[1]}`:""}</span><span class="${out}">${{w:"승리",d:"무승부",l:"패배"}[out]}</span></div>
    <div class="vs"><div class="side">${appBadge(hc,46)}<b>${esc(hc.name)}</b></div><div class="mid score">${f.g[0]} : ${f.g[1]}</div><div class="side">${appBadge(ac,46)}<b>${esc(ac.name)}</b></div></div>${sc?`<div class="foot" style="display:block;font-size:14px">${sc}</div>`:""}</div>${appHLHTML(A.M)}
    <div class="row" style="margin:14px 0;gap:8px">${A.pressed?"":`<button class="btn" data-m="press">🎤 기자회견</button>`}<button class="btn main" data-m="next">다음 주 ▶</button></div>
    ${A.M&&A.M.pstats&&typeof cstTable==="function"?`<div class="panel" style="overflow:auto"><h2>선수 평점</h2>${cstTable(A.M.pstats,A.M.teams)}</div>`:""}</div>`;if(A.M&&A.M.pstats&&typeof cstEnsureCSS==="function")cstEnsureCSS()}
-function mgrNextWeek(){const W=APP.W;sWeekEnd(W);const sr=(W.me.scoutQ||[]).splice(0);W.known=W.known||{};for(const id of sr){if(!W.players[id])continue;W.known[id]=1;(W.cbCards=W.cbCards||[]).push({ico:"🔍",k:"스카우트 보고",text:W.players[id].name})}APP.after=null;APP.live=null;W.cards=(W.cbCards||[]).map(x=>({type:"info",k:`${x.ico} ${x.k}`,text:x.text}));W.cbCards=[];
+function mgrNextWeek(){const W=APP.W;sWeekEnd(W);{let g=0;while(!W.seasonOver&&!W.me.fired&&mgClub()&&!sMyFixture(W)&&g++<15)sWeekEnd(W)}const sr=(W.me.scoutQ||[]).splice(0);W.known=W.known||{};for(const id of sr){if(!W.players[id])continue;W.known[id]=1;(W.cbCards=W.cbCards||[]).push({ico:"🔍",k:"스카우트 보고",text:W.players[id].name})}APP.after=null;APP.live=null;W.cards=(W.cbCards||[]).map(x=>({type:"info",k:`${x.ico} ${x.k}`,text:x.text}));W.cbCards=[];
   W.mgrBids=(W.mgrBids||[]).filter(b=>W.players[b.pid]&&W.clubs[b.cid]);if(W.me.fired){APP.mjobs=mgrJobs(W,W.me.nat,Math.max(0,(W.me.rep||0)-10),W.me.fired.cid);wSave(W);return mgrFired()}
   wSave(W);appSetClub(mgClub());APP.tab="home";mgrHome()}
 function mgrFired(){const W=APP.W;if(!APP.mjobs)APP.mjobs=mgrJobs(W,W.me.nat,Math.max(0,(W.me.rep||0)-10),W.me.fired.cid);mgrJobsScreen()}
@@ -236,9 +236,9 @@ function mgDir(c){return{name:`${c.short} 단장`,sub:esc(c.name),look:scLook(c.
 function mgMe(){const W=APP.W,c=mgClub();return{name:W.me.name,sub:"감독",look:W.me.look,col:c?c.color:"#ffd23f"}}
 function mgAgent(p){return{name:"에이전트",sub:esc(p.name),look:scLook(p.id+"ag"),col:"#3a3a48"}}
 function pfAction(a,id){const W=APP.W;if(a==="scout"){W.me.scoutQ=W.me.scoutQ||[];if(!W.me.scoutQ.includes(id)&&W.me.scoutQ.length<3)W.me.scoutQ.push(id);wSave(W);return pfRender()}if(a==="bid"){pfClose();return mgrBidScene(id)}}
-function mgrBidScene(pid){const W=APP.W,c=mgClub(),p=W.players[pid],from=W.clubs[p.club];if(!p||!from||!mgWin(W))return;const nb=W.me.noBid||{};if(nb[pid]===W.season*100+(W.week<=2?1:10)){APP.note=`✖ ${p.name}: 협상 결렬`;return mgrMarket()}
+function mgrBidScene(pid){const W=APP.W,c=mgClub(),p=W.players[pid],from=W.clubs[p.club];if(!p||!from||!mgWin(W))return;const nb=W.me.noBid||{};if(nb[pid]===W.season*100+(sRd(W)<=2?1:10)){APP.note=`✖ ${p.name}: 협상 결렬`;return mgrMarket()}
   const role=sExpectRole(W,p),key=role===2&&from.squad.map(id=>W.players[id]).filter(q=>q.pos!=="gk").sort((a,b)=>wOvr(b)-wOvr(a)).indexOf(p)<2,A=Math.round(cbAsk(W,from,p,role===2)*(key?1.3:1)),bud=(c.budget||0)-cbSal(p)*.5;let round=0;
-  const fail=()=>{nb[pid]=W.season*100+(W.week<=2?1:10);W.me.noBid=nb;wSave(W);return{who:"R",text:"이 정도면 더 얘기할 게 없네요.",chips:["❌ 협상 결렬"],next:null}};
+  const fail=()=>{nb[pid]=W.season*100+(sRd(W)<=2?1:10);W.me.noBid=nb;wSave(W);return{who:"R",text:"이 정도면 더 얘기할 게 없네요.",chips:["❌ 협상 결렬"],next:null}};
   const offer=()=>({who:"L",html:`<b>${esc(p.name)}</b> ${appPosChip(p.pos)} · ${esc(from.short)}<br>이적료로 얼마를 제안할까요?`,chips:[`💰 예산 ${sMoney(Math.max(0,bud))}`,`📋 몸값 ${sMoney(sValue(p))}`],
     opts:[.75,.9,1.05,1.25].map(k=>{const f=Math.round(A*k/100)*100;return{tone:k<.9?"낮게":k<1?"조금 낮게":k<1.2?"요구액 근처":"과감하게",t:sMoney(f),dis:f>bud,go:()=>reply(f)}}).concat([{tone:"포기",t:"그만두기",go:()=>null}])});
   const reply=f=>{round++;if(f>=A*.98)return{who:"R",text:`${sMoney(f)}. 좋습니다, 받아들이죠. 선수 쪽과 얘기해 보세요.`,chips:["✅ 이적료 합의"],next:()=>terms(f)};
@@ -562,8 +562,8 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 /* ===== v99: market — scouting all season, shortlist, window clock ===== */
 function mgMarketCand(W,c,fp,win){const cand=[];for(const p of Object.values(W.players)){if(!p.club||p.club===c.id||(fp!=="all"&&p.pos!==fp))continue;if(W.me.pid===p.id)continue;const conf=sScoutConf(W,c,p);if(conf<.12)continue;const per=sPerceived(W,c,p);if(per<c.lv-10)continue;const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),cost=fee+cbSal(p,c,W)*.5,bud=Math.max(1,c.budget||0);if(cost>bud*2.5)continue;cand.push({p,per,ok:cost<=bud,sure:per-(1-Math.min(1,conf))*8-(1-sAdaptStart(p,c))*3})}cand.sort((a,b)=>(b.ok-a.ok)||b.sure-a.sure);return cand.slice(0,40)}
 function mgrMarket(){APP.tab="market";const W=APP.W,c=mgClub(),win=mgWin(W),fp=APP.mpos||"all",view=APP.mview||"find";W.me.short=W.me.short||[];const sq=W.me.scoutQ||[];
-  const weeks=18,track=Array.from({length:weeks},(_,i)=>{const w=i+1,open=w<=2||w===10||w===11;return`<i class="${open?"op":""} ${w===W.week?"now":""}" data-tip="${w}주"></i>`}).join("");
-  const nextOpen=W.week<10?10-W.week:weeks+1-W.week;
+  const weeks=18,track=Array.from({length:weeks},(_,i)=>{const w=i+1,open=w<=2||w===10||w===11;return`<i class="${open?"op":""} ${w===sRd(W)?"now":""}" data-tip="${w}주"></i>`}).join("");
+  const nextOpen=sRd(W)<10?10-sRd(W):weeks+1-sRd(W);
   let list=view==="short"?W.me.short.map(id=>W.players[id]).filter(p=>p&&p.club&&p.club!==c.id).map(p=>({p,per:sPerceived(W,c,p)})):mgMarketCand(W,c,fp,win);
   const card=({p,per})=>{const from=W.clubs[p.club],fee=cbAsk(W,from,p,sExpectRole(W,p)===2),wage=cbSal(p,c,W),can=fee+wage*.5<=(c.budget||0),known=W.known&&W.known[p.id],inQ=sq.includes(p.id),fav=W.me.short.includes(p.id),r=pfRange(W,p,"ovr",wOvr(p)),mid=(r[0]+r[1])/2;
     return`<div class="mkc ${can?"":"poor"}" data-pp="${p.id}"><div class="sqtop"><canvas data-mpv="${p.id}" width="46" height="46"></canvas><div class="sqn"><b>${appFlag(p.nat)} ${esc(p.name)}</b><span>${appPosChip(p.pos)} <i class="age">${p.age}</i> <span class="from">${appBadge(from,14)} ${esc(from.short)}</span></span></div><span class="sqo num" style="color:${appStatCol(mid)}">${known?wOvr(p):pfRangeTxt(r)}</span></div>
@@ -629,7 +629,7 @@ function mgrRenewTalk(pid){const W=APP.W,c=mgClub(),p=W.players[pid];if(!p)retur
       {tone:"작별",t:"재계약 안 함",go:()=>{p.leaving=1;wSave(W);return{who:"R",text:"시즌 끝나면 떠나겠습니다.",chips:["👋 시즌 끝 자유계약"],next:null}}}]}})}
 /* home: cards for talks waiting and contracts to settle */
 {const _h=mgrHome;mgrHome=function(){_h.apply(this,arguments);const W=APP.W;if(!W||W.mode!=="manager"||W.seasonOver||W.me.fired)return;const c=mgClub();if(!c)return;const page=document.querySelector("#mfc .page");if(!page)return;
-  const talks=(W.me.talks||[]).filter(t=>W.players[t.pid]&&W.players[t.pid].club===c.id),exp=W.week>=10?mgExpiring(W,c):[],gone=c.squad.map(id=>W.players[id]).filter(p=>p&&p.leaving);
+  const talks=(W.me.talks||[]).filter(t=>W.players[t.pid]&&W.players[t.pid].club===c.id),exp=sRd(W)>=10?mgExpiring(W,c):[],gone=c.squad.map(id=>W.players[id]).filter(p=>p&&p.leaving);
   if(!talks.length&&!exp.length&&!gone.length)return;
   const box=document.createElement("div");box.className="panel mgtodo";box.innerHTML=`${talks.map(t=>{const p=W.players[t.pid];return`<div class="todo"><canvas data-mpv="${p.id}" width="36" height="36"></canvas><b>${esc(p.name)}</b>${appPosChip(p.pos)}<span class="tg">😠 약속</span><button class="btn main" data-mtalk="${p.id}">💬</button></div>`}).join("")}
    ${exp.map(p=>`<div class="todo"><canvas data-mpv="${p.id}" width="36" height="36"></canvas><b>${esc(p.name)}</b>${appPosChip(p.pos)}<span class="num">${wOvr(p)}</span><span class="tg">📝 ${p.contract.until}시즌 만료</span><button class="btn main" data-mrenew="${p.id}">📝</button></div>`).join("")}
@@ -638,7 +638,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
 {const st=document.createElement("style");st.textContent=`#mfc .mgtodo{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;animation:mgsheet .3s ease-out}#mfc .todo{display:flex;align-items:center;gap:8px}#mfc .todo canvas{border-radius:8px}#mfc .todo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}#mfc .todo .tg{margin-left:auto;font-size:12px;opacity:.85}#mfc .todo.dim{opacity:.6}`;document.head.appendChild(st)}
 
 /* ===== v102: record room — tiles, weekly position line, trophies, season best seven ===== */
-{const _nw=mgrNextWeek;mgrNextWeek=function(){const W=APP.W,c=mgClub();try{if(c&&!W.seasonOver){const T=wTable(W,c.league),pos=T.findIndex(t=>t.id===c.id)+1;W.me.posLog=W.me.posLog||{};const k=W.season+"";(W.me.posLog[k]=W.me.posLog[k]||[])[W.week-1]=pos}}catch(e){}return _nw.apply(this,arguments)}}
+{const _nw=mgrNextWeek;mgrNextWeek=function(){const W=APP.W,c=mgClub();try{if(c&&!W.seasonOver){const T=wTable(W,c.league),pos=T.findIndex(t=>t.id===c.id)+1;W.me.posLog=W.me.posLog||{};const k=W.season+"";(W.me.posLog[k]=W.me.posLog[k]||[])[sRd(W)-1]=pos}}catch(e){}return _nw.apply(this,arguments)}}
 function mgPosChart(arr,n,target){const N=Math.max(arr.length,18),w=600,h=190,X=i=>20+i*(w-30)/(N-1),Y=p=>12+(p-1)*(h-28)/(n-1);const pts=arr.map((p,i)=>p?[X(i),Y(p)]:null).filter(Boolean);
   const path=pts.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" ");
   return`<svg viewBox="0 0 ${w} ${h}" class="poschart">${[1,Math.ceil(n/2),n].map(p=>`<text x="2" y="${Y(p)+4}" class="ax">${p}</text><line x1="18" x2="${w}" y1="${Y(p)}" y2="${Y(p)}" class="gl"/>`).join("")}
@@ -648,7 +648,7 @@ function mgrRec(){APP.tab="rec";const W=APP.W,c=mgClub(),H=(W.me.hist||[]).filte
   const tot=H.reduce((a,h)=>(a.w+=h.w||0,a.d+=h.d||0,a.l+=h.l||0,a),{w:0,d:0,l:0}),cur=(W.me.rec||{})[W.season];if(cur&&!W.seasonOver){tot.w+=cur.w;tot.d+=cur.d;tot.l+=cur.l}const games=tot.w+tot.d+tot.l,wr=games?Math.round(tot.w/games*100):0;
   const titles=H.filter(h=>h.pos===1),met=H.filter(h=>h.pos<=h.target).length;
   const tiles=[["📅",H.length+(W.seasonOver?0:1),"시즌"],["🏆",titles.length,"우승"],["🎯",`${met}/${H.length}`,"목표 달성"],["⚽",`${tot.w}-${tot.d}-${tot.l}`,"승무패"],["📈",wr+"%","승률"],["⭐",Math.round(W.me.rep||0),"명성"]];
-  const T=wTable(W,c.league),n=T.length,log=((W.me.posLog||{})[W.season]||[]).slice();if(!W.seasonOver){const pos=T.findIndex(t=>t.id===c.id)+1;log[Math.max(0,W.week-2)]=log[Math.max(0,W.week-2)]||pos}
+  const T=wTable(W,c.league),n=T.length,log=((W.me.posLog||{})[W.season]||[]).slice();if(!W.seasonOver){const pos=T.findIndex(t=>t.id===c.id)+1;log[Math.max(0,sRd(W)-2)]=log[Math.max(0,sRd(W)-2)]||pos}
   const ps=c.squad.map(id=>W.players[id]).filter(p=>p&&p.s.apps>=2),rt=p=>p.s.rsum/p.s.apps,gk=ps.filter(p=>p.pos==="gk").sort((a,b)=>rt(b)-rt(a))[0],field=ps.filter(p=>p.pos!=="gk").sort((a,b)=>rt(b)-rt(a)).slice(0,6),best=[gk,...field].filter(Boolean);
   const shelf=H.map(h=>`<div class="tro ${h.pos===1?"gold":h.pos<=h.target?"ok":"miss"}" data-tip="${h.s}시즌 · ${esc(W.clubs[h.cid].short||W.clubs[h.cid].name)}"><i>${h.pos===1?"🏆":h.pos<=3?"🥉":h.pos<=h.target?"✅":"❌"}</i><b>${h.pos}위</b><small>${h.s}</small></div>`).join("");
   appRoot.innerHTML=mgrTop()+`<div class="page"><div class="rtiles">${tiles.map(([i,v,t])=>`<div class="rt"><i>${i}</i><b class="num">${v}</b><small>${t}</small></div>`).join("")}</div>
