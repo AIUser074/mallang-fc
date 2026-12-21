@@ -157,3 +157,26 @@ function uiTrainFx(W,f){const p=W.players[W.me.pid],F=S_TRAIN[f];if(!p)return"";
   if(!F||!F.k.length)return`<div class="tfx"><span class="tchip all">⚖️ 전 능력치 <b>▲</b></span></div>`;
   return`<div class="tfx">${F.k.map(k=>{const v=Math.round(p.st[k]||0);return`<span class="tchip up"><i style="background:${appStatCol(v)}"></i>${esc(UI_SN[k]||k)} <b class="num">${v}</b><b>▲▲</b></span>`}).join("")}<span class="tchip rest">나머지 ▲</span></div>`}
 function uiIntFx(I){return`<div class="tfx int"><span class="tchip">📈 ×${I.g}</span><span class="tchip ${I.fit<0?"bad":I.fit>0?"good":""}">🔋 ${I.fit>0?"+":""}${Math.round(I.fit*100)}</span>${I.inj?`<span class="tchip bad">🩹 ${(I.inj*100).toFixed(1)}%</span>`:""}</div>`}
+/* traits: four slots under the training — what I have, what I'm learning (weeks left), and empty ＋ slots to start one */
+if(typeof appPpmHTML==="function")appPpmHTML=function(W){const me=W.players[W.me.pid];if(!me||me.pos==="gk")return"";const L=W.me.learn,has=me.ppm||[],T=k=>W_PPM[k];
+  const can=!L&&has.length<4?Object.keys(W_PPM).filter(k=>{const t=T(k);if(!t.pos.includes(me.pos)||has.includes(k))return false;for(const s in t.req||{})if((me.st[s]||0)<t.req[s])return false;if(t.wfmax&&(me.wf||3)>t.wfmax)return false;return true}):[];
+  const rate=.11+((me.pers&&me.pers.prof||50)/100)*.06,wk=L?Math.ceil((1-L.p)/rate):0;
+  const sl=[];for(const k of has)sl.push(`<span class="pslot own" data-tip="${esc(T(k).n)}"><em>${T(k).i}</em><small>${esc(T(k).n)}</small><button class="ppmx" data-ppmd="${k}" aria-label="버리기">✕</button></span>`);
+  if(L)sl.push(`<span class="pslot lrn" data-tip="${esc(T(L.k).n)}"><em>${T(L.k).i}</em><small>${esc(T(L.k).n)}</small><i class="pbar"><b style="width:${Math.round(L.p*100)}%"></b></i><small class="wk">⏳${wk}주</small><button class="ppmx" data-ppmc="1" aria-label="그만두기">✕</button></span>`);
+  while(sl.length<4){const first=sl.length===has.length+(L?1:0)&&!L&&can.length;sl.push(first?`<button class="pslot add ${APP.ppmPick?"on":""}" data-ppmp="1"><em>＋</em><small>배우기</small></button>`:`<span class="pslot empty"></span>`)}
+  const pick=APP.ppmPick&&can.length?`<div class="ppick2">${can.map(k=>`<button class="tpk" data-ppml="${k}"><em>${T(k).i}</em>${esc(T(k).n)}</button>`).join("")}</div>`:"";
+  return`<div class="psec"><div class="psh">🧠 특성 <span class="num">${has.length}/4</span></div><div class="pslots">${sl.join("")}</div>${pick}</div>`};
+(function(){const st=document.createElement("style");st.textContent=`
+#mfc .trn .psec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+#mfc .trn .psh{font-size:13px;font-weight:700;color:var(--chalk2);margin-bottom:8px}#mfc .trn .psh .num{color:var(--chalk3);font-weight:500;margin-left:4px}
+#mfc .trn .pslots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#mfc .trn .pslot{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:76px;padding:9px 4px 7px;border-radius:12px;background:rgba(238,243,236,.06);border:0;color:var(--chalk);font:inherit;text-align:center}
+#mfc .trn .pslot em{font-style:normal;font-size:22px;line-height:1.1}
+#mfc .trn .pslot small{font-size:11px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#mfc .trn .pslot .ppmx{position:absolute;top:3px;right:5px;opacity:.5}#mfc .trn .pslot .ppmx:hover{opacity:1}
+#mfc .trn .pslot.lrn{background:rgba(169,139,255,.14);box-shadow:inset 0 0 0 1px rgba(169,139,255,.4)}
+#mfc .trn .pslot.lrn .pbar{width:80%;margin-top:2px}#mfc .trn .pslot .wk{color:#c9b8ff;font-size:10.5px}
+#mfc .trn .pslot.add{cursor:pointer;background:none;box-shadow:inset 0 0 0 1.5px rgba(255,210,63,.5);border:0;color:#ffe27a;border-radius:12px;outline-offset:2px}
+#mfc .trn .pslot.add:hover,#mfc .trn .pslot.add.on{background:rgba(255,210,63,.12)}
+#mfc .trn .pslot.empty{background:none;box-shadow:inset 0 0 0 1px rgba(238,243,236,.1)}
+#mfc .trn .ppick2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#mfc .trn .tpk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:0;border-radius:999px;padding:6px 12px 6px 8px;font:inherit;font-size:13px;color:var(--chalk);background:rgba(169,139,255,.14);box-shadow:inset 0 0 0 1px rgba(169,139,255,.3);cursor:pointer}#mfc .trn .tpk:hover{background:rgba(169,139,255,.26)}#mfc .trn .tpk em{font-style:normal;font-size:16px}`;document.head.appendChild(st)})();
