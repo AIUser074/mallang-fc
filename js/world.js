@@ -22,6 +22,9 @@ const W_COLORS=["#e31b23","#1d4ed8","#f2f2f6","#111827","#16a34a","#f59e0b","#7c
 /* how good a country's best players are: its youth development (infra) sets where its talent tops out */
 function wNatTop(n){const N=NM_NATS[n];return 52+(N?N.infra:.5)*26}
 /* a club's level from its league's money and its country's football: the first division of a rich, well-run country is far above a poor one's */
+/* a club's level from its place in the league (v129): bottom to top is +5..-4 around the league level, and in the richest leagues the top few clubs stand well clear of the rest - the elite (EN1/ES1 top club about +9 more, Serie A/Bundesliga/Ligue 1 a little less, nothing below level 68) */
+function wElite(base,k){const E=clamp((base-64)/9,0,1.15)*7;return k<5?E*Math.pow((5-k)/5,1.2):0}
+function wTierLv(base,k){return base+5-k/9*9+wElite(base,k)}
 function wLeagueLv(n,tier){const N=NM_NATS[n];return 50+14*N.econ+12*N.infra-(tier-1)*5}
 /* a 16-man squad by position: two keepers, then outfield cover for every shape */
 const W_SQUAD=["gk","gk","df","df","df","df","cm","cm","cm","wg","wg","wg","am","fw","fw","fw"];
@@ -88,7 +91,7 @@ function wNewWorld(seed,opt){opt=opt||{};const r=wRng(seed),W={v:3,seed,season:1
   for(const n in NM_NATS){const N=NM_NATS[n];if(N.hide)continue;const cities=N.cities.slice().sort(()=>r()-.5);let cj=0;
     for(let tier=1;tier<=N.tiers;tier++){const lid=n+tier,L={id:lid,nat:n,tier,name:`${N.n} ${tier}부`,clubs:[]};W.leagues.push(L);const base=wLeagueLv(n,tier);
       const fixed=W_CLUBS.filter(d=>d.nat===n&&d.tier===tier);
-      for(let k=0;k<10;k++){const d=fixed.find(x=>x.top===k+1);let c;/* the top of a league is a few points above its bottom */const lv=base+5-k/9*9+(r()-.5)*2;
+      for(let k=0;k<10;k++){const d=fixed.find(x=>x.top===k+1);let c;/* the top of a league is a few points above its bottom */const lv=wTierLv(base,k)+(r()-.5)*2;
         if(d)c={name:d.name,short:d.short,color:d.color,phil:d.phil,shape:d.shape,tac:d.tac||null,pi:d.pi||null};
         else{const city=N.cities.length?cities[cj++%cities.length]:"클럽"+ci;let nm=wPick(r,NM_SUFFIX[N.style]||NM_SUFFIX.gen).replace("{c}",city);for(let g=0;g<8&&Object.values(W.clubs).some(x=>x.name===nm);g++)nm=wPick(r,NM_SUFFIX.gen).replace("{c}",city);c={name:nm,short:city,color:wPick(r,W_COLORS),phil:wPick(r,W_PHIL),shape:wPick(r,W_SHAPES),tac:null,pi:null}}
         Object.assign(c,{id:"c"+(ci++),nat:n,league:lid,lv:Math.round(lv*10)/10,fac:clamp((lv-50)/28,0,1),squad:[],budget:Math.round(Math.pow(Math.max(1,lv-40),2)*20)});W.clubs[c.id]=c;L.clubs.push(c.id);
@@ -100,9 +103,11 @@ function wNewWorld(seed,opt){opt=opt||{};const r=wRng(seed),W={v:3,seed,season:1
   wPreMarket(W,r);if(typeof cbInit==="function")cbInit(W);delete W.usedNames;return W}
 /* the world did not start today: the market has already moved most of the talent up. A player far better than his club (+6) has usually been bought by a stronger club his region scouts - he swaps places with that club's weakest man in his position. About a quarter are still hidden gems */
 function wPreMarket(W,r){const ps=Object.values(W.players).filter(p=>p.club&&wOvr(p)>=W.clubs[p.club].lv+(p.pos==="gk"?10:6)).sort((a,b)=>wOvr(b)-wOvr(a));const cl=Object.values(W.clubs);
-  for(const p of ps){if(r()<.25)continue;const from=W.clubs[p.club],o=wOvr(p),reg=W_REG[p.nat]||"eu";
-    const tg=cl.filter(c=>c!==from&&c.lv>from.lv+3&&c.lv>=o-12&&(W_PROX[W_REG[c.nat]||"eu"]||{})[reg]>=.25).sort((a,b)=>b.lv-a.lv).slice(0,6);if(!tg.length)continue;const to=wPick(r,tg);
-    const q=to.squad.map(id=>W.players[id]).filter(x=>x&&x.pos===p.pos).sort((a,b)=>wOvr(a)-wOvr(b))[0];if(!q||wOvr(q)>=o)continue;
+  /* v129: the better he is, the less likely he stays hidden (a quarter of good players stay at their small club, hardly any world-class one) - and he goes to one of the three strongest clubs he would actually improve, however far above his club they are */
+  const weak=(c,pos)=>c.squad.map(id=>W.players[id]).filter(x=>x&&x.pos===pos).sort((a,b)=>wOvr(a)-wOvr(b))[0];
+  for(const p of ps){const o=wOvr(p);if(r()<.25*clamp((96-o)/8,.15,1))continue;const from=W.clubs[p.club],reg=W_REG[p.nat]||"eu";
+    const tg=cl.filter(c=>{if(c===from||c.lv<=from.lv+3||!((W_PROX[W_REG[c.nat]||"eu"]||{})[reg]>=.25))return false;const q=weak(c,p.pos);return q&&wOvr(q)<o-2}).sort((a,b)=>b.lv-a.lv).slice(0,3);if(!tg.length)continue;const to=wPick(r,tg);
+    const q=weak(to,p.pos);if(!q||wOvr(q)>=o)continue;
     from.squad.splice(from.squad.indexOf(p.id),1,q.id);to.squad.splice(to.squad.indexOf(q.id),1,p.id);p.club=to.id;q.club=from.id}
   for(const c of cl)wNumbers(W,c)}
 function wLeague(W,lid){return W.leagues.find(l=>l.id===lid)}
