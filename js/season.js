@@ -52,7 +52,7 @@ function sBigMatch(W,f){const a=W.clubs[f.h],b=W.clubs[f.a];if(!a||!b)return 0;i
 function sCtx(W,f){S_CTX={big:f?sBigMatch(W,f):0,home:f?f.h:-1,W}}
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
 /* fitted on 450 engine matches between generated clubs (tools/jobs/qsfit.js, 2026-12-17): goals 1.29/match, draws 40% */
-const QS={a:-.286,b:.080,home:0};/* fitted on 640 engine matches with real world line-ups (v108): 1.69 goals a game, 29% draws */
+const QS={a:-.125,b:.073,home:0};/* fitted on 640 engine matches with real world line-ups (v133, after the shot model matched the engine keeper): 2.0 goals a game, 30% draws */
 function sTeamStr(W,cid){const L=sPickXI(W,cid);const ps=L.slots.filter(Boolean),xs=ps.map(p=>sSlotVal(p,p.pos)*sCond(p)+sDayForm(p));const g=L.gk?wOvr(L.gk)*sCond(L.gk):50,avg=avgArr(xs);
   /* a man far better than his team-mates makes chances on his own. star = each player's share of the scoring times how far above the team he is */
   const sw=ps.map(p=>S_QW.g[p.pos]||.12),swt=sw.reduce((a,b)=>a+b,0)||1;let star=0;ps.forEach((p,i)=>{star+=sw[i]/swt*Math.max(0,xs[i]-avg)});
@@ -70,7 +70,7 @@ const S_QF={"df2-cm1-am1-fw2":{df:.003,cm:.006,am:.087,fw:.391},"df2-cm2-am1-fw1
  "df2-cm1-wg2-fw1":{df:.006,cm:.036,wg:.219,fw:.403},"df3-cm1-fw2":{df:.004,cm:.05,fw:.377},"df1-cm2-wg2-fw1":{df:.006,cm:.006,wg:.22,fw:.456},"df3-cm2-fw1":{df:.011,cm:.069,fw:.396}};
 function sQFKey(xs){const n={};for(const x of xs){const k=x==="dm"?"cm":x;n[k]=(n[k]||0)+1}return ["df","cm","am","wg","fw"].filter(k=>n[k]).map(k=>k+n[k]).join("-")}
 const S_QMIN={df:85,cm:64,dm:64,am:45,fw:57,wg:53},S_QGRP={fw:['fw','wg','am'],wg:['wg','fw','am'],am:['am','wg','cm','fw'],cm:['cm','dm','am'],dm:['dm','cm'],df:['df']};/* engine (v128 calibration line-ups): a starter's average minutes by slot, and who comes on for him */
-const S_QT={sh:[1.417,.0482],kp:[.957,.0506],tk:[2.481,.0158],it:[2.136,.0035],dr:[1.999,.0225],sv:[.275,-.0418]},S_QAST=.614;
+const S_QT={sh:[1.265,.0479],kp:[.782,.0472],tk:[2.501,.0143],it:[2.119,.0019],dr:[1.972,.0299],sv:[.064,-.0424]},S_QAST=.584;
 function sPois(r,l){let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<12){k++;p*=l/k;s+=p}return k}
 function sQPas(p){return(p.st.vis+p.st.spa+(p.st.cro||p.st.lpa||60))/3}
 function sQW(k,p,rel,pos){const [sk,sl]=S_QSK[k],v=sk==="pas"?sQPas(p):(p.st[sk]||60);return(S_QW[k][pos||p.pos]||.3)/* the slot he plays, not the position on his card: the engine's rates go with the slot (v129 check: a 97 AM played deep scored 3% of his team's goals, not 54%) */*Math.exp(sl*(v-70))*(k==="g"||k==="sh"?Math.exp(S_SCK*rel):1)}
