@@ -6,7 +6,7 @@ const AI_PLANB={press:0,line:0,cpress:0,trans:2,tempo:2,pas:2,thru:2,rest:2};/* 
 function aiTemper(c){const h=pfHash((c.mgr&&c.mgr.name||c.name)+"temper");return h<.15?null:h<.3?1:h<.45?2:3}
 {const _ctx=sCtx;sCtx=function(W,f){AI_FIX=f||null;return _ctx.apply(this,arguments)}}
 {const _cfg=sTeamCfg;sTeamCfg=function(W,cid,L,meId){const o=_cfg.apply(this,arguments),c=W.clubs[cid];
-  try{if(!c||c.nt||(c.mgr&&c.mgr.me))return o;const add={};const st=aiTemper(c);if(st!=null)add.state=st;
+  try{if(!c||c.nt||(c.mgr&&c.mgr.me)||(typeof ntmId==="function"&&W.mode==="manager"&&cid===ntmId(W)))return o;const add={};const st=aiTemper(c);if(st!=null)add.state=st;
     const f=AI_FIX,opp=f&&(f.h===cid?W.clubs[f.a]:f.h===cid||f.a===cid?W.clubs[f.h]:null);
     if(opp&&opp.lv>=c.lv+5&&AI_PLANB)Object.assign(add,AI_PLANB),o.planB=1;
     if(Object.keys(add).length)o.tac=Object.assign({},o.tac||{},add)}catch(e){}

@@ -65,6 +65,7 @@ function cbOwnerWeek(W,L,T){const n=T.length,safe=cbSafe(W,L),dz=cbDrop(W,L)>0;T
   if(played>=4&&pos>n-2)d-=(dz&&pos>safe?.04:.025)*(1-pat*.5);/* the bottom two: the drop zone, or the foot of a league with nowhere to fall - no owner likes it */
   if(played>=8&&ppg<.6)d-=.02*(1-pat*.3);
   if(l5.length>=5)d+=p5>=10?.02:p5<=1?-.035*(1-pat*.4):0;
+  if(c.own.type==="fans"&&played>=3){/* a fans' club loves its own: two or more regulars aged 21 or under keep the stands patient */const yg=c.squad.map(id=>W.players[id]).filter(p=>p&&p.age<=21&&p.s.apps>=played*.6).length;if(yg>=2)d+=.012*Math.min(3,yg-1)}
   c.own.mood=clamp(c.own.mood+d,0,1);c.own.p5=p5;
   const fresh=(W.season-c.mgr.since)*20+(W.week-(c.mgr.sw||1))<8;if(played<6||fresh)return;
   const why=gap>=2+Math.round(pat*4)&&c.own.mood<.18?`리그 ${pos}위 · 목표 ${c.own.target}위`:dz&&pos>safe&&c.own.mood<.12?`리그 ${pos}위 · 강등권`:played>=8&&ppg<.45&&c.own.mood<.15||played>=10&&ppg<.3&&c.own.mood<.35?`${x.w}승 ${x.d}무 ${x.l}패`:null;

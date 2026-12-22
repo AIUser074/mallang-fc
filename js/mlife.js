@@ -227,7 +227,7 @@ if(typeof cbSack==="function"){const _s=cbSack;cbSack=function(W,c,why){const me
     W.me.unemp={s:W.season,wk:W.week,n:0};(W.me.burned=W.me.burned||{})[c.id]=W.season;/* a club that sacked me won't call again for a few seasons */W.me.joboff=[];W.me.ult=null;W.me.evq=[];sChron(W,`명성 ${Math.round(W.me.rep)}로 하락`,"📉")}
   else if(W.mode==="manager"&&W.me&&W.me.unemp){(W.vac=W.vac||[]).push({cid:c.id,s:W.season,wk:W.week})}return r}}
 /* how big a club will call: reputation sets it, but there is always the bottom of one's own country */
-function mzCeil(W){let lo=99;for(const c of Object.values(W.clubs))if(c.nat===W.me.nat&&c.lv<lo)lo=c.lv;return Math.max(50+(W.me.rep||0)*.32,lo+4)}
+function mzCeil(W){let lo=99;for(const c of Object.values(W.clubs))if(c.nat===W.me.nat&&c.lv<lo)lo=c.lv;return Math.max(50+(W.me.rep||0)*.32,lo+7)}/* v129: an unknown can still get a third-division job when one comes free, not only the very bottom club */
 /* one week out of work: the world goes on; a club with a fresh vacancy at my level may call */
 function mzJobWeek(W){const u=W.me.unemp;u.n++;W.vac=(W.vac||[]).filter(v=>v.s===W.season&&W.week-v.wk<=6);const ceil=mzCeil(W);const ok=c=>c&&!(c.mgr&&c.mgr.me)&&c.id!==(W.me.fired&&W.me.fired.cid)&&(c.nat===W.me.nat||wProx(c.nat,W.me.nat)>=.9&&(W.me.rep||0)>20)&&c.lv<=ceil+2&&!(W.me.joboff||[]).includes(c.id)&&!(W.me.burned&&W.me.burned[c.id]!=null&&W.season-W.me.burned[c.id]<3);
   const cand=W.vac.map(v=>W.clubs[v.cid]).filter(ok);const r=pfHash("job"+W.season+"-"+W.week+W.me.name);

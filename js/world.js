@@ -70,7 +70,7 @@ function wGenPlayer(r,W,club,pos,lv,age,nat){const id="p"+(W.nextId++),vr=pos===
   if(arch){const A=W_ARCH[arch];for(const k in A.up)st[k]=clamp(st[k]+A.up[k]+Math.round((r()-.5)*4),20,99);for(const k in A.dn)st[k]=clamp(st[k]+A.dn[k],20,99)}
   wFitOvr(st,pos,pos==="gk"?Math.round(clamp(ca+4,25,97)):ca);
   const ovr=pos==="gk"?Math.round(st.ctl*.4+st.com*.4+st.pac*.2):cOVR(st,pos);
-  const pot=Math.round(clamp(ovr+Math.max(0,27-age)*(.5+Math.pow(r(),2)*2.1)*(.6+.6*NI)+t*(1-aged),30,99));
+  const pot=Math.round(clamp(ovr+Math.max(0,lv*(1-wAgeK(age)/wAgeK(27)))*(.4+Math.pow(r(),2)*1.8)*(.75+.5*NI)+t*(1-aged),30,99));/* v129: what is left to grow is what his age still lacks of the club's level - on average a boy grows into the level he was signed at, some well past it, some never; his country's youth system and his talent move that */
   const pers=wPersGen(r),quirk=wQuirkGen(r,pers);
   const rr=r(),P={id,name:wName(r,W.usedNames,nat),nat,age,pos,var:vr,foot:r()<.24?"L":"R",wf:rr<.04?1:rr<.36?2:rr<.8?3:rr<.96?4:5,st,pot,arch,quirk,look:avGen(r),num:0,club:club?club.id:null,
     contract:{until:W.season+1+Math.floor(r()*3),wage:Math.round(lv*lv/40)},pers,morale:.65+r()*.2,fit:1,inj:0,form:[],
