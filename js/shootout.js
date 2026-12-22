@@ -8,7 +8,7 @@ const SO_DUR=CFD.DUR,SO_INTRO=2.2,SO_RES=1.6,SO_FIN=3.2;
 {const _e=cmEnd;cmEnd=function(){const M=CM;if(M&&M.so&&!M.so.done)return;if(M&&M.ko&&!M.so&&M.score[0]===M.score[1]){soStart(M);return}_e()}}
 {const _st=cmStep;cmStep=function(dt){const M=CM;if(M&&M.so&&!M.so.done&&M.phase!=="end")return soTick(M,dt,_st);return _st(dt)}}
 /* a human keeper picks the dive; the save itself is the engine's (right side + reflexes vs the placement) */
-{const _sh=cmShoot;cmShoot=function(p,d,pw,pf,ex){_sh(p,d,pw,pf,ex);const M=CM,S=M&&M.so;if(S&&S.hk&&M.pkg&&M.pkg.k===S.hk){M.pkg.side=S.dive|0}}}
+{const _sh=cmShoot;cmShoot=function(p,d,pw,pf,ex,ha){_sh.apply(this,arguments);const M=CM,S=M&&M.so;if(S&&S.hk&&M.pkg&&M.pkg.k===S.hk){M.pkg.side=S.dive|0}}}
 function soStart(M){M.phase="so";const ord=t=>{const ps=M.ps.filter(p=>p.t===t&&!p.red&&!p.off&&!p.gk).sort((a,b)=>(b.st.sho+b.st.com+(b.ppm&&b.ppm.setp?30:0))-(a.st.sho+a.st.com+(a.ppm&&a.ppm.setp?30:0)));
     const i=ps.indexOf(M.me);if(i>2){ps.splice(i,1);ps.splice(2,0,M.me)}/* my man takes one of the first three */const k=M.teams[t].gk;if(k&&!k.red&&!k.off)ps.push(k);return ps};
   M.so={st:"intro",T:0,g:[[],[]],o:[ord(0),ord(1)],n:[0,0],t:M_r()<.5?0:1,L0:M.log.length,E0:M.ev.length,st0:JSON.parse(JSON.stringify(M.stats||{})),sc0:M.score.slice(),pin:new Map(),D0:CFD.DUR};CFD.DUR=1e9;/* the clock is past full time: lift it so the engine keeps stepping the kicks */
