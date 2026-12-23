@@ -52,24 +52,24 @@ function sBigMatch(W,f){const a=W.clubs[f.h],b=W.clubs[f.a];if(!a||!b)return 0;i
 function sCtx(W,f){S_CTX={big:f?sBigMatch(W,f):0,home:f?f.h:-1,W}}
 /* ---- quick result for a match nobody watches: goals from the two sides' strength, fitted to the engine (see tools/jobs/qsfit.js) ---- */
 /* fitted on 450 engine matches between generated clubs (tools/jobs/qsfit.js, 2026-12-17): goals 1.29/match, draws 40% */
-const QS={a:-.223,b:.077,home:0};/* fitted on 640 engine matches with real world line-ups (v137): 1.73 goals a game, 31% draws */
+const QS={a:-.276,b:.070,home:0};/* fitted on 640 engine matches with real world line-ups (v137): 1.73 goals a game, 31% draws */
 function sTeamStr(W,cid){const L=sPickXI(W,cid);const ps=L.slots.filter(Boolean),xs=ps.map(p=>sSlotVal(p,p.pos)*sCond(p)+sDayForm(p));const g=L.gk?wOvr(L.gk)*sCond(L.gk):50,avg=avgArr(xs);
   /* a man far better than his team-mates makes chances on his own. star = each player's share of the scoring times how far above the team he is */
   const sw=ps.map(p=>S_QW.g[p.pos]||.12),swt=sw.reduce((a,b)=>a+b,0)||1;let star=0;ps.forEach((p,i)=>{star+=sw[i]/swt*Math.max(0,xs[i]-avg)});
   return{str:avg*.85+g*.15,star,avg,xs,L}}
 /* the quick sim, fitted to the engine (v108, /home/claude/work/cal: 640 engine matches with real line-ups + the one-star test):
    who does what = position weight x exp(slope x skill) x exp(kappa x how far above the team); team totals = engine means and how they move with the strength gap */
-const S_QW={g:{df:0.034,cm:0.111,dm:0.111,wg:0.727,am:0.587,fw:1}/* v138: engine goals per 90 by slot (fw 0.41), starters and subs alike */,sh:{df:.20,cm:.34,dm:.34,wg:.88,am:.64,fw:1},a:{df:.25,cm:.5,dm:.5,wg:1,am:.8,fw:.9},kp:{df:.33,cm:.51,dm:.51,wg:1,am:.82,fw:.99},
+const S_QW={g:{df:0.034,cm:0.141,dm:0.141,wg:0.62,am:0.533,fw:1}/* v139: engine goals per 90 by slot (fw 0.39), real abilities, starters and subs alike */,sh:{df:.20,cm:.34,dm:.34,wg:.88,am:.64,fw:1},a:{df:.25,cm:.5,dm:.5,wg:1,am:.8,fw:.9},kp:{df:.33,cm:.51,dm:.51,wg:1,am:.82,fw:.99},
   tk:{df:.53,cm:1,dm:1,wg:.7,am:.99,fw:.67},it:{df:.76,cm:.97,dm:.97,wg:.8,am:1,fw:.94},dr:{df:.36,cm:.55,dm:.55,wg:.89,am:.85,fw:1}};
 const S_QSK={g:["sho",0],sh:["sho",.001],a:["pas",.024],kp:["pas",.026],tk:["tac",.02],it:["int",0],dr:["dri",.04]};
 /* one forward +10 over his side scores 3x, +20 7x (engine); the same slope fits the forwards of real squads */
 const S_SCK=.07,S_STAR=.06,S_STAR0=.96/* the typical side already has some spread: QS was fitted on those */;
 /* team totals a game (engine): exp(a + b x strength gap) */
 /* engine goals per 90 by slot within each shape (v129, 640 calibration matches): with one striker and no wide men the midfielders score far more (3-2-1: cm .069 vs .006 in 1-2-2-1) */
-const S_QF={"df2-cm1-wg2-fw1": {"df": 0.008, "cm": 0.042, "wg": 0.263, "fw": 0.52}, "df3-cm1-fw2": {"df": 0.009, "cm": 0.046, "fw": 0.323}, "df2-cm2-fw2": {"df": 0.015, "cm": 0.051, "fw": 0.403}, "df1-cm2-wg2-fw1": {"df": 0.021, "cm": 0.018, "wg": 0.328, "fw": 0.418}, "df2-cm1-am1-fw2": {"df": 0.014, "cm": 0.007, "am": 0.124, "fw": 0.411}, "df2-cm2-am1-fw1": {"df": 0.023, "cm": 0.067, "am": 0.325, "fw": 0.548}, "df3-cm2-fw1": {"df": 0.013, "cm": 0.081, "fw": 0.378}, "df2-cm1-am1-wg2": {"df": 0.015, "cm": 0.024, "wg": 0.293, "am": 0.261}};
+const S_QF={"df2-cm1-wg2-fw1": {"df": 0.011, "cm": 0.015, "wg": 0.301, "fw": 0.491}, "df3-cm1-fw2": {"df": 0.016, "cm": 0.072, "fw": 0.342}, "df2-cm2-fw2": {"df": 0.007, "cm": 0.069, "fw": 0.428}, "df1-cm2-wg2-fw1": {"df": 0.005, "cm": 0.016, "wg": 0.195, "fw": 0.394}, "df2-cm1-am1-fw2": {"df": 0.006, "cm": 0.006, "am": 0.084, "fw": 0.351}, "df2-cm2-am1-fw1": {"df": 0.006, "cm": 0.073, "am": 0.222, "fw": 0.389}, "df3-cm2-fw1": {"df": 0.027, "cm": 0.119, "fw": 0.412}, "df2-cm1-am1-wg2": {"df": 0.015, "cm": 0.025, "wg": 0.25, "am": 0.302}};
 function sQFKey(xs){const n={};for(const x of xs){const k=x==="dm"?"cm":x;n[k]=(n[k]||0)+1}return ["df","cm","am","wg","fw"].filter(k=>n[k]).map(k=>k+n[k]).join("-")}
 const S_QMIN={df:85,cm:64,dm:64,am:45,fw:57,wg:53},S_QGRP={fw:['fw','wg','am'],wg:['wg','fw','am'],am:['am','wg','cm','fw'],cm:['cm','dm','am'],dm:['dm','cm'],df:['df']};/* engine (v128 calibration line-ups): a starter's average minutes by slot, and who comes on for him */
-const S_QT={sh:[2.014,.0399],kp:[1.577,.0370],tk:[2.234,.0195],it:[1.994,.0108],dr:[1.885,.0207],sv:[.603,-.0458]},S_QAST=.602;
+const S_QT={sh:[2.170,.0411],kp:[1.678,.0367],tk:[2.221,.0230],it:[1.813,.0181],dr:[1.478,.0145],sv:[.486,-.0482]},S_QAST=.559;
 function sPois(r,l){let k=0,p=Math.exp(-l),s=p,u=r();while(u>s&&k<12){k++;p*=l/k;s+=p}return k}
 function sQPas(p){return(p.st.vis+p.st.spa+(p.st.cro||p.st.lpa||60))/3}
 function sQW(k,p,rel,pos){const [sk,sl]=S_QSK[k],v=sk==="pas"?sQPas(p):(p.st[sk]||60);return(S_QW[k][pos||p.pos]||.3)/* the slot he plays, not the position on his card: the engine's rates go with the slot (v129 check: a 97 AM played deep scored 3% of his team's goals, not 54%) */*Math.exp(sl*(v-70))*(k==="g"||k==="sh"?Math.exp(S_SCK*rel):1)}
@@ -86,7 +86,7 @@ function sQuick(W,f,r){sCtx(W,f);const A=sTeamStr(W,f.h),B=sTeamStr(W,f.a),d=A.s
     for(const j of order){const x=xi[j],m=S_QMIN[x.pos]||70;if(m>=80||nsub>=5)continue;const grp=S_QGRP[x.pos]||[x.pos];let b=null;for(const g of grp){b=bench.filter(q=>!used.has(q.id)&&q.pos===g).sort((a,c)=>sSlotVal(c,x.pos)-sSlotVal(a,x.pos))[0];if(b)break}if(!b)b=bench.filter(q=>!used.has(q.id)).sort((a,c)=>sSlotVal(c,x.pos)-sSlotVal(a,x.pos))[0];/* no one of that kind on the bench: the engine still sends someone on into the slot, and the slot's chances go to him */
       if(!b)continue;used.add(b.id);nsub++;x.m=m;ent.push({p:b,pos:x.pos,rv:sSlotVal(b,x.pos)-T.avg,m:90-m,sub:1})}
     const all=xi.concat(ent),ps=all.map(x=>x.p);for(const x of all){mins[x.p.id]=x.m;if(x.sub)subIn[x.p.id]=1;played[k].add(x.p.id)}if(T.L.gk){played[k].add(T.L.gk.id);mins[T.L.gk.id]=90}
-    const rel=j=>all[j].rv,dd=k?-d:d,QF=S_QF[sQFKey(xi.map(x=>x.pos))],W_=key=>all.map((x,j)=>sQW(key,x.p,rel(j),x.pos)*x.m/90*(key==="g"&&QF&&QF[x.pos==='dm'?'cm':x.pos]!=null?QF[x.pos==='dm'?'cm':x.pos]/0.411/(S_QW.g[x.pos]||.3):1));
+    const rel=j=>all[j].rv,dd=k?-d:d,QF=S_QF[sQFKey(xi.map(x=>x.pos))],W_=key=>all.map((x,j)=>sQW(key,x.p,rel(j),x.pos)*x.m/90*(key==="g"&&QF&&QF[x.pos==='dm'?'cm':x.pos]!=null?QF[x.pos==='dm'?'cm':x.pos]/0.392/(S_QW.g[x.pos]||.3):1));
     const wG=W_("g"),wSh=W_("sh"),wA=W_("a"),wKp=W_("kp"),wTk=W_("tk"),wIt=W_("it"),wDr=W_("dr");
     for(let i=0;i<g[k];i++){const s1=pick(ps,wG),x={t:k,pid:s1.id};if(r()<S_QAST){let a=pick(ps,wA);if(a.id===s1.id)a=pick(ps,wA);if(a.id!==s1.id)x.ast=a.id}sc.push(x);S(s1.id).sh++;if(x.ast)S(x.ast).kp++}
     const T_=key=>sPois(r,Math.exp(S_QT[key][0]+S_QT[key][1]*dd));
@@ -251,8 +251,8 @@ function sNickname(W,me,st){const L=[];const lg=st.late||0,g=me.s.goals,a=me.s.a
   L.sort((x,y)=>y[1]-x[1]);return L[0]?L[0][0]:null}
 
 /* the match is played relative to who is on the pitch (사용자 결정 2026-12-17): both sides are lifted together until their average is 70, so a game between two weak teams is as open as one between two strong teams, while the gap between them stays exactly what it was */
-const S_REL=75;
-function sRelNorm(teams,meCfg){const all=[];for(const T of teams)for(const q of T.roster.slots)if(q)all.push(q);if(!all.length)return 0;
+const S_REL=75,S_RELON=false/* v139: off - the engine keeps goals level across abilities on its own now (v138), so every league plays at its real level */;
+function sRelNorm(teams,meCfg){if(!S_RELON)return 0;const all=[];for(const T of teams)for(const q of T.roster.slots)if(q)all.push(q);if(!all.length)return 0;
   const pos=T=>T.shape;let sum=0;teams.forEach(T=>T.roster.slots.forEach((q,i)=>{if(q)sum+=cOVR(q.st,(T.shape[i]||{}).pos||"cm")}));const avg=sum/all.length,d=Math.round(S_REL-avg);if(d<=0)return 0;
   const up=st=>{if(!st)return;for(const k in st)if(typeof st[k]==="number")st[k]=clamp(st[k]+d,20,99)};
   for(const T of teams){up(T.roster.gk&&T.roster.gk.st);T.roster.slots.forEach(q=>q&&up(q.st));(T.bench||[]).forEach(b=>up(b.st));if(T.lv)T.lv+=d}
