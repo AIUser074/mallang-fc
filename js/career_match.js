@@ -311,9 +311,9 @@ function cmRestart(type,t,x,y,taker,instant){const M=CM,B=M.ball;M.dbl=null;M.ph
 function cmRestartTick(dt){const M=CM,rs=M.rs,B=M.ball,tk=rs.taker;
   // the taker walks to the ball (keeper: is already there)
   const back={x:rs.x-cSg(rs.t)*24,y:rs.y};if(rs.type==="ki")back.y=rs.y+(rs.y<CFD.GC?-22:22);if(rs.type==="ck")back.x=rs.x+(rs.x<CFD.MX?-18:18);
-  if(!rs.ready){const d=cDist(tk,back);if(d<8||rs.type==="gk"||(tk.human&&M.clock-rs.t0>.35)||M.clock-rs.t0>(rs.type==="ko"?4:(typeof CM_TKW==="undefined"||CM_TKW)?8/* he gets there on his own feet (he used to be put on the spot after 1.6 s, 30 m away at a corner, while the defence was still running back) */:1.6)){rs.ready=true;rs.readyT=M.clock;B.own=tk;tk.x=back.x;tk.y=back.y;tk.vx=tk.vy=0;
+  if(!rs.ready){const d=cDist(tk,back);if(d<8||rs.type==="gk"||(tk.human&&!(typeof CM_TKW==="undefined"||CM_TKW)&&M.clock-rs.t0>.35)||M.clock-rs.t0>(rs.type==="ko"?4:(typeof CM_TKW==="undefined"||CM_TKW)?8/* he gets there on his own feet (he used to be put on the spot after 1.6 s, 30 m away at a corner, while the defence was still running back) */:1.6)){rs.ready=true;rs.readyT=M.clock;B.own=tk;tk.x=back.x;tk.y=back.y;tk.vx=tk.vy=0;
       const tg=rs.type==="ki"||rs.type==="ck"?{x:CFD.MX+(rs.x<CFD.MX?300:-300),y:CFD.GC}:{x:cGX(rs.t),y:CFD.GC};const dx=tg.x-rs.x,dy=tg.y-rs.y,l=Math.hypot(dx,dy)||1;tk.dir={x:dx/l,y:dy/l}}
-    else if(!tk.human||rs.type==="ko"){const dx=back.x-tk.x,dy=back.y-tk.y;tk.ix=dx/(d||1);tk.iy=dy/(d||1);tk.spr=d>200}}
+    else{/* my own player too: he runs over by himself, then the kick is mine */const dx=back.x-tk.x,dy=back.y-tk.y;tk.ix=dx/(d||1);tk.iy=dy/(d||1);tk.spr=d>200}}
   if(rs.type==="fk"){if(rs.wl===undefined)rs.wl=cmFKWall(rs);const wl=rs.wl;if(wl){let all=true;wl.ps.forEach((q,i)=>{if(q.red)return;const s0=wl.sp[i],dx=s0.x-q.x,dy=s0.y-q.y,d=Math.hypot(dx,dy);if(d<6){q.x=s0.x;q.y=s0.y;q.vx=q.vy=0;q.ix=q.iy=0;q.spr=false;q.dir={x:-wl.vx,y:-wl.vy}}else{all=false;q.ix=dx/d;q.iy=dy/d;q.spr=d>120}});rs.wok=all}}
   if(rs.ready){B.x=rs.x;B.y=rs.y;B.vx=B.vy=0;tk.x=back.x;tk.y=back.y;tk.vx=tk.vy=0;
     // opponents give 80 px of room
