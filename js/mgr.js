@@ -465,7 +465,7 @@ const MG_SHOUTS=[
   ["fire","😤","정신 차려",{conf:-.15,will:1,tac:{press:1}}],
   ["attack","⚔️","공격 앞으로",{tac:{runs:1,shoot:1,line:1}}],
   ["hold","🛡️","지켜",{tac:{press:-1,line:-1,shoot:-1,runs:-1}}]];
-const MG_SHOUT_T=40;/* engine seconds = about 15 minutes of match time */
+const MG_SHOUT_T=CFD.DUR/6;/* about 15 minutes of match time */
 function mgShoutOff(M){const S=M.shout;if(!S)return;const T=M.teams[0];for(const k in S.prevTac)T.tac[k]=S.prevTac[k];if(typeof cTacFix==="function")T.tac=cTacFix(T.tac);for(const p of M.ps)if(p.t===0&&S.prevP[p.id]){p.conf=S.prevP[p.id].conf;p.will=S.prevP[p.id].will}M.shout=null}
 function mgShout(M,key){mgShoutOff(M);const def=MG_SHOUTS.find(s=>s[0]===key);if(!def)return;const e=def[3],T=M.teams[0],prevTac={},prevP={};
   if(e.tac)for(const k in e.tac){prevTac[k]=T.tac[k];const lo=CTAC_5[k]?-1:0,hi=CTAC_KEYS[k]?CTAC_KEYS[k][1].length-1+lo:2;T.tac[k]=clamp((T.tac[k]??(CTAC_5[k]?1:1))+e.tac[k],lo,hi)}

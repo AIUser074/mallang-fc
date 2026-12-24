@@ -4,7 +4,7 @@
 // Everything about one match lives in CM (no lobby state, no network): a fixed-step sim the career screen
 // drives, 14 players (2 AI keepers), a referee (kick-ins, corners, goal kicks, offside in the final third,
 // fouls), team AI that reads shape + instructions, and my player on FIFA-style keys.
-const CFD={X0:120,X1:2320,Y0:120,Y1:1600,GH:(typeof CFD_GH==="undefined"?200:CFD_GH),GD:70,BR:11,R:13,S:.76,WW:2440,WH:1720,BOXD:300,BOXH:330,DUR:240};
+const CFD={X0:120,X1:2320,Y0:120,Y1:1600,GH:(typeof CFD_GH==="undefined"?200:CFD_GH),GD:70,BR:11,R:13,S:.76,WW:2440,WH:1720,BOXD:300,BOXH:330,DUR:360/* v141: 6 min (was 4) */};
 CFD.L=CFD.X1-CFD.X0;CFD.GC=(CFD.Y0+CFD.Y1)/2;CFD.GY0=CFD.GC-CFD.GH/2;CFD.GY1=CFD.GC+CFD.GH/2;CFD.MX=(CFD.X0+CFD.X1)/2;CFD.HH=(CFD.Y1-CFD.Y0)/2;
 
 // ---------- positions, stats ----------
@@ -651,7 +651,7 @@ function cmMove(dt){const M=CM;
     const own=M.ball.own===p;let sp=cmSpeed(p)*(own?(.78+cS(p.st.dri)*.12):1)*(!own&&!p.human&&(p.will??1)<1?.88+.12*(p.will??1):1)*(M.clock<(p.csT||0)?1-p.cs:1),spr=p.spr&&p.sta>.05&&p.s==="ok"&&!p.inj;
     if((typeof CM_CRUISE==="undefined"||CM_CRUISE)&&!own){/* running without the ball: a sustainable run is well under top speed; flat out (same top speed as before) is the sprint */sp*=spr?1.3:.78}else if(spr)sp*=own?1.25:1.3;
     {const v0=205+cS(p.st.pac)*50,f=Math.hypot(p.vx,p.vy)/v0,acc=Math.hypot(p.vx-(p.pvx||0),p.vy-(p.pvy||0))/Math.max(dt,1e-3),ss=cS(p.st.sta);p.pvx=p.vx;p.pvy=p.vy;
-      const drain=((spr?.008:0)+.012*Math.pow(Math.max(0,f-.4),1.3)+.000004*Math.max(0,acc-250))*(1.4-ss*.65)*.65*((typeof CM_FATK==="undefined")?1.7:CM_FATK),/* most men can still run at the end; the fit ones still have more */rec=f<.4?(.01*(1-f/.4)+.002)*(.75+ss*.5):0;
+      const drain=((spr?.008:0)+.012*Math.pow(Math.max(0,f-.4),1.3)+.000004*Math.max(0,acc-250))*(1.4-ss*.65)*.65*((typeof CM_FATK==="undefined")?1.3/* v141: 6-minute match, same end tiredness as 1.7 over 4 */:CM_FATK),/* most men can still run at the end; the fit ones still have more */rec=f<.4?(.01*(1-f/.4)+.002)*(.75+ss*.5):0;
       p.sta=clamp(p.sta+(rec-drain)*dt,0,1)}
     if(p.s==="slow")sp*=.5;
     if(p.s==="slide"){const k=Math.pow(.2,dt);p.vx*=k;p.vy*=k;if(M.clock>p.until){p.s="down";p.until=M.clock+.45}}
