@@ -311,7 +311,7 @@ function cmRestart(type,t,x,y,taker,instant){const M=CM,B=M.ball;M.dbl=null;M.ph
 function cmRestartTick(dt){const M=CM,rs=M.rs,B=M.ball,tk=rs.taker;
   // the taker walks to the ball (keeper: is already there)
   const back={x:rs.x-cSg(rs.t)*24,y:rs.y};if(rs.type==="ki")back.y=rs.y+(rs.y<CFD.GC?-22:22);if(rs.type==="ck")back.x=rs.x+(rs.x<CFD.MX?-18:18);
-  if(!rs.ready){const d=cDist(tk,back);if(d<8||rs.type==="gk"||(tk.human&&M.clock-rs.t0>.35)||M.clock-rs.t0>(rs.type==="ko"?4:1.6)){rs.ready=true;rs.readyT=M.clock;B.own=tk;tk.x=back.x;tk.y=back.y;tk.vx=tk.vy=0;
+  if(!rs.ready){const d=cDist(tk,back);if(d<8||rs.type==="gk"||(tk.human&&M.clock-rs.t0>.35)||M.clock-rs.t0>(rs.type==="ko"?4:(typeof CM_TKW==="undefined"||CM_TKW)?8/* he gets there on his own feet (he used to be put on the spot after 1.6 s, 30 m away at a corner, while the defence was still running back) */:1.6)){rs.ready=true;rs.readyT=M.clock;B.own=tk;tk.x=back.x;tk.y=back.y;tk.vx=tk.vy=0;
       const tg=rs.type==="ki"||rs.type==="ck"?{x:CFD.MX+(rs.x<CFD.MX?300:-300),y:CFD.GC}:{x:cGX(rs.t),y:CFD.GC};const dx=tg.x-rs.x,dy=tg.y-rs.y,l=Math.hypot(dx,dy)||1;tk.dir={x:dx/l,y:dy/l}}
     else if(!tk.human||rs.type==="ko"){const dx=back.x-tk.x,dy=back.y-tk.y;tk.ix=dx/(d||1);tk.iy=dy/(d||1);tk.spr=d>200}}
   if(rs.type==="fk"){if(rs.wl===undefined)rs.wl=cmFKWall(rs);const wl=rs.wl;if(wl){let all=true;wl.ps.forEach((q,i)=>{if(q.red)return;const s0=wl.sp[i],dx=s0.x-q.x,dy=s0.y-q.y,d=Math.hypot(dx,dy);if(d<6){q.x=s0.x;q.y=s0.y;q.vx=q.vy=0;q.ix=q.iy=0;q.spr=false;q.dir={x:-wl.vx,y:-wl.vy}}else{all=false;q.ix=dx/d;q.iy=dy/d;q.spr=d>120}});rs.wok=all}}
@@ -1230,6 +1230,12 @@ function cmRsMove(p,dt,go){const M=CM,rs=M.rs,B=M.ball,t=p.t,br=p.br;if(!rs||rs.
   // defending side: mark who is showing (goal-side, a step toward the ball so the pass can be cut), then the box
   const G0={x:cOX(t),y:CFD.GC},DT=M.teams[t].tac,pz=cL3([.5,.67,1.01],DT.press??1,.42),inZone=q=>!(typeof CM_RSZ==="undefined"||CM_RSZ)||cU(t,q.x)<pz,/* the side not taking it only picks up the men showing inside the zone where it would press them in open play; a team sitting off goes back into its shape */cand=[...sh.filter(inZone),...(boxPlay?cmField(at).filter(q=>!q.red&&q!==rs.taker&&!sh.includes(q)&&Math.abs(q.x-cGX(at))<CFD.BOXD+200):[])];
   const mine=cmField(t).filter(q=>!q.red),asg=M.rsAsg&&M.rsAsg.t0===rs.t0?M.rsAsg:(M.rsAsg={t0:rs.t0,m:{}});
+  /* a ball into the box takes a few seconds to come: the defenders keep looking round (every .35 s) and pick up whoever has walked into shooting range since,
+     most dangerous first, nearest free man - not only those who were there when the whistle went. A man already picked up keeps his marker */
+  if(boxPlay&&(typeof CM_CKM==="undefined"||CM_CKM)){if(!asg.nx||M.clock>=asg.nx){asg.nx=M.clock+.35;asg.done=1;
+      const dg=cmField(at).filter(q=>!q.red&&q!==rs.taker&&(sh.includes(q)?inZone(q):cDist(q,G0)<720)).sort((x,y)=>cDist(x,G0)-cDist(y,G0)),ids=new Set(dg.map(q=>q.id)),tk=new Set();
+      for(const d in asg.m){const ok=mine.some(q=>q.id===+d);if(!ok||!ids.has(asg.m[d]))delete asg.m[d];else tk.add(asg.m[d])}
+      const free=mine.filter(q=>asg.m[q.id]==null);for(const c of dg){if(tk.has(c.id)||!free.length)continue;free.sort((x,y)=>cDist(x,c)-cDist(y,c));asg.m[free.shift().id]=c.id}}}
   if(!asg.done){asg.done=1;const free=mine.slice();for(const c of cand){free.sort((a,b)=>cDist(a,c)-cDist(b,c));const d=free.shift();if(d)asg.m[d.id]=c.id}}
   const mid=asg.m[p.id];if(mid==null)return false;const q=M.ps.find(z=>z.id===mid);if(!q||q.red)return false;
   const gl=cDist(q,G0)||1,bl=cDist(q,B)||1,w=sh.includes(q)?.45:.2;let tx=q.x+(G0.x-q.x)/gl*38*(1-w)+(B.x-q.x)/bl*38*w,ty=q.y+(G0.y-q.y)/gl*38*(1-w)+(B.y-q.y)/bl*38*w;
