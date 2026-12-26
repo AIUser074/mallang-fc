@@ -1099,7 +1099,7 @@ function cOpenV(t,f){if(!(SW_OPNV))return 0;const G=cGX(t);let nb=0;for(const q 
 function cmClearPlan(p){const M=CM,t=p.t,B=M.ball,sg=cSg(t),v=560+(cS(p.st.lpa)*.5+cS(p.st.str)*.5)*200,T=2*.7*v/CM_GV,D=v*(1-Math.exp(-.223*T))/.223,/* it is headed before it lands: where and when it comes down to head height */Tc=(.7*v+Math.sqrt(Math.max(0,.49*v*v-160*CM_GV)))/CM_GV,Dc=v*(1-Math.exp(-.223*Tc))/.223,AIR=(SW_XAIR),OFF=SW_CLRL?new Set(cmField(t).filter(q=>q!==p&&cmIsOffSeen(p,q))):null;/* a man who would be offside is no use to it */let best=null;
   for(const a of [0,.35,-.35,.7,-.7,1.1,-1.1]){const ux=Math.cos(a)*sg,uy=Math.sin(a);let blk=false,pw=-1;
     for(const o of M.ps){if(o.t===t||o.red)continue;const rx=o.x-B.x,ry=o.y-B.y,l=rx*ux+ry*uy;if(l>0&&l<110&&Math.abs(-rx*uy+ry*ux)<30){blk=true;break}}if(blk)continue;
-    let x=B.x+ux*D,y=B.y+uy*D,val;if(y<CFD.Y0||y>CFD.Y1){const k=((y<CFD.Y0?CFD.Y0:CFD.Y1)-B.y)/(uy*D);x=B.x+ux*D*k;y=B.y+uy*D*k;val=-cPosV(1-t,{x,y})}
+    let x=B.x+ux*D,y=B.y+uy*D,val;if(y<CFD.Y0||y>CFD.Y1){const k=uy?clamp(((y<CFD.Y0?CFD.Y0:CFD.Y1)-B.y)/(uy*D),0,1):0;/* the ball can already sit on the line */x=B.x+ux*D*k;y=B.y+uy*D*k;val=-cPosV(1-t,{x,y})}
     else if(x<CFD.X0||x>CFD.X1)val=0;
     else{let L={x,y};let us=9,th=9,w,out=0,ov=0;
       if(SW_CLRL){/* it does not die where it lands: it skids on and rolls (the engine's own bounce loss and grass) until somebody - their keeper too - gets to it or it runs out of play */
