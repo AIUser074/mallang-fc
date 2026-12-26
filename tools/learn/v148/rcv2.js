@@ -1,0 +1,29 @@
+/* 전술 리그 — 선수단 보정 없이 전원 같은 능력치(전술만 비교). tacan60sq.js와 같은 짝·시드. */
+// league with squads suited to each style (equal total ability), see SQ
+const SQ={"점유":[["spa","ctl","vis","com"],["pac","str","hea","lpa"]],"게겐프레스":[["sta","acc","tac","int"],["com","lpa","hea","vis"]],"카운터":[["pac","acc","dri","sho"],["spa","ctl","hea","com"]],
+ "피보":[["str","ctl","spa","sho"],["pac","acc","lpa","tac"]],"롱볼":[["lpa","hea","str","sho"],["spa","dri","ctl","vis"]],"버스":[["tac","int","str","hea"],["dri","vis","pac","spa"]],
+ "대인HP":[["sta","pac","tac","str"],["vis","com","ctl","lpa"]],"중립":null};
+// 8-style round robin, with a full per-team breakdown of where the points come from (rec on): every pair plays MATRIX_N matches (sides swapped every other match). N passed to simnode = 28*MATRIX_N
+const MATRIX_NN=60;
+const MATRIX_N=(typeof MATRIX_NN!=="undefined"?MATRIX_NN:20),MS=["점유","게겐프레스","카운터","피보","롱볼","버스","중립","대인HP"],MP=[];for(let a=0;a<8;a++)for(let c=a+1;c<8;c++)MP.push([MS[a],MS[c]]);
+function mST(){const N1={tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1};return{
+  "점유":{shape:"제로톱 2-1-3",tac:Object.assign({},CPHIL.carousel,{thru:1,shoot:1})},"게겐프레스":{shape:"2-1-2-1",tac:Object.assign({},CPHIL.pulse)},
+  "카운터":{shape:"3-2-1",tac:Object.assign({},CPHIL.counter)},"피보":{shape:"다이아 2-1-1-2",tac:Object.assign({},CPHIL.pivo)},
+  "롱볼":{shape:"2-2-2",tac:Object.assign({},CTAC_DEF,{tempo:2,pas:2,chan:2,runs:2,cross:2,shoot:1,press:1,line:1,width:2,mark:0,trans:2,combo:0,screen:0,dbl:1,rest:2,setp:2,pivot:1,cpress:1,compact:1})},
+  "중립":{shape:"2-2-2",tac:Object.assign({},CTAC_DEF,N1)},"대인HP":{shape:"2-1-2-1",tac:Object.assign({},CTAC_DEF,{tempo:2,pas:1,chan:1,runs:1,cross:1,shoot:1,press:2,line:2,width:1,mark:2,trans:2,combo:1,screen:0,dbl:0,cpress:2,rest:1,compact:1,foul:1})},
+  "버스":{shape:"3-2-1",pi:[{},{},{},{},{},{tb:1}],tac:Object.assign({},CTAC_DEF,{tempo:1,pas:2,chan:1,runs:1,cross:1,shoot:1,press:0,line:0,width:1,mark:1,trans:2,combo:0,screen:0,dbl:2,rest:2,cpress:0,compact:0,foul:1,state:1,setp:2})}}}
+
+
+function perMatch(i){const ST=mST(),mk=(k,col)=>({name:k,color:col,phil:"pulse",tac:ST[k].tac,shape:CSHAPES[ST[k].shape],pi:ST[k].pi,lv:72,flat:72}),PP=MP[i%28];cmNew({seed:81000+i*41,rec:true,me:null,teams:i%2?[mk(PP[0],"#fff"),mk(PP[1],"#000")]:[mk(PP[1],"#fff"),mk(PP[0],"#000")]});const D=[],H=[];let pend=[],hp=[],prev=null;
+ const orig=(p,x,gk)=>{const M=CM,q=x.q,t=p.t,tg={x:x.x,y:x.y},e=M.log[M.log.length-1];let te=9,te2=9;const T=gT(cDist({x:e.x,y:e.y},tg),e.v);for(const z of cmField(1-t)){const a=cOppTime(z,tg,30);if(a<te){te2=te;te=a}else if(a<te2)te2=a}pend.push({e,q:q.id,tm:t,op:x.dg?x.dg.op:0,u:cU(t,tg.x),slack:te-(isFinite(T)?T:2),sl2:te2-(isFinite(T)?T:2),wall:Math.min(tg.y-CFD.Y0,CFD.Y1-tg.y)/40,ctl:q.st.ctl,gk:gk?1:0,mm:M.teams[1-t].tac.press|0,t:M.clock})};
+ CM._optHook=(p,o)=>{const x=o[0],M=CM;if(!(prev&&prev.p===p.id&&M.clock-prev.t<1.5)){prev={p:p.id,t:M.clock};let n1=9;for(const z of cmField(1-p.t))n1=Math.min(n1,cDist(z,p)/40);H.push({t:M.clock,p:p.id,tm:p.t,pr:cPressure(p),n1,u:cU(p.t,p.x),k:null})}
+  if(x.bp&&x.bp.k==="g"){const g=x.go;x.go=()=>{const n=M.log.length;g();if(M.log.length>n&&M.log[M.log.length-1].type==="kick")orig(p,x.bp)}}};
+ let L=0;const own=[];let lo=null;while(CM.phase!=="end"){cmStep(1/60);const M=CM,o=M.ball.own||M.ball.held;
+  for(;L<M.log.length;L++){const e=M.log[L];if(e.type==="kick"&&e.k==="g"){const p=M.ps.find(z=>z.id===e.p);if(p&&p.gk&&e.to!=null){const q=M.ps.find(z=>z.id===e.to);if(q&&e.tx!=null)orig(p,{q,x:e.tx,y:e.ty,dg:{op:cmOpenAt(p.t,{x:e.x,y:e.y},{x:e.tx,y:e.ty},e.v)}},1)}}}
+  if(o&&(!lo||lo.id!==o.id)){own.push({t:M.clock,id:o.id,tm:o.t});lo={id:o.id}}else if(M.phase!=="play"&&lo){own.push({t:M.clock,id:-1,tm:-1});lo=null}}
+ for(const r of pend){const a=own.find(w=>w.t>r.t+.02);if(!a||a.tm!==r.tm||a.id!==r.q)continue;const kk=CM.log.find(e=>e.type==="kick"&&e.p===r.q&&e.t>a.t&&e.t<a.t+2.5&&e.k!=="x");const b=own.find(w=>w.t>a.t+.02&&w.tm!==-1);r.lost=b&&b.tm!==r.tm&&b.t<a.t+2.5&&!(kk&&kk.t<b.t)?1:0;r.any=own.some(w=>w.t>a.t&&w.t<a.t+2.5&&w.tm===1-r.tm)?1:0;delete r.e;D.push(r)}
+ for(const h of H){const kk=CM.log.find(e=>e.type==="kick"&&e.p===h.p&&e.t>=h.t-.02&&e.t<h.t+1.5&&e.k!=="x");const b=own.find(w=>w.t>h.t+.02&&w.tm===1-h.tm);h.lost=b&&b.t<h.t+1.5&&!(kk&&kk.t<=b.t)?1:0;h.kicked=kk?1:0}
+ return{D,H}}
+function reduce(R){const D=[].concat(...R.map(r=>r.D)),H=[].concat(...R.map(r=>r.H)),o=[],s=(X,n,F,f)=>{const x=X.filter(F);if(x.length>40)o.push(`${n} n${x.length} 실제 뺏김 ${(100*x.reduce((s,r)=>s+r.lost,0)/x.length).toFixed(0)}% 선수 예상 ${(100*x.reduce((s,r)=>s+f(r),0)/x.length).toFixed(0)}%`)},lq=r=>clamp(.06+(1-clamp(r.op/200,0,1))*.35,0,.6),ls=h=>clamp(.06+Math.min(1,h.pr*.6)*(1.15-cS(72)*.3)*.4,0,.6);
+ o.push("받은 뒤 2.5초 안(패스하기 전에)");for(const [a,b] of [[-99,40],[40,80],[80,120],[120,160],[160,200],[200,9999]])s(D,` 열림 ${a}~${b}`,r=>r.op>=a&&r.op<b,lq);for(const [a,b] of [[-9,0],[0,.2],[.2,.4],[.4,.7],[.7,1.1],[1.1,9]])s(D,` 수비 도착 여유 ${a}~${b}s`,r=>r.slack>=a&&r.slack<b,lq);for(const [a,b] of [[0,.25],[.25,.5],[.5,.75],[.75,1]])s(D,` 깊이 ${a}~${b}`,r=>r.u>=a&&r.u<b,lq);s(D," 키퍼가 준 것",r=>r.gk,lq);s(D," 키퍼, 여유<.3s",r=>r.gk&&r.slack<.3,lq);s(D," 라인 3m 안",r=>r.wall<3,lq);
+ o.push("쥐고 있을 때 1.5초 안");for(const [a,b] of [[0,.05],[.05,.3],[.3,.6],[.6,1],[1,2]])s(H,` 압박 ${a}~${b}`,r=>r.pr>=a&&r.pr<b,ls);const HK=H.filter(h=>!h.kicked);o.push("그중 1.5초 동안 패스·슛 안 한 경우");for(const [a,b] of [[0,.05],[.05,.3],[.3,.6],[.6,1],[1,2]])s(HK,` 압박 ${a}~${b}`,r=>r.pr>=a&&r.pr<b,ls);for(const [a,b] of [[0,1],[1,1.5],[1.5,2.2],[2.2,3],[3,5],[5,99]])s(HK,` 가장 가까운 수비 ${a}~${b}m`,r=>r.n1>=a&&r.n1<b,ls);for(const [a,b] of [[0,.3],[.3,.6],[.6,1]])s(HK,` 압박>.3 깊이 ${a}~${b}`,r=>r.pr>.3&&r.u>=a&&r.u<b,ls);return o.join("\n")}

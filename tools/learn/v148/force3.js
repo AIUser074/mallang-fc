@@ -1,0 +1,26 @@
+/* 전술 리그 — 선수단 보정 없이 전원 같은 능력치(전술만 비교). tacan60sq.js와 같은 짝·시드. */
+// league with squads suited to each style (equal total ability), see SQ
+const SQ={"점유":[["spa","ctl","vis","com"],["pac","str","hea","lpa"]],"게겐프레스":[["sta","acc","tac","int"],["com","lpa","hea","vis"]],"카운터":[["pac","acc","dri","sho"],["spa","ctl","hea","com"]],
+ "피보":[["str","ctl","spa","sho"],["pac","acc","lpa","tac"]],"롱볼":[["lpa","hea","str","sho"],["spa","dri","ctl","vis"]],"버스":[["tac","int","str","hea"],["dri","vis","pac","spa"]],
+ "대인HP":[["sta","pac","tac","str"],["vis","com","ctl","lpa"]],"중립":null};
+// 8-style round robin, with a full per-team breakdown of where the points come from (rec on): every pair plays MATRIX_N matches (sides swapped every other match). N passed to simnode = 28*MATRIX_N
+const MATRIX_NN=60;
+const MATRIX_N=(typeof MATRIX_NN!=="undefined"?MATRIX_NN:20),MS=["점유","게겐프레스","카운터","피보","롱볼","버스","중립","대인HP"],MP=[];for(let a=0;a<8;a++)for(let c=a+1;c<8;c++)MP.push([MS[a],MS[c]]);
+function mST(){const N1={tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1};return{
+  "점유":{shape:"제로톱 2-1-3",tac:Object.assign({},CPHIL.carousel,{thru:1,shoot:1})},"게겐프레스":{shape:"2-1-2-1",tac:Object.assign({},CPHIL.pulse)},
+  "카운터":{shape:"3-2-1",tac:Object.assign({},CPHIL.counter)},"피보":{shape:"다이아 2-1-1-2",tac:Object.assign({},CPHIL.pivo)},
+  "롱볼":{shape:"2-2-2",tac:Object.assign({},CTAC_DEF,{tempo:2,pas:2,chan:2,runs:2,cross:2,shoot:1,press:1,line:1,width:2,mark:0,trans:2,combo:0,screen:0,dbl:1,rest:2,setp:2,pivot:1,cpress:1,compact:1})},
+  "중립":{shape:"2-2-2",tac:Object.assign({},CTAC_DEF,N1)},"대인HP":{shape:"2-1-2-1",tac:Object.assign({},CTAC_DEF,{tempo:2,pas:1,chan:1,runs:1,cross:1,shoot:1,press:2,line:2,width:1,mark:2,trans:2,combo:1,screen:0,dbl:0,cpress:2,rest:1,compact:1,foul:1})},
+  "버스":{shape:"3-2-1",pi:[{},{},{},{},{},{tb:1}],tac:Object.assign({},CTAC_DEF,{tempo:1,pas:2,chan:1,runs:1,cross:1,shoot:1,press:0,line:0,width:1,mark:1,trans:2,combo:0,screen:0,dbl:2,rest:2,cpress:0,compact:0,foul:1,state:1,setp:2})}}}
+
+function perMatch(i){const ph=["pulse","counter","carousel","pivo"],a=60+(i%4)*7,b=60+((i>>2)%4)*7;const ST=mST(),mk=(k,col,lv)=>({name:k,color:col,phil:"pulse",tac:ST[k].tac,shape:CSHAPES[ST[k].shape],pi:ST[k].pi,lv,flat:lv}),PP=[["대인HP","중립"],["대인HP","점유"],["게겐프레스","롱볼"],["대인HP","카운터"],["버스","피보"],["게겐프레스","중립"]][i%6],lv=60+(Math.floor(i/6)%4)*8;cmNew({seed:33000+i*41,rec:true,me:null,teams:i%2?[mk(PP[0],"#fff",lv),mk(PP[1],"#000",lv)]:[mk(PP[1],"#000",lv),mk(PP[0],"#fff",lv)]});
+ let sd=(i+1)*2654435761>>>0;const rn=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};const D=[];let lt=-9,G=[],L=0;
+ const laneFar=(t,f,g,v0)=>{let m=1e9;const vx=g.x-f.x,vy=g.y-f.y,L=cHyp(vx,vy)||1;for(const q of CM.ps){if(q.t===t||q.red)continue;if(cDist(q,f)<50)continue;const u=((q.x-f.x)*vx+(q.y-f.y)*vy)/(L*L);if(u<-.03||u>1.25)continue;const s=Math.min(u,1)*L,px=f.x+vx*Math.min(u,1),py=f.y+vy*Math.min(u,1),tb=Math.min(3,gT(s,v0)),d=cHyp(px-q.x,py-q.y),reach=cOppReach(q,{x:px,y:py},tb)+40;m=Math.min(m,d-reach)}return m};
+ CM._optHook=(p,o)=>{const M=CM,t=p.t,d=Math.hypot(cGX(t)-p.x,CFD.GC-p.y)/40;if(M.clock-lt<6||cU(t,p.x)<.12)return;const f={x:M.ball.x,y:M.ball.y},c=[];
+  for(const q of cmField(t)){if(q===p||cmIsOff(q))continue;const l0=cDist(f,q);if(l0<130||l0>820)continue;const P=cLead(q,.35),l=cDist(f,P),v0=Math.min(gPassV(l,clamp(l*(CFK+.68),560,1150)),Math.max(560,cPassVmax(p,l))),T=gT(l,v0),tg=cIn(cLead(q,Math.min(T,1)*.9).x,cLead(q,Math.min(T,1)*.9).y),lane=laneFar(t,f,tg,v0),op=cmOpenAt(t,f,tg,v0);
+   const dx=tg.x-f.x,dy=tg.y-f.y,ll=Math.hypot(dx,dy);let nd=9,ndot=0;for(const z of M.ps)if(z.t!==t&&!z.red){const qd=cDist(z,f);if(qd<50){const dt=((z.x-f.x)*dx+(z.y-f.y)*dy)/(ll*qd||1);if(nd===9||dt>ndot){nd=qd;ndot=dt}}}c.push({q,tg,v0,lane,op,l,nd,ndot})}
+  if(!c.length||rn()>.35)return;const w=c.filter(x=>x.lane<60&&x.lane>-60),W=w.length&&rn()<.6?w:c,y=W[Math.min(W.length-1,Math.floor(rn()*W.length))];lt=M.clock;
+  const r={d,lane:y.lane,op:y.op,l:y.l/40,nd:y.nd,ndot:y.ndot,pr:cPressure(p),sp:p.st.spa,sc:cS(p.st.spa),ctl:cS(y.q.st.ctl),mk:Math.min(...cmField(1-t).map(z=>cDist(z,y.q))),mt:(()=>{let b=1e9,s=0;for(const z of cmField(1-t)){const d=cDist(z,y.tg);if(d<b){b=d;s=((z.x-y.tg.x)*(f.x-y.tg.x)+(z.y-y.tg.y)*(f.y-y.tg.y))/((d||1)*(cDist(f,y.tg)||1))}}return[b,s]})(),mm:M.teams[1-t].tac.mark,qv:cHyp(y.q.vx,y.q.vy),v0:y.v0,u:cU(t,p.x),t:M.clock,q:y.q.id,res:null,hold:cHoldV2(p,p),v:cPosV(t,y.tg),top:o[0].kk==="s"?"슛":"x",tm:t};D.push(r);o.length=0;o.push({sc:9,go:()=>{p.dir=cmNorm({x:y.tg.x-p.x,y:y.tg.y-p.y});cmPassTo(p,y.tg.x,y.tg.y,"g",y.q,y.v0);r.e=M.log.length-1}})};
+ while(CM.phase!=="end"){cmStep(1/60);const M=CM;for(const r of D.slice(-2))if(!r.res){const o=M.ball.own;if(M.clock-r.t>.05&&o){r.res=o.t===r.tm?(o.id===r.q?"ok":M.clock-r.t<.15?null:"mate"):"lost"}else if(M.clock>r.t+4||M.phase!=="play")r.res="out"}}
+ return D}
+function reduce(R){return 'n '+[].concat(...R).length}

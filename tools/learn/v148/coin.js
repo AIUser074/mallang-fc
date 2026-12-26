@@ -1,0 +1,12 @@
+function perMatch(i){const ph=["pulse","counter","carousel","pivo"],a=60+(i%4)*7,b=60+((i>>2)%4)*7;cmNew({seed:8100+i*37,rec:true,me:null,teams:[{name:"A",color:"#fff",phil:ph[i%4],lv:a,flat:a},{name:"B",color:"#000",phil:ph[(i>>2)%4],lv:b,flat:b}]});
+ let sd=(i+1)*2654435761>>>0;const rn=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};
+ const D=[];const last=[-99,-99];let ban=null;
+ CM._optHook=(p,o)=>{const isS=x=>x.kk==="s"&&!x.oo;if(ban&&ban.p===p.id&&CM.clock-ban.t<4&&ban.b===(p.br.got||0)){for(let k=o.length-1;k>=0;k--)if(isS(o[k])&&o.length>1)o.splice(k,1);return}
+  if(!isS(o[0])||o.length<2||CM.clock-last[p.t]<15)return;const d=Math.hypot(cGX(p.t)-p.x,CFD.GC-p.y)/40;last[p.t]=CM.clock;const sh=rn()<.5;
+  const nx=o.find(x=>!isS(x)),ps=CM.ps.filter(q=>!q.red&&!q.gk),ah=ps.filter(q=>q.t===p.t&&q!==p&&Math.hypot(cGX(p.t)-q.x,CFD.GC-q.y)/40<d-1).length,pr=ps.some(q=>q.t!==p.t&&cDist(q,p)<100);
+  D.push({tm:p.t,t:CM.clock,d,sh,gap:o[0].sc-nx.sc,nx:nx.carry?"운반":nx.bp?"패스 "+nx.bp.k:nx.kk?"크로스":"기타",ah,pr,pg:p.br._pg||0,hv:cHoldV2(p,p)});
+  if(!sh){ban={p:p.id,t:CM.clock,b:p.br.got||0};for(let k=o.length-1;k>=0;k--)if(isS(o[k]))o.splice(k,1)}};
+ const G=[];let g0=0,L=0;while(CM.phase!=="end"){cmStep(1/60);for(;L<CM.log.length;L++){const e=CM.log[L];if(e.type==="goal")G.push({t:e.t,tm:e.tm})}}
+ for(const x of D){x.f=0;x.a=0;for(const g of G)if(g.t>=x.t&&g.t<x.t+15){if(g.tm===x.tm)x.f++;else x.a++}}return D}
+function reduce(R){const D=[].concat(...R),o=["결정 "+D.length];const st=(n,F)=>{const f=D.filter(F),s=f.filter(x=>x.sh),h=f.filter(x=>!x.sh),m=(a,k)=>a.reduce((q,x)=>q+x[k],0)/(a.length||1),v=(a)=>{const u=m(a,"f")-m(a,"a");return Math.sqrt(a.reduce((q,x)=>q+(x.f-x.a-u)**2,0))/(a.length||1)};const e=Math.hypot(v(s),v(h));o.push(`${n} n${f.length} | 슛 득${m(s,"f").toFixed(3)} 실${m(s,"a").toFixed(3)} 순${(m(s,"f")-m(s,"a")).toFixed(3)} | 금지 득${m(h,"f").toFixed(3)} 실${m(h,"a").toFixed(3)} 순${(m(h,"f")-m(h,"a")).toFixed(3)} | 차이(금지-슛) ${((m(h,"f")-m(h,"a"))-(m(s,"f")-m(s,"a"))).toFixed(3)}±${e.toFixed(3)} | 예상슛 ${m(f,"pg").toFixed(3)} 예상소유 ${m(f,"hv").toFixed(3)}`)};
+ for(const [a,b] of [[0,10],[10,14],[14,18],[18,22],[22,28],[28,60],[14,60],[22,60]])st(a+"-"+b+"m",x=>x.d>=a&&x.d<b);st("14m+ 앞동료0",x=>x.d>=14&&x.ah===0);st("14m+ 앞동료1+",x=>x.d>=14&&x.ah>0);st("14m+ 압박O",x=>x.d>=14&&x.pr);st("14m+ 압박X",x=>x.d>=14&&!x.pr);for(const n of ["운반","패스 g","패스 t","패스 l","크로스","기타"])st("14m+ 차선 "+n,x=>x.d>=14&&x.nx===n);return o.join("\n")}
