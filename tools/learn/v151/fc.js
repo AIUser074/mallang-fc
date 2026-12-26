@@ -1,0 +1,28 @@
+/* 전술 리그 — 선수단 보정 없이 전원 같은 능력치(전술만 비교). tacan60sq.js와 같은 짝·시드. */
+// league with squads suited to each style (equal total ability), see SQ
+const SQ={"점유":[["spa","ctl","vis","com"],["pac","str","hea","lpa"]],"게겐프레스":[["sta","acc","tac","int"],["com","lpa","hea","vis"]],"카운터":[["pac","acc","dri","sho"],["spa","ctl","hea","com"]],
+ "피보":[["str","ctl","spa","sho"],["pac","acc","lpa","tac"]],"롱볼":[["lpa","hea","str","sho"],["spa","dri","ctl","vis"]],"버스":[["tac","int","str","hea"],["dri","vis","pac","spa"]],
+ "대인HP":[["sta","pac","tac","str"],["vis","com","ctl","lpa"]],"중립":null};
+// 8-style round robin, with a full per-team breakdown of where the points come from (rec on): every pair plays MATRIX_N matches (sides swapped every other match). N passed to simnode = 28*MATRIX_N
+const MATRIX_NN=60;
+const MATRIX_N=(typeof MATRIX_NN!=="undefined"?MATRIX_NN:20),MS=["점유","게겐프레스","카운터","피보","롱볼","버스","중립","대인HP"],MP=[];for(let a=0;a<8;a++)for(let c=a+1;c<8;c++)MP.push([MS[a],MS[c]]);
+function mST(){const N1={tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1};return{
+  "점유":{shape:"제로톱 2-1-3",tac:Object.assign({},CPHIL.carousel,{thru:1,shoot:1})},"게겐프레스":{shape:"2-1-2-1",tac:Object.assign({},CPHIL.pulse)},
+  "카운터":{shape:"3-2-1",tac:Object.assign({},CPHIL.counter)},"피보":{shape:"다이아 2-1-1-2",tac:Object.assign({},CPHIL.pivo)},
+  "롱볼":{shape:"2-2-2",tac:Object.assign({},CTAC_DEF,{tempo:2,pas:2,chan:2,runs:2,cross:2,shoot:1,press:1,line:1,width:2,mark:0,trans:2,combo:0,screen:0,dbl:1,rest:2,setp:2,pivot:1,cpress:1,compact:1})},
+  "중립":{shape:"2-2-2",tac:Object.assign({},CTAC_DEF,N1)},"대인HP":{shape:"2-1-2-1",tac:Object.assign({},CTAC_DEF,{tempo:2,pas:1,chan:1,runs:1,cross:1,shoot:1,press:2,line:2,width:1,mark:2,trans:2,combo:1,screen:0,dbl:0,cpress:2,rest:1,compact:1,foul:1})},
+  "버스":{shape:"3-2-1",pi:[{},{},{},{},{},{tb:1}],tac:Object.assign({},CTAC_DEF,{tempo:1,pas:2,chan:1,runs:1,cross:1,shoot:1,press:0,line:0,width:1,mark:1,trans:2,combo:0,screen:0,dbl:2,rest:2,cpress:0,compact:0,foul:1,state:1,setp:2})}}}
+
+
+function perMatch(i){const ST=mST(),mk=(k,col)=>({name:k,color:col,phil:"pulse",tac:ST[k].tac,shape:CSHAPES[ST[k].shape],pi:ST[k].pi,lv:60+(i%4)*6,flat:60+(i%4)*6}),PP=MP[i%28];cmNew({seed:191000+i*41,rec:true,me:null,teams:[mk(PP[0],"#fff"),mk(PP[1],"#000")]});const r={};const a=(k,v=1)=>r[k]=(r[k]||0)+v;const last={};
+ const D=[];let force=null;let sd=(i+3)*2654435761>>>0;const rn=()=>{sd^=sd<<13;sd>>>=0;sd^=sd>>>17;sd^=sd<<5;sd>>>=0;return sd/4294967296};for(let k=0;k<5;k++)rn();
+ CM._optHook=(p,o)=>{const M=CM,t=p.t;if(!cInCrossZone(t,p.x,p.y)||M.clock-(last[t]??-9)<4)return;const x=o.find(z=>z.kk==="c"&&z.go&&String(z.go).includes("cmCross(p"));if(!x)return;last[t]=M.clock;const cr=cmCrossPlan(p),pw=cmCrossSimP(p,cr,cr.q),f=rn()<.5;D.push({t:M.clock,tm:t,f:f?1:0,pw,h:cHoldV2(p,p),r:0,w:null,lv:cPressure(p)});if(f){o.splice(o.indexOf(x),1);o.unshift(x)}else if(o[0]===x){o.shift();o.push(x);x.sc=-9}};
+ const occ=[];let wt=-1,w0=0,wk=0;
+ while(CM.phase!=="end"){cmStep(1/60);const M=CM,o=M.ball.own;if(o&&cInCrossZone(o.t,o.x,o.y)){if(wt!==o.id){wt=o.id;w0=M.clock;wk=0}const e=M.clock-w0;for(const T of [0,.5,1,1.5,2,3])if(e>=T&&!(wk&(1<<(T*2)))){wk|=1<<(T*2);const n=M.ps.filter(q=>q.t===o.t&&q!==o&&!q.gk&&!q.red&&Math.abs(q.x-cGX(o.t))<CFD.BOXD+40&&Math.abs(q.y-CFD.GC)<CFD.BOXH).length,m=M.ps.filter(q=>q.t!==o.t&&!q.gk&&!q.red&&Math.abs(q.x-cGX(o.t))<CFD.BOXD+40&&Math.abs(q.y-CFD.GC)<CFD.BOXH).length;occ.push([T,n,m])}}else if(o)wt=-1;
+  const K=CM.kick;for(const d of D)if(d.f&&d.w===null&&M.clock-d.t>.3&&o&&M.clock-d.t<4)d.w=o.t===d.tm?1:0}
+ for(const e of CM.log)if(e.type==="goal")for(const d of D)if(e.t>d.t&&e.t<d.t+12)d.r+=e.tm===d.tm?1:-1;return{D,occ}}
+function reduce(R){const D=[].concat(...R.map(r=>r.D)),O=[].concat(...R.map(r=>r.occ)),m=(x,f)=>x.reduce((s,d)=>s+f(d),0)/x.length,o=["n"+D.length];for(const f of [1,0]){const x=D.filter(d=>d.f===f);const g=m(x,d=>d.r);o.push((f?"크로스 강제":"다른 것")+` n${x.length} 순득점 ${g.toFixed(3)}±${Math.sqrt(m(x,d=>(d.r-g)**2)/x.length).toFixed(3)} 승률예상 ${m(x,d=>d.pw).toFixed(2)} 우리가 먼저잡음 ${m(x,d=>d.w||0).toFixed(2)} 버티기 ${m(x,d=>d.h).toFixed(3)}`)}
+ for(const [a,b] of [[0,.1],[.1,.3],[.3,1]]){const x=D.filter(d=>d.f&&d.pw>=a&&d.pw<b);if(x.length)o.push(`예상${a}~ n${x.length} 실제 ${m(x,d=>d.w||0).toFixed(2)} 순득점 ${m(x,d=>d.r).toFixed(3)}`)}
+ for(const T of [0,.5,1,1.5,2,3]){const x=O.filter(z=>z[0]===T);if(x.length)o.push(`측면 ${T}초 n${x.length} 박스 동료 ${m(x,z=>z[1]).toFixed(2)} (0명 ${(m(x,z=>z[1]===0?1:0)*100).toFixed(0)}%) 수비 ${m(x,z=>z[2]).toFixed(2)}`)}return o.join("\n")}
+function dummy(){CM._optHook=(p,o)=>{const M=CM,t=p.t;if(!cInCrossZone(t,p.x,p.y))return;a("크로스 지역 판단");if(M.clock-(last[p.id]??-9)<1.5)return;last[p.id]=M.clock;a("지역 진입");const cr=cmCrossPlan(p);if(!cr){a("계획없음");return}a("계획있음");const x=o.find(z=>z.kk==="c"&&Math.abs(z.tx-cr.x)<99&&!z.gx);const box=M.ps.filter(q=>q.t===t&&!q.red&&q!==p&&Math.abs(q.x-cGX(t))<CFD.BOXD+40&&Math.abs(q.y-CFD.GC)<CFD.BOXH).length;a("박스동료"+Math.min(3,box));a("박스상대",M.ps.filter(q=>q.t!==t&&!q.gk&&!q.red&&Math.abs(q.x-cGX(t))<CFD.BOXD+40&&Math.abs(q.y-CFD.GC)<CFD.BOXH).length);if(x){a("점수합",x.sc);a("1위점수합",o[0].sc);if(cr.pw!=null)a("승률합",cr.pw);a("후보n");const pw=cmCrossSimP(p,cr,cr.q);a("승률",pw);a("헤더xG",cGeoXG(t,cr)*.5);a("손해",cLossV(t,cr));a("버티기",cHoldV2(p,p))}a("뭐함:"+(o[0].bp?o[0].bp.k:o[0].kk||(o[0].carry?"운반":o[0].sk?"개인기":"기타")))};
+ while(CM.phase!=="end")cmStep(1/60);return r}

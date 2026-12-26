@@ -1,0 +1,18 @@
+/* 전술 리그 — 선수단 보정 없이 전원 같은 능력치(전술만 비교). tacan60sq.js와 같은 짝·시드. */
+// league with squads suited to each style (equal total ability), see SQ
+const SQ={"점유":[["spa","ctl","vis","com"],["pac","str","hea","lpa"]],"게겐프레스":[["sta","acc","tac","int"],["com","lpa","hea","vis"]],"카운터":[["pac","acc","dri","sho"],["spa","ctl","hea","com"]],
+ "피보":[["str","ctl","spa","sho"],["pac","acc","lpa","tac"]],"롱볼":[["lpa","hea","str","sho"],["spa","dri","ctl","vis"]],"버스":[["tac","int","str","hea"],["dri","vis","pac","spa"]],
+ "대인HP":[["sta","pac","tac","str"],["vis","com","ctl","lpa"]],"중립":null};
+// 8-style round robin, with a full per-team breakdown of where the points come from (rec on): every pair plays MATRIX_N matches (sides swapped every other match). N passed to simnode = 28*MATRIX_N
+const MATRIX_NN=60;
+const MATRIX_N=(typeof MATRIX_NN!=="undefined"?MATRIX_NN:20),MS=["점유","게겐프레스","카운터","피보","롱볼","버스","중립","대인HP"],MP=[];for(let a=0;a<8;a++)for(let c=a+1;c<8;c++)MP.push([MS[a],MS[c]]);
+function mST(){const N1={tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1};return{
+  "점유":{shape:"제로톱 2-1-3",tac:Object.assign({},CPHIL.carousel,{thru:1,shoot:1})},"게겐프레스":{shape:"2-1-2-1",tac:Object.assign({},CPHIL.pulse)},
+  "카운터":{shape:"3-2-1",tac:Object.assign({},CPHIL.counter)},"피보":{shape:"다이아 2-1-1-2",tac:Object.assign({},CPHIL.pivo)},
+  "롱볼":{shape:"2-2-2",tac:Object.assign({},CTAC_DEF,{tempo:2,pas:2,chan:2,runs:2,cross:2,shoot:1,press:1,line:1,width:2,mark:0,trans:2,combo:0,screen:0,dbl:1,rest:2,setp:2,pivot:1,cpress:1,compact:1})},
+  "중립":{shape:"2-2-2",tac:Object.assign({},CTAC_DEF,N1)},"대인HP":{shape:"2-1-2-1",tac:Object.assign({},CTAC_DEF,{tempo:2,pas:1,chan:1,runs:1,cross:1,shoot:1,press:2,line:2,width:1,mark:2,trans:2,combo:1,screen:0,dbl:0,cpress:2,rest:1,compact:1,foul:1})},
+  "버스":{shape:"3-2-1",pi:[{},{},{},{},{},{tb:1}],tac:Object.assign({},CTAC_DEF,{tempo:1,pas:2,chan:1,runs:1,cross:1,shoot:1,press:0,line:0,width:1,mark:1,trans:2,combo:0,screen:0,dbl:2,rest:2,cpress:0,compact:0,foul:1,state:1,setp:2})}}}
+
+
+function perMatch(i){const ST=mST(),PP=MP[i%28],mk=(k,c)=>({name:k,color:c,phil:'pulse',tac:ST[k].tac,shape:CSHAPES[ST[k].shape],pi:ST[k].pi,lv:72,flat:72});cmNew({seed:261000+i*41,rec:true,me:null,teams:[mk(PP[0],'#fff'),mk(PP[1],'#000')]});const D=[];let cur=null;while(CM.phase!=="end"){cmStep(1/60);const M=CM,r=M.rs;if(M.phase==="restart"&&r){if(!cur||cur.r!==r){const k=r.taker;cur={r,ty:r.type,t:M.clock,d:k?cHyp(k.x-r.x,k.y-r.y)/40:-1,nr:k?Math.min(...M.ps.filter(q=>q.t===r.t&&!q.gk&&!q.red).map(q=>cHyp(q.x-r.x,q.y-r.y)))/40:0,rd:null}}if(r.ready&&cur.rd===null)cur.rd=M.clock-cur.t}else if(cur){D.push([cur.ty,M.clock-cur.t,cur.d,cur.nr,cur.rd]);cur=null}}for(const e of CM.log)if(e.type==='restart'&&e.rs==='ck'){const g=CM.log.some(q=>q.type==='goal'&&q.t>e.t&&q.t<e.t+11&&q.tm===e.tm),c=CM.log.some(q=>q.type==='goal'&&q.t>e.t&&q.t<e.t+14&&q.tm!==e.tm),h=CM.log.some(q=>q.type==='kick'&&q.k==='s'&&q.t>e.t&&q.t<e.t+11);D.push(['코너결과',g?1:0,c?1:0,h?1:0,0])}return D}
+function reduce(R){const D=[].concat(...R),m={};for(const d of D)(m[d[0]]||(m[d[0]]=[])).push(d);return Object.entries(m).map(([k,x])=>{const a=i=>(x.reduce((s,d)=>s+(d[i]||0),0)/x.length).toFixed(1);if(k==="코너결과")return `코너 n${x.length} 골 ${(100*a(1)).toFixed(0)}% `+["골","역습실점","슛"].map((n,i)=>n+(x.reduce((s,d)=>s+d[i+1],0)/x.length*100).toFixed(1)+"%").join(" ");return `${k} 경기당 ${(x.length/R.length).toFixed(1)} 평균 ${a(1)}초 (도착 ${a(4)}초) 키커거리 ${a(2)}m 최근접 ${a(3)}m 4초+ ${(x.filter(d=>d[1]>4).length/R.length).toFixed(2)} 총 ${(x.reduce((s,d)=>s+d[1],0)/R.length).toFixed(0)}초`}).join("\n")}
