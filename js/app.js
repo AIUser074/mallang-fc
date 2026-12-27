@@ -359,7 +359,7 @@ function appPlay(){const W=APP.W,f=sMyFixture(W);if(!f){if(typeof cuMyNT==="func
   CAR.on=true;CAR.match=true;CAR.paused=false;CAR.acc=1/240;CAR.watching=false;appRoot.hidden=true;carRoot.hidden=true;carHud.hidden=false;CAR.ff=false;carHud.classList.remove("bench");carHud.querySelector("[data-ff]").hidden=true;CAR_TOUCH=document.documentElement.classList.contains("touch");
   if(typeof sfx==="function")sfx("whistle",.7);try{cv.focus()}catch(e){}}
 window.careerOnEnd=function(M){if(CAR.watching){CAR.match=false;return}const W=APP.W,L=APP.live;if(!W||!L){CAR.match=false;return}
-  try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil})),pstats:M.pstats||null}))}catch(e){}
+  carSaveLast(M);
   const f=L.f,c=wMyClub(W),g=L.home?[M.score[0],M.score[1]]:[M.score[1],M.score[0]];
   const rt={},played=[new Set(),new Set()],inj=[],D=CFD.DUR;
   for(const p of M.ps){if(!p.pid)continue;const side=L.home?p.t:1-p.t;played[side].add(p.pid);const ps=M.pstats&&M.pstats.find(x=>x.id===p.id);const on=(p.offT??p.redT??D)-(p.subIn||0);
