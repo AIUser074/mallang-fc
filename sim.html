@@ -154,8 +154,8 @@ let M=null,paused=false,A=null;
 function newMatch(){M=cmNew(cfg());A=null;paused=false;$("pause").textContent="⏸";fillSel()}
 $("new").onclick=()=>{$("nA").textContent="A팀";$("nB").textContent="B팀";newMatch()};$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"▶":"⏸"};
 function loadLast(){let d=null;try{d=JSON.parse(localStorage.getItem("kk-car-last")||"null")}catch(e){}if(!d){alertBox("아직 저장된 커리어 경기가 없어 — 게임에서 친선 경기를 한 판 끝내고 와");return}
-  M={loaded:1,phase:"end",clock:d.clock,score:d.score,log:d.log,smp:d.smp,ps:d.ps.map(p=>Object.assign({dir:{x:1,y:0},x:0,y:0},p)),half:2,ball:{x:0,y:0,z:0},teams:d.teams,pstats:d.pstats||null};paused=true;A=null;M._done=1;fillSel();
-  $("nA").textContent=d.teams[0].name;$("nB").textContent=d.teams[1].name;$("bS").max=CFD.DUR;drawReport();setTab("sum")}
+  M={loaded:1,phase:"end",clock:d.clock,dead:d.dead,dl:d.dl,score:d.score,log:d.log,smp:d.smp,ps:d.ps.map(p=>Object.assign({dir:{x:1,y:0},x:0,y:0},p)),half:2,ball:{x:0,y:0,z:0},teams:d.teams,pstats:d.pstats||null};paused=true;A=null;M._done=1;fillSel();
+  $("nA").textContent=d.teams[0].name;$("nB").textContent=d.teams[1].name;$("bS").max=Math.ceil(M.clock);drawReport();setTab("sum")}
 function alertBox(t){$("bnote").textContent=t}
 $("loadLast").onclick=loadLast;
 $("toEnd").onclick=()=>{if(!M||M.loaded)newMatch();CM=M;let n=0;while(M.phase!=="end"&&n<40000){cmStep(1/60);n++}};
@@ -243,7 +243,7 @@ function drawLive(){if(!M)return;if(M.loaded){if(M._drawn)return;M._drawn=1;pitc
   const z=B.z||0;pg.fillStyle="rgba(0,0,0,.35)";pg.beginPath();pg.arc(B.x,B.y+4,12,0,7);pg.fill();pg.fillStyle="#000";pg.beginPath();pg.arc(B.x,B.y-z,15,0,7);pg.fill();pg.fillStyle="#fff";pg.beginPath();pg.arc(B.x,B.y-z,11,0,7);pg.fill();
   if(M.phase==="restart"&&M.rs){pg.fillStyle="#fff";pg.font="bold 44px Jua";pg.textAlign="center";pg.fillText(RS_NAME[M.rs.type],CFD.MX,90)}
   if(M.phase==="goal"){pg.fillStyle="#ffd23f";pg.font="bold 80px 'Black Han Sans'";pg.textAlign="center";pg.fillText("골!",CFD.MX,CFD.GC)}
-  $("sc").textContent=`${M.score[0]} : ${M.score[1]}`;const s=Math.floor(Math.min(M.clock,CFD.DUR));$("clk").textContent=`${M.half}H ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}${M.phase==="end"?" · 종료":""}`}
+  $("sc").textContent=`${M.score[0]} : ${M.score[1]}`;const s=Math.floor(Math.min(cmMT(M),CFD.DUR));$("clk").textContent=`${M.half}H ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}${M.phase==="end"?" · 종료":""}`}
 function heat(g,cv,pts){const NX=44,NY=26,grid=new Float32Array(NX*NY);let mx=0;for(const [x,y] of pts){const i=clamp(Math.floor((x-CFD.X0)/CFD.L*NX),0,NX-1),j=clamp(Math.floor((y-CFD.Y0)/(CFD.Y1-CFD.Y0)*NY),0,NY-1);
     for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=NX||jj>=NY)continue;const w=di||dj?.35:1;grid[jj*NX+ii]+=w;mx=Math.max(mx,grid[jj*NX+ii])}}
   const cw=CFD.L/NX,ch=(CFD.Y1-CFD.Y0)/NY;for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const v=grid[j*NX+i]/(mx||1);if(v<.04)continue;
@@ -252,7 +252,7 @@ function arrow(g,x0,y0,x1,y1,col,w,dash){g.strokeStyle=col;g.fillStyle=col;g.lin
 const flipX=x=>CFD.X0+CFD.X1-x,flipY=y=>CFD.Y0+CFD.Y1-y;
 function drawReport(){if(!M)return;if(!A||M.phase!=="end")A=analyze(M);const a=A;
   if(tab==="sum")$("sum").innerHTML=sumHTML(a);
-  if(tab==="heat"){const cv=$("hCv"),g=cv.getContext("2d");pitchOn(g,cv);const v=$("hSel").value,h=+$("hHalf").value,S=M.smp.filter(r=>r[5]&&(!h||(h===1?r[0]<CFD.DUR/2:r[0]>=CFD.DUR/2)));let pts=[];
+  if(tab==="heat"){const cv=$("hCv"),g=cv.getContext("2d");pitchOn(g,cv);const v=$("hSel").value,h=+$("hHalf").value,S=M.smp.filter(r=>r[5]&&(!h||(h===1?cmMT(M,r[0])<CFD.DUR/2:cmMT(M,r[0])>=CFD.DUR/2)));let pts=[];
     if(v==="ball")pts=S.map(r=>[r[1],r[2]]);else if(v[0]==="t"){const t=+v[1];M.ps.forEach((p,i)=>{if(p.t===t&&!p.gk)for(const r of S)pts.push([r[6+i*2],r[7+i*2]])})}else{const i=+v;pts=S.map(r=>[r[6+i*2],r[7+i*2]]);const P=a.P[i];g.fillStyle="#fff";g.strokeStyle="#000";g.lineWidth=5;g.beginPath();g.arc(P.ax/P.n,P.ay/P.n,20,0,7);g.fill();g.stroke()}
     heat(g,cv,pts);if(v!=="ball"&&v[0]!=="t"){const P=a.P[+v];g.fillStyle="#fff";g.strokeStyle="#000";g.lineWidth=5;g.beginPath();g.arc(P.ax/P.n,P.ay/P.n,20,0,7);g.fill();g.stroke()}
     $("hNote").textContent=(v[0]==="t"?(v==="t0"?"A팀은 → 방향, B팀은 ← 방향으로 공격":""):"")+" 흰 원 = 평균 위치 · 샘플 "+pts.length+"개 (0.2초 간격)"}
@@ -276,9 +276,9 @@ function drawReport(){if(!M)return;if(!A||M.phase!=="end")A=analyze(M);const a=A
     const P=a.P.filter(x=>!x.p.gk&&(ts===2||x.p.t===ts));$("dTab").innerHTML=`<table><tr><th>선수</th><th>발 태클</th><th>슬라이딩</th><th>몸싸움</th><th>가로채기</th><th>걷어내기</th><th>슛 블록</th><th>파울</th></tr>${P.map(x=>`<tr><td><span class="dot" style="background:${x.p.t?COLB:COLA}"></span> ${pname(x.p)}</td><td>${x.stkW}/${x.stk}</td><td>${x.slW}/${x.sl}${x.slMiss?` <small class="note">빗나감 ${x.slMiss}</small>`:""}</td><td>${x.pkOk}/${x.pk}</td><td>${x.int}</td><td>${x.clr}</td><td>${x.blk}</td><td>${x.foul}</td></tr>`).join("")}</table><p class="note">성공/시도 · 발 태클 시도는 상대가 무적(기술 직후)이라 피한 것 포함, 헛발(상대 없음)은 제외</p>`}
   if(tab==="pl"){const PS=M.pstats;$("plTab").innerHTML=(PS&&typeof cstTable==="function"?(cstEnsureCSS(),`<h3 style="margin:4px 0 8px">선수 평점 <small style="font-weight:400;opacity:.7">· 누르면 세부 기록</small></h3><div data-st>${cstTable(PS,M.teams.map((T,i)=>({name:T.name,color:i?COLB:COLA})))}<div data-pdet></div></div><h3 style="margin:16px 0 8px">기본 집계</h3>`):(M.phase==="end"?"":`<p class="note">평점은 경기가 끝나면 나와</p>`))+`<table><tr><th>선수</th><th>터치</th><th>패스%</th><th>슈팅</th><th>골</th><th>돌파</th><th>태클</th><th>가로채기</th><th>뛴 거리</th></tr>${a.P.map(x=>`<tr><td><span class="dot" style="background:${x.p.gk?"#2b2b3a":x.p.t?COLB:COLA}"></span> ${pname(x.p)}</td><td>${x.touch}</td><td>${x.pass?pct(x.ok,x.pass)+"% ("+x.pass+")":"-"}</td><td>${x.shots}</td><td>${x.goals}</td><td>${x.skOk}/${x.sk}</td><td>${x.tkW}/${x.tk}</td><td>${x.int}</td><td>${Math.round(x.dist/100)/10}k</td></tr>`).join("")}</table><p class="note">뛴 거리 단위 = 1000px (경기장 길이 2200px)</p>`;if(PS&&typeof cstWire==="function"){const box=$("plTab").querySelector("[data-st]");if(box&&!box._w){box._w=1;cstWire(box,PS)}}}
   if(tab==="flow"){const cv=$("fCv"),g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1000,160);const nb=24,bw=1000/nb,cnt=Array.from({length:nb},()=>[0,0]);
-    for(const r of M.smp){if(!r[5]||r[4]<0)continue;const b=Math.min(nb-1,Math.floor(r[0]/CFD.DUR*nb)),t=M.ps.find(p=>p.id===r[4]).t;cnt[b][t]++}
+    for(const r of M.smp){if(!r[5]||r[4]<0)continue;const b=Math.min(nb-1,Math.floor(cmMT(M,r[0])/CFD.DUR*nb)),t=M.ps.find(p=>p.id===r[4]).t;cnt[b][t]++}
     g.fillStyle="#e4dcf3";g.fillRect(0,79,1000,2);cnt.forEach(([x,y],i)=>{const s=x+y||1;g.fillStyle=COLA;g.fillRect(i*bw+2,80-x/s*74,bw-4,x/s*74);g.fillStyle=COLB;g.fillRect(i*bw+2,81,bw-4,y/s*74)});
-    for(const e of M.log){if(e.type==="goal"){g.font="20px sans-serif";g.fillText("⚽",e.t/CFD.DUR*1000-10,e.tm?150:20)}if(e.type==="restart"&&e.rs!=="ko"){g.fillStyle="rgba(0,0,0,.25)";g.fillRect(e.t/CFD.DUR*1000,0,1.5,160)}}
+    for(const e of M.log){if(e.type==="goal"){g.font="20px sans-serif";g.fillText("⚽",cmMT(M,e.t)/CFD.DUR*1000-10,e.tm?150:20)}if(e.type==="restart"&&e.rs!=="ko"){g.fillStyle="rgba(0,0,0,.25)";g.fillRect(cmMT(M,e.t)/CFD.DUR*1000,0,1.5,160)}}
     const sp=a.spells;$("fTab").innerHTML=`<p class="note">점유 ${sp.length}번 · 평균 ${r1(a.avgSpellSec)}초 · 평균 성공 패스 ${r1(a.avgSpellPasses)}개 · 가장 긴 점유 ${sp.length?r1(Math.max(...sp.map(s=>s.t1-s.t0))):0}초</p>`;
     const NM={combo:"🤝 조합",kick:"킥",skill:"기술",tackle:"발 태클",slide:"슬라이딩",clear:"걷어내기",poke:"몸싸움",foul:"파울",offside:"오프사이드",miscontrol:"트래핑 실수",restart:"재개",goal:"⚽ 골"},KN={g:"패스",t:"스루",l:"띄우기",c:"크로스",s:"슛",x:"흘림"};
     $("evl").innerHTML=M.log.filter(e=>e.type!=="poke"||e.ok).slice(-400).map(e=>{const p=e.p!=null?M.ps.find(q=>q.id===e.p):null;const who=p?pname(p):e.tm!=null?(e.tm?"B":"A"):"";
@@ -337,7 +337,7 @@ let lastT=performance.now(),acc=0,repT=0;
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(M&&!paused&&M.phase!=="end"){CM=M;acc+=dt*speed;let n=0;while(acc>=1/60&&n<2000){cmStep(1/60);acc-=1/60;n++}}else acc=0;
   drawLive();if(now-repT>(M&&M.phase==="end"?1e9:700)||(M&&M.phase==="end"&&!A?.M?.phase==="end")){repT=now;drawReport()}
-  if(M&&M.phase==="end"&&!M._done){M._done=1;A=null;drawReport();$("bS").max=CFD.DUR}
+  if(M&&M.phase==="end"&&!M._done){M._done=1;A=null;drawReport();$("bS").max=Math.ceil(M.clock)}
   requestAnimationFrame(frame)}
 setTab("sum");newMatch();if(/[?&]last=1/.test(location.search))loadLast();requestAnimationFrame(frame);
 </script></body></html>

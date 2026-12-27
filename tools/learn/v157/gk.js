@@ -1,0 +1,6 @@
+function perMatch(i){const F=["2-2-2","2-1-2-1","3-2-1","제로톱 2-1-3"],mk=(c,k)=>({name:c,color:c,phil:"pulse",tac:Object.assign({},CTAC_DEF),shape:CSHAPES[F[k%4]],lv:75,flat:75});cmNew({seed:912000+i*41,rec:true,me:null,teams:[mk("#fff",i),mk("#000",i>>2)]});const m=CM,S=[];let c=null;
+ while(m.phase!=="end"){const ph=m.phase;cmStep(1/60);if(ph==="restart"&&m.phase==="play"&&m.kick&&m.kick.by.gk){const t=m.kick.by.t,F=m.ps.filter(p=>!p.gk&&!p.red);c={t,t0:m.clock,at:F.filter(p=>p.t===t).map(p=>cU(t,p.x)).sort((a,b)=>b-a),df:F.filter(p=>p.t!==t).map(p=>cU(t,p.x)).sort((a,b)=>b-a),k:m.kick.kind};S.push(c)}
+  if(c&&m.phase==="goal"&&m.clock-c.t0<6){c.g=m.goalTeam===c.t?1:-1;c=null}}
+ for(const s of S){const l=m.log.filter(e=>e.t>=s.t0-.05&&e.t<s.t0+6&&e.type==="kick");s.seq=l.map(e=>e.k+(e.tm===s.t?"+":"-")).join("")}return S}
+function reduce(R){const S=[].concat(...R),L=[],av=(a,k,i)=>(a.reduce((s,x)=>s+x[k][i],0)/a.length).toFixed(2);for(const k of ["g","l","x"]){const a=S.filter(s=>s.k===k);if(a.length)L.push(`${k} ${a.length}: 골 +${a.filter(x=>x.g>0).length} -${a.filter(x=>x.g<0).length} 공격 앞 ${av(a,"at",0)} ${av(a,"at",1)} ${av(a,"at",2)} 수비 뒤 ${av(a,"df",0)} ${av(a,"df",1)} ${av(a,"df",2)}`)}
+ L.push(...S.filter(s=>s.g>0).map(s=>s.k+":"+s.seq+" at"+s.at[0].toFixed(2)+" df"+s.df[0].toFixed(2)+","+s.df[1].toFixed(2)));return L.join("\n")}

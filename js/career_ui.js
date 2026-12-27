@@ -235,7 +235,7 @@ function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR
 /* watch a match with no player of mine (recording, checking scenes): the whole pitch in view */
 function carWatch(cfg,pad){CAR.watching=true;cmNew(cfg);CM.watch={pad:pad??160};CM.zoom=null;CAR.on=true;CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;carHud.hidden=false;document.documentElement.classList.add("car-on")}
 /* the last match played, whole log, for the analysis room */
-function carSaveLast(M){try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil})),pstats:M.pstats||null}))}catch(e){}}
+function carSaveLast(M){try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,dead:M.dead,dl:M.dl,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil})),pstats:M.pstats||null}))}catch(e){}}
 function careerOnEnd(M){if(CAR.watching){CAR.match=false;return}carSaveLast(M);
   const S=CAR.save,s=M.stats,gf=M.score[0],ga=M.score[1],res=gf>ga?"승":gf<ga?"패":"무";
   const g={r:M.rating,g:s.goal,a:s.ast,s:`${gf}:${ga}`,op:CAR.op.name,res,t:Date.now(),tm:M.teams.map(T=>({name:T.name,color:T.color}))};if(M.pstats&&typeof cstPack==="function"){g.pr=cstPack(M.pstats);const me=M.pstats.find(x=>x.me);if(me){g.g=me.s.goal;g.a=me.s.ast}}

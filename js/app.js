@@ -365,7 +365,7 @@ window.careerOnEnd=function(M){if(CAR.watching){CAR.match=false;return}const W=A
   for(const p of M.ps){if(!p.pid)continue;const side=L.home?p.t:1-p.t;played[side].add(p.pid);const ps=M.pstats&&M.pstats.find(x=>x.id===p.id);const on=(p.offT??p.redT??D)-(p.subIn||0);
     rt[p.pid]={r:ps?ps.r:6.5,kp:ps?ps.s.key||0:0,sh:ps?ps.s.shot||0:0,tk:ps?ps.s.tkOk||0:0,it:ps?ps.s.int||0:0,sv:ps?ps.s.save||0:0,dr:ps?ps.s.drbOk||0:0,goal:ps?ps.s.goal||0:0,ast:ps?ps.s.ast||0:0,min:Math.round(clamp(on/D,0,1)*90),sta:p.sta,sub:!!p.subIn}}
   for(const e of M.log)if(e.type==="injury"){const q=M.ps.find(p=>p.id===e.p);if(q&&q.pid)inj.push([q.pid,1+Math.floor(Math.random()*3)])}
-  const sc=[];for(const e of M.log)if(e.type==="goal"){const q=M.ps.find(p=>p.id===e.p);sc.push({t:L.home?e.tm:1-e.tm,pid:q&&q.pid,min:Math.round(e.t/D*90),name:q?q.name:""})}
+  const sc=[];for(const e of M.log)if(e.type==="goal"){const q=M.ps.find(p=>p.id===e.p);sc.push({t:L.home?e.tm:1-e.tm,pid:q&&q.pid,min:Math.round(Math.min(1,cmMT(M,e.t)/D)*90),name:q?q.name:""})}
   const res={g,lineups:L.home?[L.Lm,L.Lo]:[L.Lo,L.Lm],played,rt,inj,sc:[]};
   sApply(W,f,res);f.sc=sc;setTimeout(()=>{CAR.match=false;carHud.hidden=true;carPause.hidden=true;appAfter(f,M,res)},1600)};
 /* after the whistle: the record, my line, the interview */

@@ -7,5 +7,5 @@ onmessage=function(e){const d=e.data;try{const m=cmNew({seed:d.seed,rec:true,me:
   postMessage({key:d.key,ok:1,score:m.score,D:CFD.DUR,
     ps:m.ps.map(p=>({id:p.id,pid:p.pid,t:p.t,offT:p.offT,redT:p.redT,subIn:p.subIn,sta:p.sta})),
     st:st.map(x=>({id:x.id,r:x.r,s:{key:x.s.key,shot:x.s.shot,tkOk:x.s.tkOk,int:x.s.int,save:x.s.save,drbOk:x.s.drbOk,goal:x.s.goal,ast:x.s.ast}})),
-    goals:m.log.filter(e=>e.type==="goal").map(e=>({p:e.p,tm:e.tm,t:e.t})),inj:m.log.filter(e=>e.type==="injury").map(e=>e.p)})}
+    goals:m.log.filter(e=>e.type==="goal").map(e=>({p:e.p,tm:e.tm,t:Math.min(CFD.DUR,cmMT(m,e.t))})),inj:m.log.filter(e=>e.type==="injury").map(e=>e.p)})}
   catch(err){postMessage({key:d.key,ok:0,err:String(err&&err.message||err)})}};

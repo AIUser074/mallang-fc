@@ -7,7 +7,7 @@ const CST_GROUP=p=>p.gk?"GK":p.pos==="df"?"DF":p.pos==="fw"||p.pos==="wg"?"FW":"
 
 function cmMatchStats(M){
   const L=M.log||[],sg=t=>t===0?1:-1,S={},P={};
-  for(const p of M.ps){P[p.id]=p;S[p.id]={min:Math.round(((p.redT??M.clock)/Math.max(1,M.clock))*100),
+  for(const p of M.ps){P[p.id]=p;S[p.id]={min:Math.round(((p.redT??cmMT(M))/Math.max(1,cmMT(M)))*100),
     touch:0,pass:0,passOk:0,prog:0,key:0,bcc:0,ast:0,xa:0,cross:0,crossOk:0,thru:0,thruOk:0,long:0,longOk:0,
     shot:0,onT:0,blkd:0,goal:0,xg:0,big:0,bigMiss:0,og:0,
     drb:0,drbOk:0,lost:0,past:0,gdW:0,gdL:0,tk:0,tkOk:0,int:0,blk:0,clr:0,aer:0,aerOk:0,fouls:0,fouled:0,off:0,yc:0,rc:0,
@@ -15,7 +15,7 @@ function cmMatchStats(M){
     post:0,pkWon:0,pkTk:0,pkGoal:0,pkMiss:0,pkCon:0,boxT:0,ohPass:0,ftPass:0,recov:0,glc:0,lmt:0,disp:0,
     carry:Math.round((p.carD||0)/40),carryF:Math.round((p.carF||0)/40),
     dist:Math.round((p.dist||0)/40),sprint:Math.round((p.sdist||0)/40),top:+((p.vmax||0)/40*3.6).toFixed(1)}}
-  const inPlay=(p,t)=>(!p.subIn||p.subIn<=t)&&(!p.redT||p.redT>t)&&(!p.offT||p.offT>t);
+  const inPlay=(p,t0)=>{const t=cmMT(M,t0);return (!p.subIn||p.subIn<=t)&&(!p.redT||p.redT>t)&&(!p.offT||p.offT>t)};
   const oppBox=(t,x,y)=>x!=null&&Math.abs(x-cGX(t))<CFD.BOXD&&Math.abs(y-CFD.GC)<CFD.BOXH,ft=(t,x)=>cU(t,x)>2/3;
   // xGOT: the same chance is worth more once it's struck toward the corner (from where it was aimed at the goal line)
   const xgot=(e,xg)=>{const gx=cGX(e.tm),a=e.ang??0,dx=gx-e.x;if(Math.abs(Math.cos(a))<.05)return xg;const yl=e.y+Math.tan(a)*dx,pl=clamp(Math.abs(yl-CFD.GC)/(CFD.GH/2),0,1);return clamp(xg*(.7+.9*pl*pl)+.04*pl,.02,.98)};
@@ -61,7 +61,7 @@ function cmMatchStats(M){
       case"offside":s.off++;break;
       case"miscontrol":loss(e.p,e);break}}
   // ratings
-  const out=[];/* time on the pitch: subs and the men they replaced are judged on their own minutes */const onT=p=>Math.max(1,(p.offT??p.redT??Math.max(CFD.DUR,M.clock))-(p.subIn||0)),avgD=[0,1].map(t=>{const a=M.ps.filter(p=>p.t===t&&!p.gk&&onT(p)>30);return a.reduce((x,p)=>x+S[p.id].dist/onT(p),0)/Math.max(1,a.length)});
+  const out=[];/* time on the pitch: subs and the men they replaced are judged on their own minutes */const onT=p=>Math.max(1,(p.offT??p.redT??Math.max(CFD.DUR,cmMT(M)))-(p.subIn||0)),avgD=[0,1].map(t=>{const a=M.ps.filter(p=>p.t===t&&!p.gk&&onT(p)>30);return a.reduce((x,p)=>x+S[p.id].dist/onT(p),0)/Math.max(1,a.length)});
   for(const p of M.ps){const s=S[p.id],g=CST_GROUP(p),gf=M.score[p.t],ga=M.score[1-p.t],res=gf>ga?1:gf<ga?-1:0;let r=5.75+(g==="FW"?.1:g==="MF"?.1:0);/* forwards are not marked down for being forwards: a quiet game already costs them, since most of their rating comes from shots and chances */
     for(let i=0;i<s.goal;i++)r+=1.0+(1-Math.min(.9,s.xg/Math.max(1,s.goal)))*.25;
     r+=s.ast*.7+(s.key-s.ast)*.12+s.xa*.4+s.bcc*.12;

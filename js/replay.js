@@ -11,7 +11,7 @@ function rpRec(){const M=CM;if(!M||!M.ball)return;if(RP.M!==M)rpReset(M);if(M.cl
 /* put the recorded moment t on the live objects (positions blended between the two frames around it) */
 function rpApply(M,t){const F=RP.buf;if(!F||!F.length)return;let i=0,j=F.length-1;while(j-i>1){const m=(i+j)>>1;if(F[m].t<=t)i=m;else j=m}
   const a=F[i],b=F[Math.min(j,F.length-1)],u=b.t>a.t?clamp((t-a.t)/(b.t-a.t),0,1):0;
-  M.ps.forEach((p,k)=>{const A=a.ps[k],Bq=b.ps[k];if(!A){p.red=2;return}RP_KEYS.forEach((key,n)=>{p[key]=A[n]});if(Bq&&!A[5]&&!Bq[5]){p.x=A[0]+(Bq[0]-A[0])*u;p.y=A[1]+(Bq[1]-A[1])*u}const L=RP_KEYS.length;p.dir={x:A[L],y:A[L+1]}});
+  M.ps.forEach((p,k)=>{const A=a.ps[k],Bq=b.ps[k];if(!A){p.red=2;return}RP_KEYS.forEach((key,n)=>{p[key]=A[n]});if(Bq&&!A[5]&&!Bq[5]&&Math.abs(Bq[0]-A[0])+Math.abs(Bq[1]-A[1])<90/* not across a cut */){p.x=A[0]+(Bq[0]-A[0])*u;p.y=A[1]+(Bq[1]-A[1])*u}const L=RP_KEYS.length;p.dir={x:A[L],y:A[L+1]}});
   const B=M.ball;B.x=a.b[0]+(b.b[0]-a.b[0])*u;B.y=a.b[1]+(b.b[1]-a.b[1])*u;B.z=a.b[2]+(b.b[2]-a.b[2])*u;B.vx=a.b[3];B.vy=a.b[4];B.own=a.b[5]>=0?M.ps[a.b[5]]:null;
   M.clock=t;M.half=a.h||M.half;M.phase=a.ph==="goal"?"goal":"play";M.score=a.sc.slice()}
 
@@ -27,7 +27,7 @@ function rpClips(M){const out=[];if(!M||!M.log)return out;const name=id=>{const 
     else if(e.type==="post")out.push({t:e.t,k:"post",tm:e.tm,who:name(e.p)});
     else if(e.type==="kick"&&e.k==="s"&&(e.res==="save"||e.res==="catch")&&(e.xg||0)>=.3)out.push({t:e.t+.6,k:"save",tm:e.tm,who:name(e.p)})}
   out.sort((a,b)=>a.t-b.t);const keep=[];for(const c of out){if(keep.length&&c.t-keep[keep.length-1].t<4){if(c.k==="goal")keep[keep.length-1]=c;continue}keep.push(c)}return keep}
-function rpMin(t){return Math.min(90,Math.round(t/CFD.DUR*90))}
+function rpMin(t){return Math.min(90,Math.round((CM?cmMT(CM,t):t)/CFD.DUR*90))}
 
 /* start a playback: a list of [from,to] windows, at a speed; when it ends the live state comes back and done() runs */
 function rpStart(M,clips,spd,done,opt){opt=opt||{};if(!RP.buf||RP.M!==M||!clips.length){done&&done();return}
