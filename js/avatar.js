@@ -92,7 +92,8 @@ function avJelly(g,x,y,f,look,kit,st){look=look&&look.v===2?look:avNorm(look,1);
   let sx=1,sy=1,lift=0,lean=0,rot=0;if(st.tumble)rot=t*14*f;else if(run){const b=Math.abs(step);lift=b*4*mv;sy=.97+b*.05;sx=1.02-b*.03;lean=f*.06*mv}else{sy=1+Math.sin(t*2.6+(look.skin||0))*.02;sx=2-sy}
   g.save();g.translate(x,y);g.lineJoin="round";
   /* boots */
-  const sw=run?step*7:0;for(const k of [-1,1]){const lx=k*11*bw+(run?(k<0?sw:-sw):0),ly=-2-(run&&((k<0)===(step>0))?Math.abs(step)*4:0);g.fillStyle=AJ_INK;g.beginPath();g.ellipse(lx+f*2,ly,9.2,6.2,0,0,7);g.fill();g.fillStyle=boot;g.beginPath();g.ellipse(lx+f*2,ly-.5,7.4,4.6,0,0,7);g.fill()}
+  /* the planted foot goes back as fast as the body goes forward (stride = ground covered), along the way he is really moving; the other one swings through in the air. No skating */
+  const ux=st.dx!=null?st.dx:1,uy=st.dy||0,sw=run?10:0;for(const k of [-1,1]){const a=((ph/Math.PI+(k<0?0:1))%2+2)%2,on=a<1,q=on?1-2*a:-Math.cos((a-1)*Math.PI),lx=k*(11-Math.abs(uy)*2)*bw+q*sw*ux,ly=-2+q*sw*uy*.55-(run&&!on?Math.sin((a-1)*Math.PI)*5:0);g.fillStyle=AJ_INK;g.beginPath();g.ellipse(lx+f*2,ly,9.2,6.2,0,0,7);g.fill();g.fillStyle=boot;g.beginPath();g.ellipse(lx+f*2,ly-.5,7.4,4.6,0,0,7);g.fill()}
   g.translate(0,-h/2*sy-lift-4);g.rotate(rot+lean);g.scale(sx,sy);
   /* back hand */
   const swing=run?step*5:Math.sin(t*2.6)*1.2,hand=(hx,hy)=>{const gk=st.gk;g.fillStyle=AJ_INK;g.beginPath();g.arc(hx,hy,gk?8.4:7.7,0,7);g.fill();g.fillStyle=gk?"#f4f4f6":sk;g.beginPath();g.arc(hx,hy,gk?6.2:5.5,0,7);g.fill()};

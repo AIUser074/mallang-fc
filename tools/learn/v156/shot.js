@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),pg=await b.newPage({viewport:{width:900,height:420}});pg.on('pageerror',e=>console.log('ERR',e.message));await pg.goto('http://localhost:8767/');await pg.waitForTimeout(1200);
+await pg.evaluate(()=>{const r=document.getElementById('mfc');if(r)r.style.display='none';const c=document.createElement('canvas');c.width=900;c.height=420;c.style.cssText='position:fixed;left:0;top:0;z-index:99999';document.body.appendChild(c);const g=c.getContext('2d');g.fillStyle='#4aa853';g.fillRect(0,0,900,420);const look=avNorm(null,1),kit=avKit('#e8423f',false);
+for(let row=0;row<2;row++)for(let i=0;i<8;i++){const x=60+i*110+i*7.25*1.45*0,y=110+row*120;g.save();g.translate(x,y);g.scale(1.45,1.45);avJelly(g,0,0,1,look,kit,{mv:1,phase:i*Math.PI/4,num:7,t:0,dx:row?0:1,dy:row?1:0});g.restore()}
+const cmDB=new Function('ctx','return ('+cmDrawBall.toString()+')')(g);for(let i=0;i<8;i++){g.save();g.translate(0,0);g.scale(3,3);cmDB({x:20+i*4.5,y:120,z:0});g.restore();}
+g.fillStyle='#4aa853';g.fillRect(0,300,900,120);for(let i=0;i<8;i++){g.save();g.translate(60+i*110-(20+i*4.5)*3,0);g.scale(3,3);cmDB({x:20+i*4.5,y:120,z:0});g.restore()}});
+await pg.screenshot({path:'/home/claude/work/fr/shot.png'});await b.close()})()
