@@ -71,7 +71,7 @@ function mgrHome(){APP.tab="home";const W=APP.W;if(W.me.fired)return mgrFired();
    <div class="stack">${cards?`<h2 style="margin:0">이번 주</h2>${cards}`:""}<div class="panel"><h2>순위</h2>${appTable(T,6)}</div></div></div></div>`;APP.note=null;mgPaint()}
 
 /* ---------- tactics: 라인업 · 배치 · 팀 지시 · 개인 지시 ---------- */
-const MG_TG=[["⚽","공격 시",["tempo","pas","chan","side","width","runs","thru","cross","crt","crp","shoot","combo","screen","pivot","overload","rotate","crea"]],
+const MG_TG=[["⚽","공격 시",["tempo","pas","chan","side","width","runs","thru","cross","crt","crp","shoot","combo","pivot","overload","rotate","crea"]],
   ["🛡️","수비 시",["press","line","mark","dbl","tkl","trap","fin","xdef","foul","rest"]],["🔄","전환",["trans","cpress","gkd"]],["🧤","키퍼·세트피스·운영",["gkplay","setp","state"]]];
 function mgTacVal(k,j){return CTAC_5[k]?j-1:j}
 function mgTC(c){const W=APP.W;W.me.tc=W.me.tc||{};const S=sShape(c);if(!W.me.tc[c.shape]||W.me.tc[c.shape].def.length!==S.length)W.me.tc[c.shape]={def:S.map(s=>({u:s.u,v:s.v})),atk:S.map(s=>({u:s.au??s.u,v:s.av??s.v}))};return W.me.tc[c.shape]}
