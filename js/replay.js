@@ -1,7 +1,7 @@
 /* ---- 다시보기 · 하이라이트 ----
    The match is recorded as it is played (20 frames a second: every player's position, pose and the ball), and played back by putting
    that state onto the live objects and drawing them with the ordinary renderer. Nothing in the engine is stepped while it plays. */
-const RP_KEYS=["x","y","vx","vy","s","red","kst","jmp","jmpH","mv","dist","dz","dt0","dT","kdv","bt","offs","tkAnim","tkDir","dt"];
+const RP_KEYS=["x","y","vx","vy","s","red","kst","jmp","jmpH","mv","dist","dz","dt0","dT","kdv","bt","offs","tkAnim","tkDir","pkAnim","pkDir","dt"];
 const RP={buf:null,M:null,last:-9,play:null};
 function rpReset(M){RP.M=M;RP.buf=[];RP.last=-9}
 function rpRec(){const M=CM;if(!M||!M.ball)return;if(RP.M!==M)rpReset(M);if(M.clock-RP.last<.05)return;RP.last=M.clock;

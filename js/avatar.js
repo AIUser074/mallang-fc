@@ -90,6 +90,8 @@ function avJelly(g,x,y,f,look,kit,st){look=look&&look.v===2?look:avNorm(look,1);
   const sk=AV_SKIN[look.skin||0],hc=AV_HAIRC[look.hairC||0],boot=AV_BOOT[look.boot||0],bw=[.9,1,1.1][look.build??1],ht=look.ht||1,w=AJ_W*bw,h=AJ_H*ht;
   const t=st.t!=null?st.t:(typeof performance!=="undefined"?performance.now()/1000:0),mv=Math.min(1,st.mv||0),ph=st.phase||0,step=Math.sin(ph),run=mv>.15&&!st.tumble;
   let sx=1,sy=1,lift=0,lean=0,rot=0;if(st.tumble)rot=t*14*f;else if(run){const b=Math.abs(step);lift=b*4*mv;sy=.97+b*.05;sx=1.02-b*.03;lean=f*.06*mv}else{sy=1+Math.sin(t*2.6+(look.skin||0))*.02;sx=2-sy}
+  /* he put a foot in and missed: thrown forward over it, rocking to get his balance back */
+  if(st.off&&!st.tumble){rot=(st.offx>=0?1:-1)*(.42*st.off+Math.sin(t*22)*.1*st.off);sy=.92;sx=1.06;lift=0}
   g.save();g.translate(x,y);g.lineJoin="round";
   /* boots */
   /* the planted foot goes back as fast as the body goes forward (stride = ground covered), along the way he is really moving; the other one swings through in the air. No skating */
