@@ -9,11 +9,11 @@ function glSync(){const W=glW();if(!W)return;if(GL.seed!==W.seed){GL.list=GL.see
 const glMine=c=>{const W=glW();if(!W||c.old||!W.me)return false;return W.mode==="manager"?!!(c.cl&&c.club&&c.club===c.cl[c.tm]):c.pid!=null&&c.pid===W.me.pid};
 function glAdd(c,cl,extra){const W=glW();glSync();c.id=++GL.n;c.s=W.season;c.wk=sRd(W);c.slot=W.week;c.cl=cl;Object.assign(c,extra||{});GL.list.push(c);return c}
 /* what is kept: everything starred, this season's goals of the week, every season's goal of the year, my newest 24; the rest of a week's candidates go once it is decided */
-function glTrim(){const W=glW();let my=0;GL.list=GL.list.slice().reverse().filter(c=>{if(c.star||c.goy||c.cand)return true;if(c.gow&&c.s>=W.season-1)return true;if(glMine(c)&&!c.old&&my<24){my++;return true}return false}).reverse()}
+function glTrim(){const W=glW();let my=0,ow=0;GL.list=GL.list.slice().reverse().filter(c=>{if(c.star||c.goy||c.cand)return true;if(c.gow&&c.s>=W.season-1)return true;if(glMine(c)&&!c.old&&my<24){my++;return true}if(c.own&&!c.old&&ow<30){/* the goals of my last matches stay for the match page (archive.js) */ow++;return true}return false}).reverse()}
 
 /* my own match: every goal, out of the replay buffer */
 function glFromMatch(M,f,home){try{const W=glW();if(!M||!W||!f||RP.M!==M||!RP.buf||!RP.buf.length)return;const my=W.mode==="manager"?W.me.club:(W.players[W.me.pid]||{}).club,ids=home?[f.h,f.a]:[f.a,f.h];
-  for(const g of M.log)if(g.type==="goal"&&g.p!=null){const c=glPack(M,RP.buf,g);if(!c)continue;const lg=!f.nt&&!f.cup;glAdd(c,ids,{club:my,cand:1,cup:lg?0:1,nt:f.nt?1:0})}glStore()}catch(e){console.error(e)}}
+  for(const g of M.log)if(g.type==="goal"&&g.p!=null){const c=glPack(M,RP.buf,g);if(!c)continue;const lg=!f.nt&&!f.cup;glAdd(c,ids,{club:my,cand:1,own:1,cup:lg?0:1,nt:f.nt?1:0})}glStore()}catch(e){console.error(e)}}
 {const _oe=window.careerOnEnd;window.careerOnEnd=function(M){const L=typeof APP!=="undefined"&&APP.live,w=CAR.watching,f=L&&L.f,h=L&&L.home;const r=_oe.apply(this,arguments);if(!w&&f)glFromMatch(M,f,h);return r}}
 /* the league's other matches: the best goal of each, from the background engine */
 {const _ma=mlApplyReady;mlApplyReady=function(W){try{for(const j of ML.jobs)if(j.res&&j.res.clip&&!j.f.g&&!j.glDone){j.glDone=1;glAdd(j.res.clip,[j.f.h,j.f.a],{cand:1})}}catch(e){console.error(e)}return _ma.apply(this,arguments)}}
@@ -57,7 +57,7 @@ function glHome(){const W=glW();if(!W||!W.gow||W.seasonOver||APP.tab!=="home"||(
 {const _h=mgrHome;mgrHome=function(){const r=_h.apply(this,arguments);try{glHome()}catch(e){console.error(e)}return r}}
 /* records tab: the shelf */
 function glShelf(){const W=glW(),pg=appRoot.querySelector(".page");if(!W||!pg||APP.tab!=="rec")return;let d=pg.querySelector(".glshelf");if(!d){d=document.createElement("div");d.className="panel glshelf";const g=pg.querySelector(".grid");pg.insertBefore(d,g||null)}
-  const A=GL.list.filter(c=>!c.cand||glMine(c)).reverse(),S={all:["🎞️","전체",A],mine:[W.mode==="manager"?"👕":"🙋",W.mode==="manager"?"우리 팀":"내 골",A.filter(glMine)],gow:["🎬","이 주의 골",A.filter(c=>c.gow)],star:["★","보관",A.filter(c=>c.star)]},cur=S[GL.f]||S.all;
+  const A=GL.list.filter(c=>c.star||c.goy||c.gow||glMine(c)).reverse(),S={all:["🎞️","전체",A],mine:[W.mode==="manager"?"👕":"🙋",W.mode==="manager"?"우리 팀":"내 골",A.filter(glMine)],gow:["🎬","이 주의 골",A.filter(c=>c.gow)],star:["★","보관",A.filter(c=>c.star)]},cur=S[GL.f]||S.all;
   d.innerHTML=`<div class="row glhd"><h2>🎬 골 보관함</h2><div class="glfs">${Object.entries(S).map(([k,[i,n,l]])=>`<button class="glf${cur===S[k]?" on":""}" data-glf="${k}" data-tip="${n}">${i} <b>${l.length}</b></button>`).join("")}</div></div><div class="glgrid">${cur[2].slice(0,24).map(c=>glCard(c)).join("")||`<div class="dim glno">⚽</div>`}</div>`;glPaint(d)}
 {const _r=appRec;appRec=function(){const r=_r.apply(this,arguments);try{glShelf()}catch(e){console.error(e)}return r}}
 {const _r=mgrRec;mgrRec=function(){const r=_r.apply(this,arguments);try{glShelf()}catch(e){console.error(e)}return r}}

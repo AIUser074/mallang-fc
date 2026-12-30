@@ -43,7 +43,7 @@ function press(a,down){
 
 // mouse: aim for basketball, click = grab/shoot
 const mouse={x:W/2,y:300,has:false};let rmb=false;
-function canvasPoint(e){const c=document.getElementById("cv"),r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W+camX,y:(e.clientY-r.top)/r.height*H+camY}}
+function canvasPoint(e){const c=document.getElementById("cv"),r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W+(typeof camX==="number"?camX:0),y:(e.clientY-r.top)/r.height*H+(typeof camY==="number"?camY:0)}}
 addEventListener("DOMContentLoaded",()=>{
   const c=document.getElementById("cv");
   c.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"){const p=canvasPoint(e);mouse.x=p.x;mouse.y=p.y;mouse.has=true}});

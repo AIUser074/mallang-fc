@@ -273,7 +273,7 @@ function carFF(on){CAR.ff=on;const b=carHud.querySelector("[data-ff]");if(b){b.h
 
 /* ---------- keys ---------- */
 addEventListener("keydown",e=>{if(!CAR.on)return;if(!CAR.match){if(e.code==="Escape"&&CAR.scr!=="create"){e.preventDefault();e.stopImmediatePropagation();carClose()}else if(!(e.target&&e.target.closest&&e.target.closest("#career")))e.stopImmediatePropagation();return}
-  e.stopImmediatePropagation();if(e.code==="Escape"||e.code==="KeyP"){e.preventDefault();carSetPause(!CAR.paused);return}
+  e.stopImmediatePropagation();if(typeof RP!=="undefined"&&RP.play){/* a replay is on: any key skips, Esc ends it - never the pause screen */e.preventDefault();if(!e.repeat)cmKey(e.code,true);return}if(e.code==="Escape"||e.code==="KeyP"){e.preventDefault();carSetPause(!CAR.paused);return}
   if(CAR.paused)return;if(e.repeat&&CMAP[e.code]){e.preventDefault();return}if(cmKey(e.code,true))e.preventDefault()},true);
 addEventListener("keyup",e=>{if(!CAR.match)return;e.stopImmediatePropagation();if(cmKey(e.code,false))e.preventDefault()},true);
 addEventListener("blur",()=>{if(CAR.match&&!CAR.paused)carSetPause(true)});
