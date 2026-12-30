@@ -1,7 +1,7 @@
 /* my league's other matches are played by the real engine in background workers (like FM's playable leagues); the rest of the world uses the quick sim fitted to the engine */
 const ML={key:null,jobs:[],q:[],workers:[],onProg:null};
 function mlVer(){const s=document.querySelector('script[src*="career_match.js"]');return s&&(s.src.match(/v=(\d+)/)||[])[1]||"0"}
-function mlPool(){if(ML.workers.length||typeof Worker==="undefined")return ML.workers;const hc=navigator.hardwareConcurrency||2,n=Math.max(1,Math.min(2,hc-2));
+function mlPool(){if(ML.workers.length||typeof Worker==="undefined")return ML.workers;const hc=navigator.hardwareConcurrency||2,tch=typeof matchMedia==="function"&&matchMedia("(pointer:coarse)").matches,n=Math.max(1,Math.min(tch?2:4,hc>=6?Math.ceil(hc/2):hc-2))/* four matches a week: a desktop with cores to spare plays them side by side, a phone stays at two (heat) */;
   for(let i=0;i<n;i++){try{const w=new Worker("js/engwork.js?v="+mlVer());w.onerror=()=>{w.dead=true;w.busy=false;if(w.job){w.job.fail=1;w.job=null}mlPump()};ML.workers.push(w)}catch(e){}}return ML.workers}
 function mlStart(W){try{if(!W||!W.me||W.seasonOver)return;const k=W.seed+"|"+W.season+"|"+W.week;if(ML.key===k)return;const my=wMyClub(W);if(!my)return;
   const pool=mlPool();ML.key=k;ML.jobs=[];ML.q=[];if(!pool.length)return;
