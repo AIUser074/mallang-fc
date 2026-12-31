@@ -1,6 +1,7 @@
 import json,sys,numpy as np
 from collections import Counter
 FK=["tempo","pas","chan","runs","cross","thru","press","line","width","trans","combo","cpress","rest","state","setp","foul"]
+if sys.argv[1]=="bus":FK=["pas","press","line","mark","trans","combo","dbl","rest","cpress","compact","foul","state","setp","tb"];sys.argv.pop(1)
 if sys.argv[1]=="ln":FK=["lS","lL","lF"];sys.argv.pop(1)
 R=[]
 for f in sys.argv[1:]:R+=json.load(open(f))
